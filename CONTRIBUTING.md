@@ -40,6 +40,10 @@ python3 -m venv .venv                      # Python 3.11 or later
 
 **Anything a user notices** gets a line in `CHANGELOG.md` and an update to the docs.
 
+## Pull requests
+
+`main` changes only through a pull request. The "CI passed" check has to be green and the maintainer has to approve. CI runs `tools/check.py` on Linux with every supported Python, and on macOS and Windows with one, and tests the built package. The pull request is then squashed into one commit, with its title and description as the commit message, so write them for someone who reads the history later.
+
 ## Rules of the house
 
 - Rules read facts. They never read files, parse Markdown or look at their own level.
