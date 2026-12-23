@@ -200,7 +200,7 @@ def test_the_default_command_is_a_path_only_inside_the_project(tmp_path, monkeyp
     exe.write_text("#!/bin/sh\n")
     exe.chmod(0o755)
     monkeypatch.setattr(skill.sys, "executable", str(exe.resolve().with_name("python")))
-    assert skill.default_command(tmp_path).lower() == exe.relative_to(tmp_path).as_posix()
+    assert Path(skill.default_command(tmp_path)) == exe.relative_to(tmp_path)
     assert skill.default_command(tmp_path / "elsewhere") == "wutt"
 
 
