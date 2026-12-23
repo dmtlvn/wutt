@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Removed
+
+- `wutt export vale`. Nobody used it, and its output was never tried in Vale. `wutt export json` stays.
+
 ## 0.9.0
 
 The first release. Until now the tool was called docc and was never published. The changes below are for projects that used docc 0.3.0.
