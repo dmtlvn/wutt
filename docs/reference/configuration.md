@@ -18,7 +18,7 @@ docs/
 ## wutt.yaml
 
 ```yaml
-version: 2
+version: 1
 docs: docs
 include: ["**/*.md", "**/*.html"]
 exclude: ["drafts/**"]
@@ -47,7 +47,7 @@ fix:
 
 | Key | Default | Meaning |
 |---|---|---|
-| `version` | `2` | The format version |
+| `version` | `1` | The version of this format. It is separate from the version of wutt. |
 | `docs` | `docs` | The docs folder. Page paths everywhere else are relative to it. |
 | `include`, `exclude` | all `.md` and `.html` files; nothing | Which pages to read, as gitignore-style patterns |
 | `glossary` | `<docs>/glossary` | The [glossary](term:glossary) folder. Its entries end in `.yaml` or `.yml`. |

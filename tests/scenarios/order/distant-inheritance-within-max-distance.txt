@@ -1,7 +1,7 @@
 title: With max-distance 2, a term inherited two requires steps away is accepted
 rules: [O110]
 --- wutt.yaml ---
-version: 2
+version: 1
 rules:
   distant-inheritance: {max-distance: 2}
 --- docs/a.md ---

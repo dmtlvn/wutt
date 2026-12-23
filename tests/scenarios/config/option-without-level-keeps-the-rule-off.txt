@@ -1,6 +1,6 @@
 title: Setting a rule's options without a level keeps its default level, so a rule that is off stays off
 --- wutt.yaml ---
-version: 2
+version: 1
 rules:
   H103: {max: 2}
 --- docs/glossary/dma_queue.yaml ---

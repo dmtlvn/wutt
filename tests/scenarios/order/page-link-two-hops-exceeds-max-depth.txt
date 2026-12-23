@@ -3,7 +3,7 @@ rules: [O101, O104]
 expect:
   - O104 docs/index.md:1:24 tiler
 --- wutt.yaml ---
-version: 2
+version: 1
 rules:
   indirect-introduction: {max-depth: 1}
 --- docs/index.md ---

@@ -545,7 +545,7 @@ def init(agent: Annotated[Optional[str], typer.Option(help="Also set up this age
             _fail(f"{CONFIG_NAME} exists and its docs folder is '{config.docs}'; change it there")
     else:
         config = Config.model_validate({"docs": docs or "docs"})
-        cfg.write_text(f"version: 2\ndocs: {config.docs}\n", encoding="utf-8")
+        cfg.write_text(f"version: 1\ndocs: {config.docs}\n", encoding="utf-8")
         typer.echo(f"Created {CONFIG_NAME}.")
     (root / (config.glossary or f"{config.docs}/glossary")).mkdir(parents=True, exist_ok=True)
     if agent:

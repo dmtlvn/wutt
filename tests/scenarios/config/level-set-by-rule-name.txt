@@ -3,7 +3,7 @@ rules: [O101]
 expect:
   - O101 docs/index.md:1:5 dma_queue [error]
 --- wutt.yaml ---
-version: 2
+version: 1
 rules:
   undefined-term: error
 --- docs/index.md ---

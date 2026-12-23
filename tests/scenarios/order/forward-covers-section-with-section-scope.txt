@@ -1,7 +1,7 @@
 title: With scope section, a forward mention covers plain mentions in later paragraphs of its section
 rules: [O109]
 --- wutt.yaml ---
-version: 2
+version: 1
 rules:
   forward-coverage: {scope: section}
 --- docs/index.md ---

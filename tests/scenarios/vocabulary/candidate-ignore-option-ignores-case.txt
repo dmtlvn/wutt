@@ -1,7 +1,7 @@
 title: The candidate rule's ignore list matches phrases regardless of case
 rules: [V103]
 --- wutt.yaml ---
-version: 2
+version: 1
 rules:
   V103: {ignore: [TILE ENGINE]}
 --- docs/index.md ---

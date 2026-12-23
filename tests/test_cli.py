@@ -21,7 +21,7 @@ def test_check_formats_and_exit_codes(tmp_path):
     data = json.loads(r.cli("check", "-f", "json").output)
     assert {d["code"] for d in data} == {"O101", "V101", "D103"}
     assert r.cli("check", "--select", "V101", "-f", "agent").output.count("V101") == 2
-    r.write("wutt.yaml", "version: 2\nrules:\n  V101: error\n")
+    r.write("wutt.yaml", "version: 1\nrules:\n  V101: error\n")
     assert r.cli("check").exit_code == 1 and r.cli("check", "--exit-zero").exit_code == 0
     assert r.cli("check", "docs/compiler").exit_code == 0
     assert "V101" in r.cli("check", "--statistics").output
@@ -45,7 +45,7 @@ def test_rule_and_config_commands(tmp_path):
     assert "O101" in r.cli("rule", "--all").output
     md = r.cli("rule", "--all", "--format", "md").output
     assert md.startswith("# Rules") and "### O108 forward-off-page" in md and "Reported:" in md
-    r.write("wutt.yaml", "version: 2\nper-file-rules:\n  'compiler/**': {O: off}\n")
+    r.write("wutt.yaml", "version: 1\nper-file-rules:\n  'compiler/**': {O: off}\n")
     shown = r.cli("config", "show", "docs/compiler/tiler.md").output
     assert "O101   undefined-term                 off" in shown
     schema = json.loads(r.cli("config", "schema").output)
@@ -113,7 +113,7 @@ def test_hooks(tmp_path, capsys):
     assert hook(r, "post-edit", tool_input={"file_path": page}) == 0      # the same warnings aren't repeated
     assert hook(r, "post-edit", tool_input={"file_path": str(r.root / "README.md")}) == 0
     assert hook(r, "stop") == 0                                          # warnings never block
-    r.write("wutt.yaml", "version: 2\nrules:\n  V101: error\n")
+    r.write("wutt.yaml", "version: 1\nrules:\n  V101: error\n")
     assert hook(r, "stop", stop_hook_active=False) == 2
     assert hook(r, "stop", stop_hook_active=True) == 0                   # unchanged: let the agent stop
 
@@ -128,7 +128,7 @@ def test_init(tmp_path):
 
 def test_fix_repeats_until_nothing_is_left(repo):
     """Found by test_safe_fixes_keep_the_visible_text_and_converge: each fix here enables the next."""
-    repo.write("wutt.yaml", "version: 2\npreview: true\nrules:\n  all: warn\n")
+    repo.write("wutt.yaml", "version: 1\npreview: true\nrules:\n  all: warn\n")
     repo.write("docs/p0.md", "memory bank\n\n## [it](fwd:mem_bank)\n\n[memory bank](fwd:mem_bank)\n")
     res = repo.cli("check", "--fix")
     assert "Fixed 4 problems." in res.output
@@ -170,7 +170,7 @@ def test_rule_test_reports_a_broken_plugin_example(repo):
                 for pf in facts.pages.values():
                     yield self.at_line(pf.rel, 1, "Fired.")
         ''')
-    repo.write("wutt.yaml", "version: 2\nplugins: [tools/plugin.py]\n")
+    repo.write("wutt.yaml", "version: 1\nplugins: [tools/plugin.py]\n")
     repo.write("docs/a.md", "Text.\n")
     try:
         assert "LOCAL901" in repo.codes()
@@ -261,7 +261,7 @@ def test_hook_edge_cases(repo, capsys):
 
 
 def test_render_variants(repo):
-    repo.write("wutt.yaml", "version: 2\nterm-style: highlight\n")
+    repo.write("wutt.yaml", "version: 1\nterm-style: highlight\n")
     repo.write("docs/a.html", '<p>The <dfn data-term="tiler">tiler</dfn> splits tensors into tiles.</p>\n'
                               '<p>The <a href="term:tiler">tiler</a> and <a href="term:nothing">this</a>.</p>\n')
     repo.write("docs/img/logo.png", "not really a picture")

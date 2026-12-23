@@ -22,7 +22,7 @@ class ForwardOffPage(Rule):
     ```
     ```files pass
     --- wutt.yaml ---
-    version: 2
+    version: 1
     rules:
       forward-off-page: {allow-descendants: true}
     --- docs/a.md ---

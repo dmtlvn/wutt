@@ -81,7 +81,7 @@ def test_install(tmp_path):
 
 def test_hook_names_the_skill_once_per_session(tmp_path, capsys):
     r = npu(tmp_path)
-    r.write("wutt.yaml", "version: 2\nrules:\n  V101: error\n")  # errors are reported after every edit
+    r.write("wutt.yaml", "version: 1\nrules:\n  V101: error\n")  # errors are reported after every edit
     page = {"file_path": str(r.root / "docs/hw/memory.md")}
     assert hook(r, "post-edit", tool_input=page, session_id="a") == 2
     assert "wutt skill" not in capsys.readouterr().err                   # not installed
@@ -92,7 +92,7 @@ def test_hook_names_the_skill_once_per_session(tmp_path, capsys):
 
 
 def test_context_mentions_errors_per_file_settings_style_and_deprecation(repo):
-    repo.write("wutt.yaml", "version: 2\nterm-style: highlight\nrules:\n  V101: error\n"
+    repo.write("wutt.yaml", "version: 1\nterm-style: highlight\nrules:\n  V101: error\n"
                             "per-file-rules:\n  'log/**': {O: off}\n")
     repo.write("docs/a.md", "The IO queue.\n")
     out = repo.cli("skill", "context").output

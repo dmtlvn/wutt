@@ -43,7 +43,7 @@ def test_page_links_introduce_named_terms_with_depth(repo):
 
 
 def test_term_style_highlight_means_term_links_dont_introduce(repo):
-    repo.write("wutt.yaml", "version: 2\nterm-style: highlight\n")
+    repo.write("wutt.yaml", "version: 1\nterm-style: highlight\n")
     repo.write("docs/a.md", "The [tiler](term:tiler) runs. The tiler runs again.\n")
     plain = next(m for m in mentions(repo, "a.md") if m.kind == "plain")
     assert plain.justifications == []

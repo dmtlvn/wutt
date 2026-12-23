@@ -13,7 +13,7 @@ class UnusedIgnore(Rule):
     ## Examples
     ```files fail
     --- wutt.yaml ---
-    version: 2
+    version: 1
     rules:
       O101: warn
     --- docs/index.md ---
@@ -22,7 +22,7 @@ class UnusedIgnore(Rule):
     ```
     ```files pass
     --- wutt.yaml ---
-    version: 2
+    version: 1
     rules:
       O101: warn
     --- docs/index.md ---

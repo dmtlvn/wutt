@@ -2,7 +2,7 @@ title: A per-file level overrides the project level for the pages that match its
 expect:
   - O101 docs/index.md:1:5 dma_queue [error]
 --- wutt.yaml ---
-version: 2
+version: 1
 rules:
   O101: error
 per-file-rules:

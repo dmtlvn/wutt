@@ -2,7 +2,7 @@ title: A level in the project file overrides the preset it extends
 expect:
   - O101 docs/index.md:1:5 dma_queue [error]
 --- wutt.yaml ---
-version: 2
+version: 1
 extends: [minimal]
 rules:
   undefined-term: error

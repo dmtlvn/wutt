@@ -55,7 +55,7 @@ def test_a_symlinked_page_is_checked_at_its_place_in_the_docs(repo):
 
 
 def test_links_to_files_that_are_not_pages(repo):
-    repo.write("wutt.yaml", "version: 2\nexclude: [drafts/**]\n")
+    repo.write("wutt.yaml", "version: 1\nexclude: [drafts/**]\n")
     repo.write("README.md", "Hello.\n")
     repo.write("docs/drafts/d.md", "Draft.\n")
     repo.write("docs/sub/a.md", "[Readme](../../README.md), [draft](/drafts/d.md#x), [gone](../gone.md).\n")
@@ -103,8 +103,8 @@ def test_the_cache_ignores_itself_in_git(repo):
 
 
 @pytest.mark.parametrize("text,message", [
-    ("version: 2\ndocs: documentation\n", "wutt.yaml:2: docs: there is no folder 'documentation'"),
-    ("version: 2\nglossary: docs/glosary\n", "wutt.yaml:2: glossary: there is no folder 'docs/glosary'"),
+    ("version: 1\ndocs: documentation\n", "wutt.yaml:2: docs: there is no folder 'documentation'"),
+    ("version: 1\nglossary: docs/glosary\n", "wutt.yaml:2: glossary: there is no folder 'docs/glosary'"),
     ("- docs\n", "wutt.yaml:1: expected settings such as `docs: docs`, not a list or a single value"),
 ])
 def test_a_misconfigured_project_does_not_pass(repo, text, message):
@@ -118,7 +118,7 @@ def test_a_misconfigured_project_does_not_pass(repo, text, message):
 def test_an_empty_glossary_is_visible_in_the_summary(tmp_path):
     from conftest import Repo
     r = Repo(tmp_path)   # git doesn't keep empty folders, so a missing default glossary is an empty one
-    r.write("wutt.yaml", "version: 2\n")
+    r.write("wutt.yaml", "version: 1\n")
     r.write("docs/a.md", "Text.\n")
     res = r.cli("check")
     assert res.exit_code == 0 and res.output == "0 errors, 0 warnings (1 page, 0 terms)\n"
@@ -168,7 +168,7 @@ def test_render_refuses_to_replace_anything_it_did_not_write(repo, monkeypatch):
 def test_init_keeps_an_existing_setup(tmp_path):
     from conftest import Repo
     r = Repo(tmp_path)
-    r.write("wutt.yaml", "version: 2\ndocs: site-src\n")
+    r.write("wutt.yaml", "version: 1\ndocs: site-src\n")
     assert r.cli("init").exit_code == 0
     assert (tmp_path / "site-src/glossary").is_dir() and not (tmp_path / "docs").exists()
     assert r.cli("init", "--docs", "other").exit_code == 2

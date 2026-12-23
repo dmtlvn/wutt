@@ -52,7 +52,7 @@ class Repo:
 @pytest.fixture
 def repo(tmp_path) -> Repo:
     r = Repo(tmp_path)
-    r.write("wutt.yaml", "version: 2\n")
+    r.write("wutt.yaml", "version: 1\n")
     for term_id, text in EXAMPLE_GLOSSARY.items():
         r.write(f"docs/glossary/{term_id}.yaml", text)
     return r

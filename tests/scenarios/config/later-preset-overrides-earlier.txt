@@ -1,6 +1,6 @@
 title: When a project extends two presets, the later one wins, even over a more specific selector in the earlier one
 --- wutt.yaml ---
-version: 2
+version: 1
 extends: [strict, minimal]
 --- docs/glossary/dma_queue.yaml ---
 name: DMA queue

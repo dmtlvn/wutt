@@ -1,6 +1,6 @@
 title: A preview rule set to warn doesn't run while preview is off
 --- wutt.yaml ---
-version: 2
+version: 1
 rules:
   all: off
   V103: warn

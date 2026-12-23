@@ -3,7 +3,7 @@ rules: [O107]
 expect:
   - O107 docs/b.md:1
 --- wutt.yaml ---
-version: 2
+version: 1
 spine:
   b.md: [a.md]
 --- docs/a.md ---

@@ -33,7 +33,7 @@ def test_unused_marker_and_statistics(repo):
 
 
 def test_safe_and_unsafe_fixes(repo):
-    repo.write("wutt.yaml", "version: 2\nrules:\n  H101: warn\n")
+    repo.write("wutt.yaml", "version: 1\nrules:\n  H101: warn\n")
     repo.write("docs/a.md", f"The [tiler](def:tiler) splits tensors, {LONG}.\n")
     original = "---\nwutt:\n  requires: [a.md]\n---\nThe tiler and the IO queue.\n\nThe IO queues *stay*.\n"
     repo.write("docs/b.md", original)
@@ -47,7 +47,7 @@ def test_safe_and_unsafe_fixes(repo):
 
 
 def test_unfixable(repo):
-    repo.write("wutt.yaml", "version: 2\nfix:\n  unfixable: [V101]\n")
+    repo.write("wutt.yaml", "version: 1\nfix:\n  unfixable: [V101]\n")
     repo.write("docs/a.md", "The IO queue.\n")
     facts = repo.facts()
     settings = Settings(facts.config, facts.config_path, facts.config_lines)
@@ -55,7 +55,7 @@ def test_unfixable(repo):
 
 
 def test_html_fixes(repo):
-    repo.write("wutt.yaml", "version: 2\nrules:\n  H103: warn\n")
+    repo.write("wutt.yaml", "version: 1\nrules:\n  H103: warn\n")
     repo.write("docs/a.html", f"<p>The <dfn data-term=\"tiler\">tiler</dfn> splits, {LONG}. The "
                               "<a href=\"term:tiler\">tiler</a> runs, the <a href=\"term:tiler\">tiler</a> "
                               "runs again, then the IO queue.</p>\n")

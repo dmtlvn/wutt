@@ -3,7 +3,7 @@ rules: [H103]
 expect:
   - H103 docs/index.md:2 tiler
 --- wutt.yaml ---
-version: 2
+version: 1
 fix:
   unfixable: [H103]
 --- docs/index.md ---
