@@ -4,10 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "wutt"
-version = "0.3.0"
+dynamic = ["version"]             # from wutt/__init__.py
 description = "Lint documentation against its glossary: catch unexplained terms and invented names, in CI and while an agent writes"
 readme = "README.md"
 requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{name = "Dmytro Levin"}]
 keywords = ["documentation", "linter", "glossary", "terminology", "markdown", "ai-agents", "claude-code"]
 classifiers = [
   "Development Status :: 4 - Beta",
@@ -47,6 +50,9 @@ Changelog = "https://github.com/dmtlvn/wutt/blob/main/CHANGELOG.md"
 
 [project.scripts]
 wutt = "wutt.cli:main"
+
+[tool.setuptools.dynamic]
+version = {attr = "wutt.__version__"}
 
 [tool.setuptools.packages.find]
 include = ["wutt*"]

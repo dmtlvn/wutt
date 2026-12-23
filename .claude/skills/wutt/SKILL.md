@@ -13,7 +13,7 @@ allowed-tools:
   - Bash(.venv/bin/wutt ignores *)
   - Bash(.venv/bin/wutt spine *)
 metadata:
-  generated-by: wutt 0.3.0
+  generated-by: wutt 0.9.0
 ---
 
 # Writing documentation checked by wutt
@@ -63,4 +63,4 @@ The hooks run wutt after each edit and when you finish. Each diagnostic lists it
 
 wutt fills in this section when the skill loads. If it shows a command instead of that command's output, run the command.
 
-!`.venv/bin/wutt skill context --skill-version 0.3.0`
+!`.venv/bin/wutt skill context --skill-version 0.9.0`

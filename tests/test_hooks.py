@@ -24,7 +24,7 @@ def hook(repo, capsys):
 
 
 def test_an_error_on_another_page_is_reported_in_a_clean_project(repo, hook):
-    """wutt 0.3.0 reported it only when the project already had errors."""
+    """An earlier version reported it only when the project already had errors."""
     repo.write("docs/a.md", "Nothing.\n")
     repo.write("docs/b.md", DEFINITION)
     assert hook("post-edit", "docs/a.md")[0] == 0

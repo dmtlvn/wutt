@@ -4,6 +4,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_call:   # from release.yml
 
 permissions:
   contents: read
@@ -57,6 +58,13 @@ jobs:
           cd unpacked
           rm -r wutt
           python -m pytest -q
+      - if: github.ref_type == 'tag'
+        uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
 
   # The branch rule of `main` requires this one check, so the jobs above can change without touching the rule.
   passed:

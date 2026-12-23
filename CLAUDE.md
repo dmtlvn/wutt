@@ -11,5 +11,14 @@ wutt is a linter for documentation. It checks docs against a glossary, so that a
 - **Load a skill when it fits:** `wutt` before you write in `docs/`, `new-rule` before you add or change a rule.
 - **Don't update a snapshot to make a test pass.** Say what changed in the wording, and why.
 - **Try commands for real,** in a throwaway folder outside this repo. The tests of the core are good, and bugs have hidden in what a user types and sees.
-- **Work on a branch and open a pull request.** Never push to `main`, and leave merging to the maintainer.
 - **Ask before you** add a dependency, remove a command or a rule, or change the format of `wutt.yaml`, a term entry or the markup. Other people's docs depend on those.
+
+## OPS
+
+GitHub doesn't enforce these rules while the repo is private, so nothing will stop you from breaking them. Follow them anyway.
+
+- **`main` changes only through a pull request.** Work on a branch. Never push to `main`, not even a small fix, and never force-push or delete it.
+- **The maintainer, @dmtlvn, approves and merges.** Never merge a pull request yourself, and don't turn on auto-merge. Only @dmtlvn may bypass these rules.
+- **The "CI passed" check has to be green** before a pull request is ready. After you push, wait for it and fix what fails.
+- **Squash merges only.** The title and description of the pull request become the commit message, so keep both true to the final change.
+- **A `v*` tag publishes a release.** Never create or push one unless @dmtlvn asks for that release. CONTRIBUTING.md has the steps.

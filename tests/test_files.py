@@ -80,7 +80,7 @@ class _Payload:
 
 
 def test_a_planted_cache_never_runs_code(repo, monkeypatch):
-    """.wutt/cache can arrive with a cloned repo. wutt 0.3.0 loaded pickles from it."""
+    """.wutt/cache can arrive with a cloned repo. An earlier version loaded pickles from it."""
     monkeypatch.chdir(repo.root)
     repo.write("docs/a.md", "The tiler.\n")
     repo.check()
@@ -88,7 +88,7 @@ def test_a_planted_cache_never_runs_code(repo, monkeypatch):
         path = repo.root / ".wutt/cache" / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(pickle.dumps(_Payload()))
-    repo.write("docs/a.md", "The tiler, changed.\n")   # 0.3.0 went through the stale entries when a page changed
+    repo.write("docs/a.md", "The tiler, changed.\n")   # that version went through the stale entries when a page changed
     repo.check()
     assert not (repo.root / "code-ran").exists()
 
