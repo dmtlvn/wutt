@@ -4,6 +4,10 @@
 
 The first release. Until now the tool was called docc and was never published. The changes below are for projects that used docc 0.3.0.
 
+### Added
+
+- A MkDocs plugin, `wutt`. Definitions and term links get tooltips, term links lead to the definition, and a glossary page lists every term. See [Publishing the docs](docs/publishing.md).
+
 ### Removed
 
 - `wutt export vale`. Nobody used it, and its output was never tried in Vale. `wutt export json` stays.

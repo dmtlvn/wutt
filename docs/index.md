@@ -51,12 +51,12 @@ The agent writes the missing explanation of memory banks and replaces the reject
 
 - **It doesn't judge definitions.** It checks that an explanation exists and comes first, not that it is correct or clear. That is still a job for review.
 - **It only knows registered terms.** A concept that nobody put in the glossary is invisible to most rules. One preview rule looks for likely candidates.
-- **It isn't a site generator.** `wutt render` turns the markup into standard Markdown or HTML for any generator, or for a plain viewer.
+- **It isn't a site generator.** A plugin makes the links work on a MkDocs site, and `wutt render` turns the markup into standard Markdown or HTML for any other generator, or for a plain viewer.
 - **It makes no network calls and uses no language model.** The same docs always produce the same result.
 
 ## Status
 
-wutt is young: version 0.3, used on one large set of docs so far. It checks Markdown and HTML pages with the rules listed in the [rules reference](reference/rules.md). There are no plugins for site generators yet. The [decision records](adr/README.md) explain why wutt works the way it does.
+wutt is young, and has been used on one large set of docs so far. It checks Markdown and HTML pages with the rules listed in the [rules reference](reference/rules.md). The [decision records](adr/README.md) explain why wutt works the way it does.
 
 ## Where to read next
 
@@ -64,6 +64,7 @@ The pages of this documentation form a small reading order of their own. Start w
 
 - [Working with agents](working-with-agents.md): hooks, the skill, and the writing loop;
 - [Adopting wutt](adopting.md): existing doc sets, CI and pre-commit;
+- [Publishing the docs](publishing.md): a site with working links, tooltips and a glossary page;
 - [Writing rules](writing-rules.md): how to add a rule for a question of your own.
 
 Reference pages, for looking things up: [rules](reference/rules.md), [commands](reference/cli.md), [configuration](reference/configuration.md) and [HTML pages](reference/html.html).

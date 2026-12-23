@@ -14,4 +14,4 @@
 
 ## Consequences
 
-- A project needs one more step before its site build. The first real project wrote a hook for its generator instead, so a MkDocs plugin is the next thing to build.
+- A project needs one more step before its site build. The first real project wrote a hook for its generator instead. For MkDocs, [record 0017](0017-mkdocs-plugin.md) adds a plugin.

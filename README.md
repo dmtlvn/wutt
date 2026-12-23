@@ -66,7 +66,7 @@ By default, only inconsistent data is an error, such as a link to a term that do
 - **It only knows terms in the glossary.** A concept nobody registered is invisible, unless you turn on a preview rule that looks for candidates.
 - **It can't tell a good explanation from a bad one.** It checks that one exists and comes in time.
 - **It doesn't read every Markdown dialect.** Text in MkDocs admonitions, content tabs and HTML blocks inside Markdown is skipped.
-- **It isn't a site generator.** Its links work after `wutt render` writes a standard copy of the docs. GitHub shows them as plain text.
+- **It isn't a site generator.** Its links work on a MkDocs site, through the plugin that comes with wutt, and elsewhere after `wutt render` writes a standard copy of the docs. GitHub shows them as plain text. [Publishing the docs](docs/publishing.md) explains both.
 
 It makes no network calls and uses no language model, so the same docs always give the same result.
 

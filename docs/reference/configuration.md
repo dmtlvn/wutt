@@ -52,7 +52,7 @@ fix:
 | `include`, `exclude` | all `.md` and `.html` files; nothing | Which pages to read, as gitignore-style patterns |
 | `glossary` | `<docs>/glossary` | The [glossary](term:glossary) folder. Its entries end in `.yaml` or `.yml`. |
 | `section-level` | `2` | A heading at this level or above starts a new [section](term:section) |
-| `term-style` | `link` | How `wutt render` writes [term links](term:term_link). With `highlight`, a term link is only a visual mark, so it no longer introduces the term. |
+| `term-style` | `link` | How `wutt render` and the MkDocs plugin write [term links](term:term_link). With `highlight`, a term link is only a visual mark, so it no longer introduces the term. |
 | `matching.common-word-zipf` | `3.0` | A single word below this English frequency, on the Zipf scale, counts in plain text by default |
 | `matching.regex-timeout-ms` | `50` | The time limit for one regular expression on one paragraph |
 | `spine` | `{}` | Extra `requires` lists, for pages that can't carry front matter |
