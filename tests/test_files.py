@@ -1,7 +1,9 @@
 """Reading and writing the user's files: encodings, line endings, links on disk, and what wutt must never touch."""
 
 import json
+import os
 import pickle
+from pathlib import Path
 
 import pytest
 from conftest import LONG
@@ -45,7 +47,7 @@ def test_front_matter_is_read_after_a_byte_order_mark(repo):
 
 def test_a_symlinked_page_is_checked_at_its_place_in_the_docs(repo):
     repo.write("README.md", "The IO queue.\n")
-    (repo.root / "docs/index.md").symlink_to("../README.md")
+    (repo.root / "docs/index.md").symlink_to(Path("../README.md"))   # a Path, because Windows needs its own slashes here
     assert [(d.code, d.file) for d in repo.check(select=["V101"])] == [("V101", "docs/index.md")]
     assert "V101" in repo.cli("check", "docs/index.md").output
     assert repo.cli("scope", "docs/index.md").output.startswith("docs/index.md  requires: nothing")
@@ -193,12 +195,12 @@ def test_init_can_name_the_command(tmp_path):
 
 def test_the_default_command_is_a_path_only_inside_the_project(tmp_path, monkeypatch):
     from wutt import skill
-    exe = tmp_path / ".venv/bin/wutt"
+    exe = tmp_path / (".venv/Scripts/wutt.exe" if os.name == "nt" else ".venv/bin/wutt")
     exe.parent.mkdir(parents=True)
     exe.write_text("#!/bin/sh\n")
     exe.chmod(0o755)
-    monkeypatch.setattr(skill.sys, "executable", str(tmp_path.resolve() / ".venv/bin/python"))
-    assert skill.default_command(tmp_path) == ".venv/bin/wutt"
+    monkeypatch.setattr(skill.sys, "executable", str(exe.resolve().with_name("python")))
+    assert skill.default_command(tmp_path).lower() == exe.relative_to(tmp_path).as_posix()
     assert skill.default_command(tmp_path / "elsewhere") == "wutt"
 
 

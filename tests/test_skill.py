@@ -35,9 +35,10 @@ def test_commands_rules_and_markup_exist(repo, tmp_path):
         words = span.split()[1:]
         path = takewhile(lambda w: w.islower() and not w.startswith("-"), words)
         res = repo.cli(*path, "--help")
+        usage = re.sub(r"\x1b\[[\d;]*m", "", res.output)   # GitHub Actions gets coloured help
         assert res.exit_code == 0, span
         for opt in (w for w in words if w.startswith("--")):
-            assert opt in res.output, span
+            assert opt in usage, span
     registry.load_builtin()
     assert set(re.findall(r"\b[A-Z]\d{3}\b", body)) <= set(registry.REGISTRY)
     for i, span in enumerate(s for s in spans if re.search(r"(def|term|fwd):\w", s)):

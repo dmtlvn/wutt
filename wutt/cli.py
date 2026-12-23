@@ -84,7 +84,7 @@ def _keep(facts: Facts, paths: list[Path] | None):
     rels = []
     for p in paths:
         if not p.exists():
-            _fail(f"there is no file or folder '{p}'")
+            _fail(f"there is no file or folder '{p.as_posix()}'")
         for q in (_lexical(p), p.resolve()):   # a symlinked page goes by its place in the docs
             if q.is_relative_to(facts.root):
                 rels.append(q.relative_to(facts.root).as_posix())
