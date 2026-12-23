@@ -1,0 +1,14 @@
+title: A rule listed in fix.unfixable is still reported, but its fix is not applied
+rules: [H103]
+expect:
+  - H103 docs/index.md:2 tiler
+--- wutt.yaml ---
+version: 2
+fix:
+  unfixable: [H103]
+--- docs/index.md ---
+The [tiler](term:tiler) runs first.
+The [tiler](term:tiler) runs last.
+--- fixed docs/index.md ---
+The [tiler](term:tiler) runs first.
+The [tiler](term:tiler) runs last.

@@ -1,0 +1,10 @@
+title: Links with anchors to existing pages, anchor-only links, external links and mail links are not broken
+rules: [R104]
+--- docs/index.md ---
+# Intro
+
+See [banks](memory.md#banks), [the vendor](https://example.com/missing.md), [mail](mailto:hw@example.com) and [the top](#intro).
+--- docs/memory.md ---
+## Banks
+
+Memory banks.

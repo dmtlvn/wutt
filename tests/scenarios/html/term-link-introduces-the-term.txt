@@ -1,0 +1,4 @@
+title: An HTML term link introduces the term, so a later plain mention on the page is known
+rules: [O]
+--- docs/index.html ---
+<p>The <a href="term:dma_queue">DMA queue</a> moves data. The DMA queue is busy.</p>

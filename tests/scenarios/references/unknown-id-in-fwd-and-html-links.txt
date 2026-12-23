@@ -1,0 +1,9 @@
+title: An unknown term ID is reported in a fwd link and in an HTML term link alike
+rules: [R101]
+expect:
+  - R101 docs/a.md:1 tiller
+  - R101 docs/b.html:1 tiller
+--- docs/a.md ---
+The [tiler](fwd:tiller) runs first. The [tiler](def:tiler) is the compiler pass that splits each tensor into tiles.
+--- docs/b.html ---
+<p>The <a href="term:tiller">tiler</a> runs.</p>

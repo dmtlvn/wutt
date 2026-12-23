@@ -1,0 +1,7 @@
+title: A dfn element with data-term is a definition site, and a page that requires it through a meta tag knows the term
+rules: [O, R, D103]
+--- docs/a.html ---
+<p>The <dfn data-term="tiler">tiler</dfn> splits tensors into tiles that fit in on-chip memory.</p>
+--- docs/b.html ---
+<meta name="wutt-requires" content="a.html">
+<p>The tiler runs first.</p>

@@ -1,0 +1,12 @@
+title: With allow-descendants, a forward mention resolved on an unrelated page is still unresolved
+rules: [O102, O108]
+expect:
+  - O102 docs/a.md:1:6 tiler
+--- wutt.yaml ---
+version: 2
+rules:
+  forward-off-page: {allow-descendants: true}
+--- docs/a.md ---
+The [tiler](fwd:tiler) is explained elsewhere.
+--- docs/b.md ---
+The [tiler](def:tiler) splits tensors into tiles that fit in on-chip memory.

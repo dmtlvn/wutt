@@ -1,0 +1,12 @@
+title: A rejected phrase that merely contains another term's name is no conflict
+rules: [G106]
+--- docs/glossary/tiler.yaml ---
+name: tiler
+summary: The compiler pass that splits tensors into tiles.
+reject:
+  - tile planner
+--- docs/glossary/planner.yaml ---
+name: planner
+summary: The compiler pass that orders the tiles for execution.
+--- docs/index.md ---
+Nothing here.

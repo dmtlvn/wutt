@@ -1,0 +1,5 @@
+name: glossary
+summary: The folder of term entries, one YAML file per term, that the docs are checked against.
+forms:
+  - text: glossary
+    detect: always     # in these docs, "glossary" always means wutt's glossary

@@ -1,0 +1,7 @@
+title: A blanket marker that silences a diagnostic is not unused, but I102 still reports it
+rules: [O101, I101, I102]
+expect:
+  - I102 docs/index.md:1
+--- docs/index.md ---
+<!-- wutt: ignore -->
+The DMA queue moves data.

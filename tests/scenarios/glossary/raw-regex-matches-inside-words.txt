@@ -1,0 +1,15 @@
+title: A raw regex is not wrapped in word boundaries, so it matches inside longer words
+rules: [G105]
+expect:
+  - G105 docs/glossary/dma_queue.yaml:4 dma_queue
+  - G105 docs/glossary/dma_queue.yaml:4 dma_queue
+--- docs/glossary/dma_queue.yaml ---
+name: DMA queue
+summary: The instruction queue that holds data-movement instructions.
+reject:
+  - regex: 'IO queue'
+    raw: true
+    examples: [the IO queue is full]
+    counterexamples: [MIO queue, IO queues]
+--- docs/index.md ---
+The DMA queue moves data.

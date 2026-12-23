@@ -1,0 +1,10 @@
+title: A forward mention resolved in a later section of the same page is accepted
+rules: [O102, O103, O108]
+--- docs/index.md ---
+# Compiler
+
+The [tiler](fwd:tiler) comes first in the pipeline.
+
+## The tiler
+
+The [tiler](def:tiler) is the compiler pass that splits tensors into tiles.

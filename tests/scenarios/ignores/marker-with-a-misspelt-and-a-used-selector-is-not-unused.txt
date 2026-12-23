@@ -1,0 +1,7 @@
+title: A marker with one misspelt selector and one that works still exempts what the working one names
+rules: [V101, O101, I101, I103]
+expect:
+  - I103 docs/index.md:1 ~ 'O10' is not a rule
+--- docs/index.md ---
+<!-- wutt: ignore V101 O10 -->
+The vendor manual calls it the IO queue.

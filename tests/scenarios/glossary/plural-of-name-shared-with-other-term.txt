@@ -1,0 +1,14 @@
+title: The plural of one term's name is ambiguous when another term uses it as a form
+rules: [G103]
+expect:
+  - G103 docs/glossary/tile_set.yaml:4 tile_set
+--- docs/glossary/tile.yaml ---
+name: tile
+summary: A block of a tensor small enough for on-chip memory.
+--- docs/glossary/tile_set.yaml ---
+name: tile set
+summary: The group of blocks that one pass of the compiler produces.
+forms:
+  - tiles
+--- docs/index.md ---
+Nothing here.

@@ -1,0 +1,3 @@
+name: term entry
+summary: The YAML file that registers one term, with its name, summary, forms, rejected forms and deprecation.
+forms: [entry]

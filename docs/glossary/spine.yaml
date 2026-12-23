@@ -1,0 +1,5 @@
+name: reading order
+summary: The graph of pages that the requires lists build, where each page may assume the pages it requires have been read.
+forms:
+  - text: spine
+    detect: always

@@ -1,0 +1,4 @@
+title: A forward mention resolved later in the same paragraph needs nothing else
+rules: [O]
+--- docs/index.md ---
+Loads go through the [DMA queue](fwd:dma_queue). The [DMA queue](def:dma_queue) is the instruction queue that holds load, store and move instructions in issue order.

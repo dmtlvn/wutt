@@ -1,0 +1,9 @@
+title: The fix for an unused marker on its own line removes the whole line
+rules: [I101, O101]
+expect:
+  - I101 docs/index.md:1
+--- docs/index.md ---
+<!-- wutt: ignore O101 -->
+The [tiler](term:tiler) splits tensors.
+--- fixed docs/index.md ---
+The [tiler](term:tiler) splits tensors.

@@ -1,0 +1,14 @@
+title: A second term link to a term on the same page is a repeat, and the fix turns it back into plain text
+rules: [H103]
+expect:
+  - H103 docs/index.md:4 tiler
+--- docs/index.md ---
+The [tiler](def:tiler) splits tensors into tiles that fit in on-chip memory.
+The [tiler](term:tiler) runs first.
+
+The [tiler](term:tiler) runs last.
+--- fixed docs/index.md ---
+The [tiler](def:tiler) splits tensors into tiles that fit in on-chip memory.
+The [tiler](term:tiler) runs first.
+
+The tiler runs last.

@@ -1,0 +1,6 @@
+title: A naming cue flags an unregistered phrase on its first use
+rules: [V103]
+expect:
+  - V103 docs/index.md:1:51 ~ "tile ledger" looks like a term
+--- docs/index.md ---
+Finished tiles go to a structure that we call the tile ledger, which the scheduler reads.

@@ -1,0 +1,8 @@
+title: A marker inside a paragraph exempts the paragraph it sits in
+rules: [O101, I101]
+expect:
+  - O101 docs/index.md:3:5 compute_queue
+--- docs/index.md ---
+The DMA queue moves data. <!-- wutt: ignore O101 --> It is fast.
+
+The compute queue does arithmetic.

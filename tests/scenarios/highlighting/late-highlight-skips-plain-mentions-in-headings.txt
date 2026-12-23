@@ -1,0 +1,6 @@
+title: A plain mention in a heading before the first term link doesn't make the highlight late
+rules: [H102]
+--- docs/index.md ---
+# How the tiler works
+
+The [tiler](term:tiler) runs first, and then the tiler runs again.

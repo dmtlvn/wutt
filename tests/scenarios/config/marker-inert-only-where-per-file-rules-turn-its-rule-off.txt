@@ -1,0 +1,15 @@
+title: A marker for a rule that per-file-rules turn off on its page isn't judged, while the same marker elsewhere is
+expect:
+  - I101 docs/guide.md:1
+--- wutt.yaml ---
+version: 2
+rules:
+  D102: off
+per-file-rules:
+  "log/**": {O: off}
+--- docs/log/day.md ---
+<!-- wutt: ignore O101 -->
+Plain text with nothing to report.
+--- docs/guide.md ---
+<!-- wutt: ignore O101 -->
+Plain text with nothing to report.

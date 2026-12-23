@@ -1,0 +1,9 @@
+title: An all-caps name is matched with exact case
+rules: [D103]
+expect:
+  - D103 docs/index.md:1:25 dma
+--- docs/glossary/dma.yaml ---
+name: DMA
+summary: Direct memory access, the hardware that copies data between memories without the cores.
+--- docs/index.md ---
+The dma module starts a DMA transfer.

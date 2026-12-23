@@ -1,0 +1,16 @@
+title: With page scope, the first highlight over the limit is reported, wherever it falls on the page
+rules: [H104]
+expect:
+  - H104 docs/index.md:7
+--- wutt.yaml ---
+version: 2
+rules:
+  H104: {max: 2, scope: page}
+--- docs/index.md ---
+## Queues
+
+The [DMA queue](term:dma_queue) and the [compute queue](term:compute_queue) run in parallel.
+
+## Passes
+
+The [tiler](term:tiler) runs first.

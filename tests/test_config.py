@@ -1,0 +1,116 @@
+import pytest
+
+from wutt import rules
+from wutt.config import ConfigError, Settings
+
+rules.load_builtin()
+R = rules.REGISTRY
+
+
+def settings(repo, text, **kw):
+    repo.write("wutt.yaml", text)
+    facts = repo.facts()
+    return Settings(facts.config, facts.config_path, facts.config_lines, **kw)
+
+
+def test_defaults_and_specificity(repo):
+    s = settings(repo, "version: 2\nrules:\n  O: error\n  O104: warn\n  undefined-term: off\n")
+    assert (s.level(R["O102"]), s.level(R["O104"]), s.level(R["O101"]), s.level(R["G101"])) == \
+        ("error", "warn", "off", "error")
+
+
+def test_project_overrides_presets_and_preview(repo):
+    s = settings(repo, "version: 2\nextends: [strict]\nrules:\n  O: warn\n")
+    assert s.level(R["O101"]) == "warn"          # project category beats preset code-level setting
+    assert s.level(R["H101"]) == "warn"          # strict turns everything on
+    assert s.level(R["O111"]) == "off"           # preview rules need `preview: true`
+    s = settings(repo, "version: 2\nextends: [minimal]\n")
+    assert (s.level(R["O101"]), s.level(R["R101"])) == ("off", "error")
+
+
+def test_per_file_rules(repo):
+    s = settings(repo, "version: 2\nper-file-rules:\n  'log/**': {O: off}\n")
+    assert (s.level(R["O101"], "log/2026.md"), s.level(R["O101"], "a.md")) == ("off", "warn")
+
+
+def test_cli_selection(repo):
+    s = settings(repo, "version: 2\n", select=["O101", "H"], ignore=["H104"])
+    assert (s.level(R["O101"]), s.level(R["H101"]), s.level(R["H104"]), s.level(R["G101"])) == \
+        ("warn", "warn", "off", "off")
+    s = settings(repo, "version: 2\n", extend_select=["H101"])
+    assert s.level(R["H101"]) == "warn"
+
+
+def test_options_are_validated_and_merged(repo):
+    s = settings(repo, "version: 2\nrules:\n  H103: {max: 3}\n  repeated-highlight: {scope: section}\n")
+    opts = s.options(R["H103"])
+    assert (opts.max, opts.scope) == (3, "section")
+    s = settings(repo, "version: 2\nrules:\n  H103: {maximum: 3}\n")
+    with pytest.raises(ConfigError, match="H103"):
+        s.options(R["H103"])
+
+
+@pytest.mark.parametrize("text,match", [
+    ("version: 2\nrules:\n  X999: warn\n", "not a rule"),
+    ("version: 2\nrules:\n  O101: loud\n", "not a level"),
+    ("version: 2\nrules:\n  O: {max: 1}\n", "options can only be set for one rule"),
+    ("version: 2\nunknown: 1\n", "unknown"),
+])
+def test_config_errors(repo, text, match):
+    with pytest.raises(ConfigError, match=match):
+        settings(repo, text)
+
+
+@pytest.mark.parametrize("text,message", [
+    ("version: 2\nrules:\n  O101: warn\n  X999: warn\n", "wutt.yaml:4: 'X999' is not a rule, rule name, category or 'all'"),
+    ("version: 2\nrules:\n  O101: loud\n", "wutt.yaml:3: 'loud' is not a level; use off, warn or error"),
+    ("version: 2\nrules:\n  O101: {level: loud}\n", "wutt.yaml:3: 'loud' is not a level; use off, warn or error"),
+    ("version: 2\nrules:\n  O101: [1, 2]\n", "wutt.yaml:3: expected a level or a mapping with `level` and options"),
+    ("version: 2\nrules: {}\nunknown: 1\n", "wutt.yaml:3: unknown: Extra inputs are not permitted"),
+    ("version: 2\nrules: [\n", "wutt.yaml:3: YAML error: expected the node content, but found '<stream end>'"),
+    ("version: 2\nper-file-rules:\n  'log/**':\n    O101: warn\n    H103: {max: 3}\n",
+     "wutt.yaml:5: per-file-rules take levels only; set options under `rules`"),
+    ("version: 2\nper-file-rules:\n  'log/**':\n    O101: warn\n    X1: off\n",
+     "wutt.yaml:5: 'X1' is not a rule, rule name, category or 'all'"),
+])
+def test_config_errors_say_where(repo, text, message):
+    with pytest.raises(ConfigError) as e:
+        settings(repo, text)
+    assert str(e.value) == message
+
+
+def test_unknown_preset_says_where_and_what_exists(repo):
+    with pytest.raises(ConfigError) as e:
+        settings(repo, "version: 2\nextends: [recommended, team.yaml]\n")
+    assert str(e.value) == (f"wutt.yaml:2: preset 'team.yaml' not found; it is neither a built-in preset "
+                            f"(minimal, recommended, strict) nor a file at {repo.root / 'team.yaml'}")
+
+
+def test_unknown_command_line_selector(repo):
+    with pytest.raises(ConfigError) as e:
+        settings(repo, "version: 2\n", ignore=["O1O1"])
+    assert str(e.value) == "command line: 'O1O1' is not a rule, rule name, category or 'all'"
+
+
+def test_false_is_off_in_rules_and_per_file_rules(repo):
+    s = settings(repo, "version: 2\nrules:\n  O104: false\nper-file-rules:\n  'log/**': {O101: false}\n")
+    assert s.explain(R["O104"]) == ("off", "wutt.yaml:3")
+    assert s.explain(R["O101"], "log/a.md") == ("off", "wutt.yaml:5")
+
+
+def test_config_show_names_the_source_of_every_setting(repo, snapshot):
+    repo.write("team.yaml", "rules:\n  H: warn\n  H104: off\n")
+    repo.write("wutt.yaml", """
+        version: 2
+        extends: [recommended, team.yaml]
+        rules:
+          O: error
+          O104: false
+          repeated-highlight: {max: 3}
+        per-file-rules:
+          'log/**':
+            O101: off
+        """)
+    repo.write("docs/log/a.md", "Notes.\n")
+    assert repo.cli("config", "show").output == snapshot
+    assert repo.cli("config", "show", "docs/log/a.md").output == snapshot

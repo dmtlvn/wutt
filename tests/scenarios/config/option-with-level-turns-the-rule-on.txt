@@ -1,0 +1,13 @@
+title: A rule mapping with a level and options turns the rule on with those options
+expect:
+  - H103 docs/index.md:2 dma_queue [warn]
+--- wutt.yaml ---
+version: 2
+rules:
+  H103: {level: warn, max: 2}
+--- docs/glossary/dma_queue.yaml ---
+name: DMA queue
+summary: The instruction queue that holds data-movement instructions.
+--- docs/index.md ---
+The [DMA queue](def:dma_queue) is the instruction queue that holds load, store and move instructions in issue order.
+The [DMA queue](term:dma_queue) loads tiles, the [DMA queue](term:dma_queue) stores them, and the [DMA queue](term:dma_queue) moves them.

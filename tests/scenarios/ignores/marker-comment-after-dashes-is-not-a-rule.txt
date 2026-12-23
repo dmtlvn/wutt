@@ -1,0 +1,5 @@
+title: Words after -- in a marker are a free comment, not rules to ignore
+rules: [O101, I101]
+--- docs/index.md ---
+<!-- wutt: ignore O101 -- readers know this queue from the hardware talk -->
+The DMA queue moves data.

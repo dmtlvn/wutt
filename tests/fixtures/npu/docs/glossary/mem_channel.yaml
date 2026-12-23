@@ -1,0 +1,3 @@
+name: memory channel
+summary: One of the parallel lanes between the memory controller and the DRAM chips.
+forms: [channel]

@@ -1,0 +1,5 @@
+name: memory bank
+summary: A storage array inside a memory channel that serves one access at a time.
+forms:
+  - text: bank
+    detect: always      # in this project "bank" only ever means a memory bank

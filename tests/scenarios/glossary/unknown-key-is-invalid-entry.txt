@@ -1,0 +1,10 @@
+title: An unknown key in a term entry makes it invalid, reported at that key
+rules: [G101]
+expect:
+  - G101 docs/glossary/tiler.yaml:3 tiler
+--- docs/glossary/tiler.yaml ---
+name: tiler
+summary: The compiler pass that splits tensors into tiles.
+status: approved
+--- docs/index.md ---
+The tiler splits tensors.

@@ -1,0 +1,13 @@
+title: A term file that isn't valid YAML is reported where the parser stopped, and the rest of the glossary still loads
+rules: [G101, D103]
+expect:
+  - G101 docs/glossary/tiler.yaml:2 tiler ~ YAML error
+  - D103 docs/index.md:1:5 dma_queue
+--- docs/glossary/tiler.yaml ---
+name: [tiler
+summary: The compiler pass that splits tensors into tiles.
+--- docs/glossary/dma_queue.yaml ---
+name: DMA queue
+summary: The instruction queue that holds data-movement instructions.
+--- docs/index.md ---
+The DMA queue feeds the tiler.

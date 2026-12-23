@@ -1,0 +1,5 @@
+title: A phrase in an editor's smart quotes exempts that phrase, as a phrase in straight quotes does
+rules: [V101, I101, I103]
+--- docs/index.md ---
+<!-- wutt: ignore “IO queue” -->
+The vendor manual calls it the IO queue.

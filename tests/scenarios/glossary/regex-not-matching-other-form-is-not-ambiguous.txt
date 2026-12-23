@@ -1,0 +1,12 @@
+title: A regex that doesn't match the whole of another term's form is not ambiguous
+rules: [G103]
+--- docs/glossary/tiler.yaml ---
+name: tiler
+summary: The compiler pass that splits tensors into tiles.
+forms:
+  - regex: 'tile (cutter|slicer)s?'
+--- docs/glossary/planner.yaml ---
+name: tile planner
+summary: The compiler pass that orders the tiles for execution.
+--- docs/index.md ---
+Nothing here.

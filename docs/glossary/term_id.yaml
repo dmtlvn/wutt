@@ -1,0 +1,2 @@
+name: term ID
+summary: The stable identifier of a term, taken from the file name of its entry, such as dma_queue; links name terms by it.

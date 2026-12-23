@@ -1,0 +1,8 @@
+title: An ignore marker in an HTML page exempts the next element only
+rules: [O101, I101]
+expect:
+  - O101 docs/index.html:3 compute_queue
+--- docs/index.html ---
+<!-- wutt: ignore O101 -->
+<p>The DMA queue moves data.</p>
+<p>The compute queue does arithmetic.</p>

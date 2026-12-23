@@ -1,0 +1,18 @@
+title: A marker before a paragraph that spans several lines covers its last line, and nothing after it
+rules: [V101, I101]
+expect:
+  - V101 docs/a.md:6:5 dma_queue
+  - V101 docs/b.html:5:8 dma_queue
+--- docs/a.md ---
+<!-- wutt: ignore V101 -->
+The first line,
+the second line,
+and the IO queue on the third.
+
+The IO queue again.
+--- docs/b.html ---
+<!-- wutt: ignore V101 -->
+<p>The first line,
+the second line,
+and the IO queue on the third.</p>
+<p>The IO queue again.</p>

@@ -1,0 +1,10 @@
+title: An ignore-start marker without an ignore-end exempts the rest of the page
+rules: [O101, I101]
+expect:
+  - O101 docs/index.md:1:5 tiler
+--- docs/index.md ---
+The tiler splits tensors.
+
+<!-- wutt: ignore-start O101 -->
+
+The DMA queue moves data.

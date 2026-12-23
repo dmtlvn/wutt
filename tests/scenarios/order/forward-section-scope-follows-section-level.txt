@@ -1,0 +1,19 @@
+title: With section-level 1, level-two headings don't start sections, so a section-scoped forward mention reaches past them
+rules: [O109]
+--- wutt.yaml ---
+version: 2
+section-level: 1
+rules:
+  forward-coverage: {scope: section}
+--- docs/index.md ---
+# Guide
+
+## Pipeline
+
+The [tiler](fwd:tiler) is described below.
+
+## Details
+
+Before the definition, the tiler runs first.
+
+The [tiler](def:tiler) is the compiler pass that splits tensors into tiles.

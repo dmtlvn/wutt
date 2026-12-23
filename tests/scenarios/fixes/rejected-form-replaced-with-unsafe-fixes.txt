@@ -1,0 +1,9 @@
+title: With unsafe fixes, a rejected form is replaced by the term's name
+rules: [V101]
+fix: unsafe
+expect:
+  - V101 docs/index.md:1:22 dma_queue
+--- docs/index.md ---
+Loads go through the IO queue.
+--- fixed docs/index.md ---
+Loads go through the DMA queue.

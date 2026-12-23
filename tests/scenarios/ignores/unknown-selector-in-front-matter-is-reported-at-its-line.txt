@@ -1,0 +1,12 @@
+title: A name in front-matter `ignore` that is not a rule is reported at the `ignore` line
+rules: [O101, I103]
+expect:
+  - I103 docs/index.md:4 ~ 'undefined-terms' is not a rule
+  - O101 docs/index.md:6:5 tiler
+--- docs/index.md ---
+---
+title: Overview
+wutt:
+  ignore: [undefined-terms]
+---
+The tiler splits tensors.

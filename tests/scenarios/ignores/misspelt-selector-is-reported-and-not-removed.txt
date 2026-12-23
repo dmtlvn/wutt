@@ -1,0 +1,11 @@
+title: A marker that names no rule is reported by I103 and kept, not removed by the I101 fix
+rules: [V101, I101, I103]
+expect:
+  - I103 docs/index.md:1 ~ 'V10' is not a rule
+  - V101 docs/index.md:2:32 dma_queue
+--- docs/index.md ---
+<!-- wutt: ignore V10 -->
+The vendor manual calls it the IO queue.
+--- fixed docs/index.md ---
+<!-- wutt: ignore V10 -->
+The vendor manual calls it the IO queue.

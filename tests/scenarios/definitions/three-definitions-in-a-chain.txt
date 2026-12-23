@@ -1,0 +1,8 @@
+title: Three definitions that rely on each other in a chain, not a ring, are fine
+rules: [D104]
+--- docs/a.md ---
+The [tiler](def:tiler) is the pass that fills the [compute queue](term:compute_queue) with arithmetic work for each tile.
+--- docs/b.md ---
+The [compute queue](def:compute_queue) holds arithmetic work that waits for data from the [DMA queue](term:dma_queue) to arrive.
+--- docs/c.md ---
+The [DMA queue](def:dma_queue) moves the data that each tile of the tensor needs between the memories.

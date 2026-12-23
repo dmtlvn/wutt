@@ -1,0 +1,11 @@
+title: A regex form is detected in plain text by default
+rules: [D103]
+expect:
+  - D103 docs/index.md:1:5 tiler
+--- docs/glossary/tiler.yaml ---
+name: tiler
+summary: The compiler pass that splits tensors into tiles.
+forms:
+  - regex: 'tile (cutter|slicer)s?'
+--- docs/index.md ---
+The tile slicers run first.

@@ -1,0 +1,8 @@
+title: The candidate rule's ignore list matches phrases regardless of case
+rules: [V103]
+--- wutt.yaml ---
+version: 2
+rules:
+  V103: {ignore: [TILE ENGINE]}
+--- docs/index.md ---
+Tiles reach the tile engine first. Then the tile engine stores them.

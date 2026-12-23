@@ -1,0 +1,281 @@
+import json
+import shutil
+from pathlib import Path
+
+from conftest import LONG, Repo
+
+from wutt import hooks
+
+NPU = Path(__file__).parent / "fixtures" / "npu"
+
+
+def npu(tmp_path) -> Repo:
+    shutil.copytree(NPU, tmp_path / "npu")
+    return Repo(tmp_path / "npu")
+
+
+def test_check_formats_and_exit_codes(tmp_path):
+    r = npu(tmp_path)
+    res = r.cli("check")
+    assert res.exit_code == 0 and "V101 rejected-form" in res.output and "0 errors, 8 warnings" in res.output
+    data = json.loads(r.cli("check", "-f", "json").output)
+    assert {d["code"] for d in data} == {"O101", "V101", "D103"}
+    assert r.cli("check", "--select", "V101", "-f", "agent").output.count("V101") == 2
+    r.write("wutt.yaml", "version: 2\nrules:\n  V101: error\n")
+    assert r.cli("check").exit_code == 1 and r.cli("check", "--exit-zero").exit_code == 0
+    assert r.cli("check", "docs/compiler").exit_code == 0
+    assert "V101" in r.cli("check", "--statistics").output
+
+
+def test_fix_and_diff(tmp_path):
+    r = npu(tmp_path)
+    res = r.cli("check", "--select", "V101", "--diff", "--unsafe-fixes")
+    assert res.exit_code == 1 and "+Tiles are loaded through the DMA queue" in res.output
+    assert "IO queue" in r.read("docs/hw/memory.md")
+    r.cli("check", "--select", "V101", "--fix")  # safe fixes only: V101's fix is unsafe
+    assert "IO queue" in r.read("docs/hw/memory.md")
+    r.cli("check", "--select", "V101", "--fix", "--unsafe-fixes")
+    assert "IO queue" not in r.read("docs/hw/memory.md")
+
+
+def test_rule_and_config_commands(tmp_path):
+    r = npu(tmp_path)
+    out = r.cli("rule", "O108").output
+    assert "forward-off-page" in out and "allow-descendants" in out and "In this project: warn (default)" in out
+    assert "O101" in r.cli("rule", "--all").output
+    md = r.cli("rule", "--all", "--format", "md").output
+    assert md.startswith("# Rules") and "### O108 forward-off-page" in md and "Reported:" in md
+    r.write("wutt.yaml", "version: 2\nper-file-rules:\n  'compiler/**': {O: off}\n")
+    shown = r.cli("config", "show", "docs/compiler/tiler.md").output
+    assert "O101   undefined-term                 off" in shown
+    schema = json.loads(r.cli("config", "schema").output)
+    assert "O108" in schema["$defs"]["rule-options"]
+
+
+def test_scope_ignores_spine(tmp_path):
+    r = npu(tmp_path)
+    out = r.cli("scope", "docs/hw/execution.html").output
+    assert "requires: hw/memory.md" in out and "compute queue (compute_queue): defined at line" in out
+    r.write("docs/hw/extra.md", '<!-- wutt: ignore O101 "bank" -- the vendor term -->\nThe bank.\n')
+    out = r.cli("ignores").output
+    assert 'ignore O101 "bank"  -- the vendor term' in out and "covers: The bank." in out
+    assert r.cli("spine").output.splitlines()[:3] == ["compiler/tiler.md", "hw/extra.md", "index.md"]
+    assert "p4 --> p3" in r.cli("spine", "--format", "mermaid").output
+
+
+def test_term_commands(tmp_path):
+    r = npu(tmp_path)
+    assert r.cli("term", "new", "tiler", "--name", "tiler", "--summary", "The pass that splits tensors.").exit_code == 0
+    assert r.cli("term", "new", "tiler", "--name", "x", "--summary", "y").exit_code == 2
+    assert "defined at: docs/hw/execution.html" in r.cli("term", "show", "DMA queues").output
+    assert r.cli("term", "rename", "mem_bank", "bank").exit_code == 0
+    assert 'href="term:bank"' in r.read("docs/hw/execution.html")
+    assert (r.root / "docs/glossary/bank.yaml").is_file()
+    r.cli("term", "deprecate", "compute_queue", "--by", "dma_queue")
+    assert "deprecated: dma_queue" in r.read("docs/glossary/compute_queue.yaml")
+
+
+def test_render_markdown_and_html(repo):
+    repo.write("docs/a.md", f"The [tiler](def:tiler) splits, {LONG}. Not `[x](term:tiler)`.\n")
+    repo.write("docs/sub/b.md", "The [tiler](term:tiler) again.\n")
+    repo.write("docs/c.html", '<p>The <a href="term:tiler">tiler</a> and <dfn data-term="dma_queue">DMA queue'
+                              '</dfn>.</p>\n')
+    assert repo.cli("render", "--out", "out").exit_code == 0
+    out = repo.root / "out"
+    assert (out / "a.md").read_text().startswith('The <dfn id="term-tiler" title="The compiler pass that splits '
+                                                 'tensors into tiles.">tiler</dfn>')
+    assert "`[x](term:tiler)`" in (out / "a.md").read_text()
+    assert (out / "sub/b.md").read_text() == ('The [tiler](../a.md#term-tiler "The compiler pass that splits tensors '
+                                              'into tiles.") again.\n')
+    assert '<a href="a.md#term-tiler" title=' in (out / "c.html").read_text()
+    assert '<dfn id="term-dma_queue"' in (out / "c.html").read_text()
+    assert '<a id="term-tiler"></a>' in (out / "glossary.md").read_text()
+
+
+def test_export(tmp_path):
+    r = npu(tmp_path)
+    data = json.loads(r.cli("export", "json").output)
+    assert data["spine"] == [["hw/execution.html", "hw/memory.md"], ["hw/memory.md", "index.md"]]
+    r.cli("export", "vale", "--out", "vale")
+    assert "I/?O[- ]queues?: DMA queue" in (r.root / "vale/styles/Wutt/Rejected.yml").read_text()
+
+
+def hook(r, event, **data):
+    data.setdefault("cwd", str(r.root))
+    return hooks.claude(event, json.dumps(data))
+
+
+def test_hooks(tmp_path, capsys):
+    r = npu(tmp_path)
+    page = str(r.root / "docs/hw/memory.md")
+    assert hook(r, "post-edit", tool_input={"file_path": page}) == 2
+    assert "V101" in capsys.readouterr().err
+    assert hook(r, "post-edit", tool_input={"file_path": page}) == 0      # the same warnings aren't repeated
+    assert hook(r, "post-edit", tool_input={"file_path": str(r.root / "README.md")}) == 0
+    assert hook(r, "stop") == 0                                          # warnings never block
+    r.write("wutt.yaml", "version: 2\nrules:\n  V101: error\n")
+    assert hook(r, "stop", stop_hook_active=False) == 2
+    assert hook(r, "stop", stop_hook_active=True) == 0                   # unchanged: let the agent stop
+
+
+def test_init(tmp_path):
+    r = Repo(tmp_path)
+    assert r.cli("init", "--agent", "claude").exit_code == 0
+    settings = json.loads(r.read(".claude/settings.json"))
+    assert set(settings["hooks"]) == {"PostToolUse", "Stop"}
+    assert r.cli("check").exit_code == 0
+
+
+def test_fix_repeats_until_nothing_is_left(repo):
+    """Found by test_safe_fixes_keep_the_visible_text_and_converge: each fix here enables the next."""
+    repo.write("wutt.yaml", "version: 2\npreview: true\nrules:\n  all: warn\n")
+    repo.write("docs/p0.md", "memory bank\n\n## [it](fwd:mem_bank)\n\n[memory bank](fwd:mem_bank)\n")
+    res = repo.cli("check", "--fix")
+    assert "Fixed 4 problems." in res.output
+    assert repo.read("docs/p0.md") == "[memory bank](term:mem_bank)\n\n## it\n\nmemory bank\n"
+    assert "Would fix 0 problems." in repo.cli("check", "--diff").output
+
+
+def test_rule_command(repo, tmp_path):
+    assert "Default: warn" in repo.cli("rule", "O101").output
+    assert repo.cli("rule", "undefined-term").output == repo.cli("rule", "o101").output
+    assert "O101  undefined-term" in repo.cli("rule", "--all").output
+    assert repo.cli("rule", "--all", "--format", "md").output.startswith("# Rules")
+    res = repo.cli("rule", "H101", "--test")
+    assert res.exit_code == 0 and "H101 unhighlighted-term: 3 examples ok" in res.output
+    for args in (["rule"], ["rule", "X999"], ["rule", "X999", "--test"]):
+        assert repo.cli(*args).exit_code == 2
+    (tmp_path / "elsewhere").mkdir()
+    assert "O101" in Repo(tmp_path / "elsewhere").cli("rule", "O101").output  # works without a project
+
+
+def test_rule_test_reports_a_broken_plugin_example(repo):
+    from wutt import rules as registry
+    repo.write("tools/plugin.py", '''
+        from wutt.rules import Rule, rule
+
+        @rule("LOCAL901", "always-fires", "warn")
+        class AlwaysFires(Rule):
+            """Fires on every page.
+
+            ```markdown fail
+            Anything.
+            ```
+            ```markdown pass
+            Anything.
+            ```
+            """
+
+            def check(self, facts):
+                for pf in facts.pages.values():
+                    yield self.at_line(pf.rel, 1, "Fired.")
+        ''')
+    repo.write("wutt.yaml", "version: 2\nplugins: [tools/plugin.py]\n")
+    repo.write("docs/a.md", "Text.\n")
+    try:
+        assert "LOCAL901" in repo.codes()
+        res = repo.cli("rule", "LOCAL901", "--test")
+        assert res.exit_code == 1 and "example 2 (pass) got 1 diagnostic" in res.output
+    finally:
+        registry.BY_NAME.pop(registry.REGISTRY.pop("LOCAL901").name)
+
+
+def test_ignores_command(repo):
+    repo.write("docs/a.md", """
+        ---
+        wutt:
+          ignore: [V101]
+        ---
+        <!-- wutt: ignore O101 -- explained on the next page -->
+        The tiler runs.
+
+        <!-- wutt: ignore-start -->
+        The IO queue.
+        <!-- wutt: ignore-end -->
+
+        Inline <!-- wutt: ignore "tiler" --> tiler.
+        """)
+    repo.write("docs/b.md", "Nothing here.\n")
+    out = repo.cli("ignores").output
+    assert "docs/a.md: whole page ignores V101 (front matter)" in out
+    assert "ignore O101  -- explained on the next page\n    covers: The tiler runs." in out
+    assert "ignore-start every rule\n    covers: The IO queue." in out
+    assert 'ignore "tiler"' in out and out.endswith("4 markers.\n")
+    assert repo.cli("ignores", "docs/b.md").output == "0 markers.\n"
+
+
+def test_spine_formats(repo):
+    repo.write("docs/a.md", "A.\n")
+    repo.write("docs/b.md", "---\nwutt:\n  requires: [a.md]\n---\nB.\n")
+    assert repo.cli("spine").output == "a.md\nb.md  (after a.md)\n"
+    assert "p0 --> p1" in repo.cli("spine", "--format", "mermaid").output
+    assert json.loads(repo.cli("spine", "--format", "json").output)["requires"] == [["b.md", "a.md"]]
+    repo.write("docs/a.md", "---\nwutt:\n  requires: [b.md]\n---\nA.\n")
+    res = repo.cli("spine")
+    assert res.exit_code == 2 and "cycle" in res.output
+
+
+def test_term_command_errors_and_options(repo):
+    out = repo.cli("term", "show", "IO queue").output
+    assert out.startswith("'IO queue' is a rejected form of this term.\nDMA queue (dma_queue)")
+    assert "rejected: IO queue" in out
+    assert "deprecated: use compute_queue" in repo.cli("term", "show", "dataflow_unit").output
+    assert repo.cli("term", "show", "nothing").exit_code == 2
+    for args in (["new", "Bad ID", "--name", "x", "--summary", "y"],
+                 ["new", "tiler", "--name", "x", "--summary", "y"],
+                 ["new", "fresh", "--name", "x", "--summary", "y", "--form", ""],
+                 ["rename", "nothing", "other"], ["rename", "tiler", "dma_queue"], ["rename", "tiler", "Bad ID"],
+                 ["deprecate", "nothing"], ["deprecate", "tiler", "--by", "nothing"]):
+        assert repo.cli("term", *args).exit_code == 2, args
+    res = repo.cli("term", "new", "tile_map", "--name", "tile map", "--summary", "Where each tile lives.",
+                   "--form", "tile maps", "--reject", "tile table")
+    assert res.exit_code == 0
+    assert "reject:\n- tile table" in repo.read("docs/glossary/tile_map.yaml")
+    assert repo.cli("term", "deprecate", "tile_map", "--by", "tiler").exit_code == 0
+    assert "deprecated: tiler" in repo.read("docs/glossary/tile_map.yaml")
+
+
+def test_export_json_to_stdout_and_unknown_kind(repo):
+    repo.write("docs/a.md", "The [tiler](def:tiler) splits tensors.\n")
+    data = json.loads(repo.cli("export", "json").output)
+    assert data["terms"]["tiler"]["defined_at"] == "docs/a.md:1"
+    assert repo.cli("export", "yaml").exit_code == 2
+
+
+def test_github_and_capped_agent_formats(repo):
+    repo.write("docs/a.md", "".join(f"The IO queue number {i}.\n\n" for i in range(25)))
+    gh = repo.cli("check", "-f", "github").output.splitlines()
+    assert gh[0].startswith("::warning file=docs/a.md,line=1,col=5,title=V101 rejected-form::")
+    agent = repo.cli("check", "-f", "agent").output
+    total = len(json.loads(repo.cli("check", "-f", "json").output))
+    assert agent.count("\n  Way out") >= 20 and f"... and {total - 20} more diagnostics." in agent
+    assert repo.cli("check", "-f", "yaml").exit_code == 2
+
+
+def test_hook_edge_cases(repo, capsys):
+    assert hooks.claude("post-edit", "not json") == 0                     # no file to look at
+    assert hook(repo, "post-edit", tool_input={}) == 0
+    assert hook(repo, "post-edit", tool_input={"file_path": "docs/new.md"}) == 0   # relative, and clean
+    assert hook(repo, "lunch") == 1 and "unknown hook event" in capsys.readouterr().err
+    assert hooks.claude("post-edit", "[1]") == 0                          # JSON, but not an object
+
+
+def test_render_variants(repo):
+    repo.write("wutt.yaml", "version: 2\nterm-style: highlight\n")
+    repo.write("docs/a.html", '<p>The <dfn data-term="tiler">tiler</dfn> splits tensors into tiles.</p>\n'
+                              '<p>The <a href="term:tiler">tiler</a> and <a href="term:nothing">this</a>.</p>\n')
+    repo.write("docs/img/logo.png", "not really a picture")
+    assert repo.cli("render", "--out", "out").exit_code == 0
+    repo.write("out/stale.txt", "left over")
+    assert repo.cli("render", "--out", "out").exit_code == 0              # wutt wrote it, so it may replace it
+    out = repo.root / "out"
+    page = (out / "a.html").read_text()
+    assert '<span class="term" title="The compiler pass that splits tensors into tiles.">tiler</span>' in page
+    assert "<p>The <span" in page and "and this.</p>" in page
+    assert (out / "img/logo.png").read_text() == "not really a picture" and not (out / "stale.txt").exists()
+    glossary = (out / "glossary.html").read_text()
+    assert '<dt id="term-dataflow_unit">dataflow unit (deprecated)</dt>' in glossary
+    assert '<a href="a.html#term-tiler">Defined in a.html</a>' in glossary
+    repo.write("docs/glossary.md", "My own glossary page.\n")
+    repo.cli("render", "--out", "out")
+    assert (out / "glossary.md").read_text() == "My own glossary page.\n" and (out / "_glossary.md").exists()

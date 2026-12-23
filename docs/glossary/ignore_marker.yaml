@@ -1,0 +1,3 @@
+name: ignore marker
+summary: An HTML comment that exempts a block, a range of blocks or a single phrase from some or all rules.
+forms: [marker]

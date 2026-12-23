@@ -1,0 +1,10 @@
+title: A regex form with detect never is not looked for in plain text
+rules: [D103]
+--- docs/glossary/tiler.yaml ---
+name: tiler
+summary: The compiler pass that splits tensors into tiles.
+forms:
+  - regex: 'tile (cutter|slicer)s?'
+    detect: never
+--- docs/index.md ---
+The tile slicers run first.

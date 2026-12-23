@@ -1,0 +1,8 @@
+title: A term defined in an HTML page and again in a Markdown page has a duplicate definition
+rules: [R102]
+expect:
+  - R102 docs/b.md:1 tiler
+--- docs/a.html ---
+<p>The <dfn data-term="tiler">tiler</dfn> splits each tensor into tiles that fit in on-chip memory.</p>
+--- docs/b.md ---
+The [tiler](def:tiler) is the compiler pass that splits tensors.

@@ -1,0 +1,18 @@
+title: With scope section, a plain mention in the next section is too far from the forward mention
+rules: [O109]
+expect:
+  - O109 docs/index.md:7 tiler
+--- wutt.yaml ---
+version: 2
+rules:
+  forward-coverage: {scope: section}
+--- docs/index.md ---
+## Pipeline
+
+The [tiler](fwd:tiler) is described below.
+
+## Details
+
+Before the definition, the tiler runs first.
+
+The [tiler](def:tiler) is the compiler pass that splits tensors into tiles.

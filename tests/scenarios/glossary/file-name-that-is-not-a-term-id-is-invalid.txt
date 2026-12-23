@@ -1,0 +1,9 @@
+title: A term file whose name is not a valid term ID is reported, with that name as the term
+rules: [G101]
+expect:
+  - G101 docs/glossary/Tiler.yaml:1 Tiler ~ not a valid term ID
+--- docs/glossary/Tiler.yaml ---
+name: tiler
+summary: The compiler pass that splits tensors into tiles.
+--- docs/index.md ---
+The tiler splits tensors.

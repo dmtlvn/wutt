@@ -1,0 +1,13 @@
+title: The fixes for a late highlight and a repeated highlight on one page are applied together
+rules: [H102, H103]
+expect:
+  - H102 docs/index.md:1 tiler
+  - H103 docs/index.md:3 tiler
+--- docs/index.md ---
+The tiler runs. The [tiler](term:tiler) is fast.
+
+The [tiler](term:tiler) is slow.
+--- fixed docs/index.md ---
+The [tiler](term:tiler) runs. The tiler is fast.
+
+The tiler is slow.

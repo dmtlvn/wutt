@@ -1,0 +1,12 @@
+title: A front-matter ignore exempts its own page from the named rules, and other pages are still checked
+rules: [O101]
+expect:
+  - O101 docs/b.md:1:5 dma_queue
+--- docs/a.md ---
+---
+wutt:
+  ignore: [O]
+---
+The DMA queue moves data.
+--- docs/b.md ---
+The DMA queue moves data too.

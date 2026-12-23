@@ -1,0 +1,98 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wutt"
+version = "0.3.0"
+description = "Lint documentation against its glossary: catch unexplained terms and invented names, in CI and while an agent writes"
+readme = "README.md"
+requires-python = ">=3.11"
+keywords = ["documentation", "linter", "glossary", "terminology", "markdown", "ai-agents", "claude-code"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Topic :: Documentation",
+  "Topic :: Software Development :: Quality Assurance",
+  "Topic :: Text Processing :: Markup :: Markdown",
+]
+dependencies = [
+  "typer>=0.12",
+  "pydantic>=2.6",
+  "ruamel.yaml>=0.18",
+  "markdown-it-py>=3.0",
+  "mdit-py-plugins>=0.4",
+  "networkx>=3.2",
+  "inflect>=7.0",
+  "wordfreq>=3.0",
+  "regex>=2024.0",
+  "pathspec>=0.12",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8", "hypothesis>=6", "pytest-cov>=7", "syrupy>=4"]
+dev = ["wutt[test]", "ruff>=0.8", "pyright>=1.1.390", "mutmut>=3.8", "build>=1.2"]
+
+[project.urls]
+Repository = "https://github.com/dmtlvn/wutt"
+Documentation = "https://github.com/dmtlvn/wutt/blob/main/docs/index.md"
+Changelog = "https://github.com/dmtlvn/wutt/blob/main/CHANGELOG.md"
+
+[project.scripts]
+wutt = "wutt.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["wutt*"]
+
+[tool.setuptools.package-data]
+wutt = ["presets/*.yaml", "skill.md"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "PLE", "PLW", "RUF", "S"]
+ignore = [
+  "B028",
+  "PLW0603",  # the word caches are module globals on purpose
+  "PLW2901",  # rebinding a loop variable is fine
+  "RUF001",   # curly quotes in docstrings and messages are deliberate
+  "RUF002",
+  "RUF003",
+  "RUF012",   # pydantic copies mutable defaults
+  "S105",
+  "S324",     # sha1 makes fingerprints here, not signatures
+  "UP045",    # typer reads Optional in annotations
+  "UP037",
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["wutt"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S", "E501", "B011", "RUF"]
+"tools/**" = ["S603"]           # they run our own commands
+".claude/hooks/**" = ["S603"]
+
+[tool.pyright]
+include = ["wutt", "tools"]
+pythonVersion = "3.11"
+venvPath = "."
+venv = ".venv"
+typeCheckingMode = "basic"
+
+[tool.mutmut]
+paths_to_mutate = ["wutt/"]
+tests_dir = ["tests/"]
+also_copy = ["pyproject.toml"]

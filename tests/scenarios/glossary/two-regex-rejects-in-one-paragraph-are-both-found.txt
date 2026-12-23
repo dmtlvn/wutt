@@ -1,0 +1,13 @@
+title: Two rejected regex forms of one term are both found in the same paragraph
+rules: [V101]
+expect:
+  - V101 docs/index.md:1:5 dma_queue ~ "IO queue"
+  - V101 docs/index.md:1:22 dma_queue ~ "load queue"
+--- docs/glossary/dma_queue.yaml ---
+name: DMA queue
+summary: The instruction queue that holds data-movement instructions.
+reject:
+  - regex: 'I/?O queues?'
+  - regex: 'load queues?'
+--- docs/index.md ---
+The IO queue, or the load queue, holds loads.

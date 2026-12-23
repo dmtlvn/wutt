@@ -1,0 +1,18 @@
+title: Missing-requirement keeps looking after plain mentions and links to terms the page already inherits
+rules: [O111]
+expect:
+  - O111 docs/c.md:5 dma_queue ~ introduces 3 terms through links to h.md
+--- docs/a.md ---
+The [tiler](def:tiler) splits tensors into tiles that fit in on-chip memory.
+--- docs/h.md ---
+The [DMA queue](def:dma_queue) holds load, store and move instructions in issue order.
+
+The [compute queue](def:compute_queue) holds arithmetic instructions, such as matmul and add, in order.
+
+A [memory bank](def:mem_bank) is a storage array inside a channel that serves one access at a time.
+--- docs/c.md ---
+---
+wutt:
+  requires: [a.md]
+---
+The tiler and [tiler](term:tiler), then [DMA queue](term:dma_queue), [compute queue](term:compute_queue) and [memory bank](term:mem_bank).

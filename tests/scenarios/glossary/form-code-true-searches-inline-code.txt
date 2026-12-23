@@ -1,0 +1,11 @@
+title: A form with code true is found in inline code as well as in prose
+rules: [D103]
+expect:
+  - D103 docs/index.md:1:6 dma_queue
+--- docs/glossary/dma_queue.yaml ---
+name: DMA queue
+summary: The instruction queue that holds data-movement instructions.
+forms:
+  - {text: DMA queue, code: true}
+--- docs/index.md ---
+The `DMA queue` field names the queue.

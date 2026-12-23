@@ -1,0 +1,9 @@
+title: A term file whose content is a list, not a mapping, is reported at its first line
+rules: [G101]
+expect:
+  - G101 docs/glossary/tiler.yaml:1 tiler ~ not a mapping
+--- docs/glossary/tiler.yaml ---
+- tiler
+- The compiler pass that splits tensors into tiles.
+--- docs/index.md ---
+The tiler splits tensors.

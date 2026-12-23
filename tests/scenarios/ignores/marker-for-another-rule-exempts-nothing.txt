@@ -1,0 +1,8 @@
+title: A marker that names a different rule leaves the diagnostic in place and is reported as unused
+rules: [O101, I101, V101]
+expect:
+  - I101 docs/index.md:1
+  - O101 docs/index.md:2:5 dma_queue
+--- docs/index.md ---
+<!-- wutt: ignore V101 -->
+The DMA queue moves data.

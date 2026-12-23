@@ -1,0 +1,8 @@
+title: I102 reports a blanket ignore-start, which can't silence its own report, but not the ignore-end
+rules: [I102]
+expect:
+  - I102 docs/index.md:1
+--- docs/index.md ---
+<!-- wutt: ignore-start -->
+The IO queue.
+<!-- wutt: ignore-end -->

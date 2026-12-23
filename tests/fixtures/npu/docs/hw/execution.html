@@ -1,0 +1,10 @@
+<!doctype html>
+<html><head><title>Execution model</title>
+<meta name="wutt-requires" content="hw/memory.md"></head>
+<body>
+<h1>Execution model</h1>
+<p>The NPU takes instructions from two queues. The <dfn data-term="compute_queue">compute queue</dfn>
+holds arithmetic instructions such as matmul, conv, add and mult. The <a href="def:dma_queue">DMA queue</a>
+holds data-movement instructions that copy data between <a href="term:mem_bank">memory banks</a>.</p>
+<p>Each DMA instruction has a <code>kind</code> field.</p>
+</body></html>

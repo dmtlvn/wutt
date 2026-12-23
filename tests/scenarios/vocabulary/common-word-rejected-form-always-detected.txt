@@ -1,0 +1,14 @@
+title: A common-word rejected form is reported everywhere in prose, headings included
+rules: [V101]
+expect:
+  - V101 docs/index.md:1:11 mem_channel
+  - V101 docs/index.md:3:6 mem_channel
+--- docs/glossary/mem_channel.yaml ---
+name: memory channel
+summary: One of the parallel lanes between the memory controller and the DRAM chips.
+reject:
+  - lane
+--- docs/index.md ---
+## Memory lanes
+
+Each lane carries 32 bits.

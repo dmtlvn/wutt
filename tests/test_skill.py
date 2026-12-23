@@ -1,0 +1,101 @@
+import json
+import re
+from itertools import takewhile
+
+from conftest import Repo
+from ruamel.yaml import YAML
+from test_cli import hook, npu
+
+from wutt import __version__, skill
+from wutt import rules as registry
+from wutt.parse import parse_page
+
+# What the skill may run without asking: commands that only read
+READ_ONLY = {"skill context", "scope", "term show", "rule", "config show", "ignores", "spine"}
+
+
+def split(text):
+    _, front, body = text.split("---\n", 2)
+    return YAML(typ="safe").load(front), body
+
+
+def test_frontmatter(repo):
+    front, body = split(repo.cli("skill", "show").output)
+    assert front["name"] == "wutt" and len(front["description"]) <= 1024
+    assert "docs/" in front["description"] and front["metadata"]["generated-by"] == f"wutt {__version__}"
+    assert {re.fullmatch(r"Bash\(wutt (.+) \*\)", t).group(1) for t in front["allowed-tools"]} <= READ_ONLY
+    assert re.findall(r"^!`(.*)`$", body, re.MULTILINE) == [f"wutt skill context --skill-version {__version__}"]
+    assert "$" not in body  # Claude Code substitutes $ARGUMENTS and $0 in skills
+
+
+def test_commands_rules_and_markup_exist(repo, tmp_path):
+    _, body = split(repo.cli("skill", "show").output)
+    spans = re.findall(r"`([^`\n]+)`", body)
+    for span in (s for s in spans if s.startswith("wutt ")):
+        words = span.split()[1:]
+        path = takewhile(lambda w: w.islower() and not w.startswith("-"), words)
+        res = repo.cli(*path, "--help")
+        assert res.exit_code == 0, span
+        for opt in (w for w in words if w.startswith("--")):
+            assert opt in res.output, span
+    registry.load_builtin()
+    assert set(re.findall(r"\b[A-Z]\d{3}\b", body)) <= set(registry.REGISTRY)
+    for i, span in enumerate(s for s in spans if re.search(r"(def|term|fwd):\w", s)):
+        page = tmp_path / (f"p{i}.html" if span.startswith("<") else f"p{i}.md")
+        page.write_text(span + "\n", encoding="utf-8")
+        kinds = [link.kind for b in parse_page(page, page.name).blocks for link in b.links]
+        assert re.search(r"(def|term|fwd):", span).group(1) in kinds, span
+
+
+def test_context(tmp_path, monkeypatch):
+    r = npu(tmp_path)
+    out = r.cli("skill", "context").output
+    assert "reads 4 pages in docs/ (1 HTML, 3 Markdown) and 5 terms" in out
+    assert "0 errors and 8 warnings" in out and "Mandatory rules, reported as errors: G101" in out
+    assert "- DMA queue (`dma_queue`): The instruction queue" in out and "Not: /I/?O[- ]queues?/." in out
+    assert "- memory bank (`mem_bank`): A storage array" in out and "Also: bank. Not defined on any page yet." in out
+    assert "wutt skill install" not in out
+    assert "wutt skill install" in r.cli("skill", "context", "--skill-version", "0.0.1").output
+    monkeypatch.setattr(skill, "SUMMARY_LIMIT", 2)
+    out = r.cli("skill", "context").output
+    assert "- DMA queue (`dma_queue`) Not: /I/?O[- ]queues?/." in out and "storage array" not in out
+    res = Repo(tmp_path).cli("skill", "context")
+    assert res.exit_code == 0 and "No wutt.yaml" in res.output
+
+
+def test_install(tmp_path):
+    r = Repo(tmp_path)
+    assert r.cli("init", "--agent", "claude").exit_code == 0
+    assert "Skill(wutt)" in json.loads(r.read(".claude/settings.json"))["permissions"]["allow"]
+    assert r.read(".claude/skills/wutt/SKILL.md").startswith("---\nname: wutt\n")
+    r.write(".claude/skills/wutt/SKILL.md", "my own\n")
+    assert "Kept" in r.cli("init", "--agent", "claude").output
+    assert r.read(".claude/skills/wutt/SKILL.md") == "my own\n"
+    assert json.loads(r.read(".claude/settings.json"))["permissions"]["allow"] == ["Skill(wutt)"]
+    r.cli("skill", "install")
+    assert r.read(".claude/skills/wutt/SKILL.md").startswith("---\nname: wutt\n")
+    r.cli("skill", "install", "--dir", "elsewhere")
+    assert (r.root / "elsewhere/wutt/SKILL.md").is_file()
+
+
+def test_hook_names_the_skill_once_per_session(tmp_path, capsys):
+    r = npu(tmp_path)
+    r.write("wutt.yaml", "version: 2\nrules:\n  V101: error\n")  # errors are reported after every edit
+    page = {"file_path": str(r.root / "docs/hw/memory.md")}
+    assert hook(r, "post-edit", tool_input=page, session_id="a") == 2
+    assert "wutt skill" not in capsys.readouterr().err                   # not installed
+    r.cli("skill", "install")
+    for session, named in (("a", True), ("a", False), ("b", True)):
+        assert hook(r, "post-edit", tool_input=page, session_id=session) == 2
+        assert ("wutt skill" in capsys.readouterr().err) == named
+
+
+def test_context_mentions_errors_per_file_settings_style_and_deprecation(repo):
+    repo.write("wutt.yaml", "version: 2\nterm-style: highlight\nrules:\n  V101: error\n"
+                            "per-file-rules:\n  'log/**': {O: off}\n")
+    repo.write("docs/a.md", "The IO queue.\n")
+    out = repo.cli("skill", "context").output
+    assert "1 error" in out and "including errors that were there before you started" in out
+    assert "`wutt config show PAGE`" in out and "renders term links as highlights" in out
+    assert "- dataflow unit (`dataflow_unit`): The old name for the arithmetic instruction queue. " \
+           "Deprecated; use `compute_queue` instead." in out

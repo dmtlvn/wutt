@@ -1,0 +1,12 @@
+title: With the default page scope, one highlight covers plain mentions in later sections
+rules: [H101]
+--- docs/index.md ---
+# Tiling
+
+## Overview
+
+The [tiler](def:tiler) splits tensors into tiles that fit in on-chip memory, one tile per pass.
+
+## Scheduling
+
+The tiler runs before the scheduler.

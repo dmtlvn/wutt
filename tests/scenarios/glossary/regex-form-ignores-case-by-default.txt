@@ -1,0 +1,11 @@
+title: A regex form matches regardless of case unless it says otherwise
+rules: [D103]
+expect:
+  - D103 docs/index.md:1:5 tcu
+--- docs/glossary/tcu.yaml ---
+name: tensor compute unit
+summary: The unit that runs matrix instructions from the compute queue.
+forms:
+  - regex: 'TCU-?\d'
+--- docs/index.md ---
+The tcu-0 runs matrix instructions.

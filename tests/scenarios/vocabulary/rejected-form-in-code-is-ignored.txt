@@ -1,0 +1,8 @@
+title: A rejected form in inline code or a code block is not reported
+rules: [V101]
+--- docs/index.md ---
+The old logs say `IO queue full` when loads stall.
+
+```text
+IO queue full
+```

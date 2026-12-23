@@ -1,0 +1,14 @@
+title: The spine setting reports a missing page on either side of an edge, at its line in wutt.yaml
+rules: [O106]
+expect:
+  - O106 wutt.yaml:3
+  - O106 wutt.yaml:4
+--- wutt.yaml ---
+version: 2
+spine:
+  missing.md: [a.md]
+  b.md: [gone.md]
+--- docs/a.md ---
+Page A.
+--- docs/b.md ---
+Page B.

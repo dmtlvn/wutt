@@ -1,0 +1,4 @@
+title: A form without code set ignores inline code
+rules: [D103]
+--- docs/index.md ---
+The `DMA queue` field names the queue.

@@ -1,0 +1,9 @@
+title: A term mentioned only through an undetected common word is unused
+rules: [D102]
+expect:
+  - D102 docs/glossary/mem_row.yaml:1 mem_row
+--- docs/glossary/mem_row.yaml ---
+name: row
+summary: The unit of data that a memory bank reads at once, 32 bytes wide.
+--- docs/index.md ---
+Each row holds 32 bytes.

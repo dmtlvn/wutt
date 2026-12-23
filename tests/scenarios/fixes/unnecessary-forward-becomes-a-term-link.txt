@@ -1,0 +1,12 @@
+title: A forward mention of a term that is already defined becomes a term link with the safe fix
+rules: [O103]
+expect:
+  - O103 docs/index.md:3 tiler
+--- docs/index.md ---
+The [tiler](def:tiler) splits tensors into tiles that fit in on-chip memory.
+
+Next, the [tiler](fwd:tiler) hands tiles to the scheduler.
+--- fixed docs/index.md ---
+The [tiler](def:tiler) splits tensors into tiles that fit in on-chip memory.
+
+Next, the [tiler](term:tiler) hands tiles to the scheduler.

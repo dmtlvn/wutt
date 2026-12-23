@@ -1,0 +1,8 @@
+title: Without unsafe fixes, a rejected form stays as written
+rules: [V101]
+expect:
+  - V101 docs/index.md:1:22 dma_queue
+--- docs/index.md ---
+Loads go through the IO queue.
+--- fixed docs/index.md ---
+Loads go through the IO queue.

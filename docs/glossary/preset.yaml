@@ -1,0 +1,2 @@
+name: preset
+summary: A named set of rule levels and options, such as minimal, recommended or strict, that a project starts from.

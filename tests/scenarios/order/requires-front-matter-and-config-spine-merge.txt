@@ -1,0 +1,16 @@
+title: Requirements from front matter and from the spine setting are merged
+rules: [O101]
+--- wutt.yaml ---
+version: 2
+spine:
+  b.md: [c.md]
+--- docs/a.md ---
+The [tiler](def:tiler) splits tensors into tiles that fit in on-chip memory.
+--- docs/c.md ---
+The [compute queue](def:compute_queue) holds the arithmetic instructions in issue order.
+--- docs/b.md ---
+---
+wutt:
+  requires: [a.md]
+---
+The tiler feeds the compute queue.

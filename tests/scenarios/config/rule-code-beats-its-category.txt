@@ -1,0 +1,12 @@
+title: A level set for a rule code beats the level of its category, even when the category comes later in the file
+rules: [O101, O102]
+expect:
+  - O101 docs/index.md:1:5 dma_queue [warn]
+  - O102 docs/index.md:1 compute_queue [error]
+--- wutt.yaml ---
+version: 2
+rules:
+  O101: warn
+  O: error
+--- docs/index.md ---
+The DMA queue moves data. Arithmetic goes to the [compute queue](fwd:compute_queue).

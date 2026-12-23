@@ -1,0 +1,7 @@
+title: A phrase marker exempts matches of that phrase only, and other mentions in the paragraph are still checked
+rules: [O101, I101]
+expect:
+  - O101 docs/index.md:2:31 dma_queue
+--- docs/index.md ---
+<!-- wutt: ignore "bank" -->
+Each bank holds rows, and the DMA queue fills them.

@@ -1,0 +1,15 @@
+title: The unsafe fix replaces a rejected form with the name, keeping sentence case and the plural
+rules: [V101]
+fix: unsafe
+expect:
+  - V101 docs/index.md:1:1 tiler
+  - V101 docs/index.md:1:32 tiler
+--- docs/glossary/tiler.yaml ---
+name: tiler
+summary: The compiler pass that splits tensors into tiles.
+reject:
+  - splitter
+--- docs/index.md ---
+Splitter output is large. Both splitters run first.
+--- fixed docs/index.md ---
+Tiler output is large. Both tilers run first.

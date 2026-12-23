@@ -1,0 +1,17 @@
+title: Deprecating a term in favour of a term that is itself deprecated is a bad deprecation
+rules: [G102]
+expect:
+  - G102 docs/glossary/dataflow_unit.yaml:3 dataflow_unit
+--- docs/glossary/dataflow_unit.yaml ---
+name: dataflow unit
+summary: The first name for the arithmetic instruction queue.
+deprecated: math_queue
+--- docs/glossary/math_queue.yaml ---
+name: math queue
+summary: The second name for the arithmetic instruction queue.
+deprecated: compute_queue
+--- docs/glossary/compute_queue.yaml ---
+name: compute queue
+summary: The instruction queue that holds arithmetic instructions.
+--- docs/index.md ---
+Arithmetic goes to the compute queue.

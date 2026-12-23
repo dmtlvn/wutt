@@ -1,0 +1,2 @@
+name: unsafe fix
+summary: An automatic fix that changes words; it is deterministic but can be wrong, so it runs only when asked for.

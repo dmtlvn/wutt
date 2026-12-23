@@ -1,0 +1,11 @@
+title: Page settings written in YAML flow style are read, and a missing page is reported on the `wutt` line
+rules: [O101, O106, O112]
+expect:
+  - O106 docs/b.md:2 ~ c.md
+--- docs/a.md ---
+The [tiler](def:tiler) splits tensors into tiles that fit in on-chip memory.
+--- docs/b.md ---
+---
+wutt: {requires: [a.md, c.md]}
+---
+The tiler runs first.

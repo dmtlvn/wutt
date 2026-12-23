@@ -1,0 +1,856 @@
+# serializer version: 1
+# name: test_rule_output[D101-1]
+  list([
+    dict({
+      'at': 'docs/index.md:1:6',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'b9201c2888822117',
+      'fix': None,
+      'message': "The definition of 'tiler' has 2 words besides the term (at least 12 expected).",
+      'term': 'tiler',
+      'ways': list([
+        'say what the term is, what it is for, and how it relates to terms the reader already knows',
+      ]),
+    }),
+  ])
+# ---
+# name: test_rule_output[D102-1]
+  list([
+    dict({
+      'at': 'docs/glossary/tiler.yaml:1:1',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '3f8d1f86a6fcd786',
+      'fix': None,
+      'message': "'tiler' is never mentioned in the docs.",
+      'term': 'tiler',
+      'ways': list([
+        'explain it where it belongs',
+        'or remove the entry',
+      ]),
+    }),
+  ])
+# ---
+# name: test_rule_output[D103-1]
+  list([
+    dict({
+      'at': 'docs/index.md:1:6',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'e60c7f650376f18f',
+      'fix': None,
+      'message': "'tiler' has no definition site anywhere in the docs.",
+      'term': 'tiler',
+      'ways': list([
+        'define it where it belongs: [tiler](def:tiler), followed by an explanation',
+      ]),
+    }),
+  ])
+# ---
+# name: test_rule_output[D104-1]
+  list([
+    dict({
+      'at': 'docs/b.md:1:6',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'e6cecc053d8f4cb6',
+      'fix': None,
+      'message': 'Circular definitions: compute_queue → tiler → compute_queue (each definition relies on the one before it).',
+      'term': 'compute_queue',
+      'ways': list([
+        'define these terms together in one paragraph',
+        "or rewrite one definition so it doesn't rely on the next term",
+      ]),
+    }),
+  ])
+# ---
+# name: test_rule_output[G101-1]
+  list([
+    dict({
+      'at': 'docs/glossary/tiler.yaml:1:1',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'f9b1f23cfcca9ea5',
+      'fix': None,
+      'message': 'summary: Field required',
+      'term': 'tiler',
+      'ways': list([
+        'fix the entry; `wutt config schema --glossary` prints the schema',
+      ]),
+    }),
+  ])
+# ---
+# name: test_rule_output[G102-1]
+  list([
+    dict({
+      'at': 'docs/glossary/old_unit.yaml:3:1',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '692e0a173d8a6aab',
+      'fix': None,
+      'message': "'old_unit' is deprecated in favour of 'compute_queue', which doesn't exist.",
+      'term': 'old_unit',
+      'ways': list([
+        'correct the ID',
+        'or use `deprecated: true` if there is no replacement',
+      ]),
+    }),
+  ])
+# ---
+# name: test_rule_output[G103-1]
+  list([
+    dict({
+      'at': 'docs/glossary/tiler.yaml:3:1',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '6c3e8d1cd5587571',
+      'fix': None,
+      'message': '"splitter" is a form of both \'planner\' and \'tiler\'.',
+      'term': 'tiler',
+      'ways': list([
+        'remove it from one entry',
+        'or merge the two terms',
+      ]),
+    }),
+    dict({
+      'at': 'docs/glossary/tiler.yaml:3:1',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '6c3e8d1cd5587571',
+      'fix': None,
+      'message': '"splitters" is a form of both \'planner\' and \'tiler\'.',
+      'term': 'tiler',
+      'ways': list([
+        'remove it from one entry',
+        'or merge the two terms',
+      ]),
+    }),
+  ])
+# ---
+# name: test_rule_output[G103-2]
+  list([
+    dict({
+      'at': 'docs/glossary/tiler.yaml:4:1',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '6c3e8d1cd5587571',
+      'fix': None,
+      'message': 'The regex /tile (splitter|planner)/ of \'tiler\' matches "tile planner", a form of \'planner\'.',
+      'term': 'tiler',
+      'ways': list([
+        'narrow the regex, and add the other form to `counterexamples`',
+      ]),
+    }),
+  ])
+# ---
+# name: test_rule_output[G104-1]
+  list([
+    dict({
+      'at': 'docs/glossary/dma_queue.yaml:4:1',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '1ee90758873421f8',
+      'fix': None,
+      'message': "/I/?O queues?(/: the pattern doesn't compile: missing ) at position 39.",
+      'term': 'dma_queue',
+      'ways': list([
+        'fix the pattern, and add `examples` for it',
+      ]),
+    }),
+  ])
+# ---
+# name: test_rule_output[G104-2]
+  list([
+    dict({
+      'at': 'docs/glossary/dma_queue.yaml:4:1',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '5d7e9756f180ce0e',
+      'fix': None,
+      'message': '/(DMA)?/: the pattern matches the empty string.',
+      'term': 'dma_queue',
+      'ways': list([
+        'fix the pattern, and add `examples` for it',
+      ]),
+    }),
+  ])
+# ---
+# name: test_rule_output[G105-1]
+  list([
+    dict({
+      'at': 'docs/glossary/dma_queue.yaml:4:1',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '9c70a53b789651ca',
+      'fix': None,
+      'message': '/IO queues?/ doesn\'t match its example "I/O queue".',
+      'term': 'dma_queue',
+      'ways': list([
+        'fix the pattern',
+        'or remove the example if it was wrong',
+      ]),
+    }),
+  ])
+# ---
+# name: test_rule_output[G106-1]
+  list([
+    dict({
+      'at': 'docs/glossary/dma_queue.yaml:4:1',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'd9e6ccc7c530f838',
+      'fix': None,
+      'message': 'The rejected form "queues?" matches "DMA queue", a form of \'dma_queue\'.',
+      'term': 'dma_queue',
+      'ways': list([
+        'narrow the rejected form',
+        'or remove the form it matches',
+      ]),
+    }),
+  ])
+# ---
+# name: test_rule_output[G107-1]
+  list([
+    dict({
+      'at': 'docs/glossary/tiler.yaml:2:1',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '092325a6a02435a6',
+      'fix': None,
+      'message': "The summary of 'tiler' uses the term itself.",
+      'term': 'tiler',
+      'ways': list([
+        'explain the term in other words',
+      ]),
+    }),
+  ])
+# ---
+# name: test_rule_output[H101-1]
+  list([
+    dict({
+      'at': 'docs/b.md:5:5',
+      'details': list([
+      ]),
+      'edits': list([
+        tuple(
+          37,
+          42,
+          '[tiler](term:tiler)',
+        ),
+      ]),
+      'fingerprint': '9be87a3232668778',
+      'fix': 'safe',
+      'message': "'tiler' is never highlighted in this page.",
+      'term': 'tiler',
+      'ways': list([
+        'highlight it: [tiler](term:tiler)',
+      ]),
+    }),
+  ])
+# ---
+# name: test_rule_output[H102-1]
+  list([
+    dict({
+      'at': 'docs/b.md:5:35',
+      'details': list([
+      ]),
+      'edits': list([
+        tuple(
+          66,
+          85,
+          'tiler',
+        ),
+        tuple(
+          37,
+          42,
+          '[tiler](term:tiler)',
+        ),
+      ]),
+      'fingerprint': '5df95909c88411cc',
+      'fix': 'safe',
+      'message': "The first highlight of 'tiler' comes after a plain mention at line 5.",
+      'term': 'tiler',
+      'ways': list([
+        'move the highlight to the first mention: [tiler](term:tiler)',
+      ]),
+    }),
+  ])
+# ---
+# name: test_rule_output[H103-1]
+  list([
+    dict({
+      'at': 'docs/index.md:2:46',
+      'details': list([
+      ]),
+      'edits': list([
+        tuple(
+          121,
+          140,
+          'tiler',
+        ),
+      ]),
+      'fingerprint': 'de71b7278f421930',
+      'fix': 'safe',
+      'message': "'tiler' is already highlighted 1 time in this page.",
+      'term': 'tiler',
+      'ways': list([
+        'remove the highlight',
+      ]),
+    }),
+  ])
+# ---
+# name: test_rule_output[H104-1]
+  list([
+    dict({
+      'at': 'docs/index.md:2:2',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '8ce1c9e44a84c3e5',
+      'fix': None,
+      'message': 'This section has 3 highlights (the limit is 2).',
+      'term': 'dma_queue',
+      'ways': list([
+        'remove highlights of terms the reader already knows',
+        'or split the section',
+      ]),
+    }),
+  ])
+# ---
+# name: test_rule_output[I101-1]
+  list([
+    dict({
+      'at': 'docs/index.md:1:1',
+      'details': list([
+      ]),
+      'edits': list([
+        tuple(
+          0,
+          27,
+          '',
+        ),
+      ]),
+      'fingerprint': 'fa2e0cb2f2cfc5fe',
+      'fix': 'safe',
+      'message': 'This marker ignores O101, but nothing here needed it.',
+      'term': None,
+      'ways': list([
+        'remove the marker',
+      ]),
+    }),
+  ])
+# ---
+# name: test_rule_output[I102-1]
+  list([
+    dict({
+      'at': 'docs/index.md:1:1',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'fad6413f5fb02d95',
+      'fix': None,
+      'message': 'This marker ignores every rule.',
+      'term': None,
+      'ways': list([
+        'name the rules or the phrase: <!-- wutt: ignore V101 "IO queue" -->',
+      ]),
+    }),
+  ])
+# ---
+# name: test_rule_output[I103-1]
+  list([
+    dict({
+      'at': 'docs/index.md:1:1',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '792df8529551e684',
+      'fix': None,
+      'message': "'V10' is not a rule, rule name, category or 'all', so this marker ignores nothing for it.",
+      'term': None,
+      'ways': list([
+        '`wutt rule --all` lists the rules',
+        'to ignore a phrase, quote it: "IO queue"',
+      ]),
+    }),
+  ])
+# ---
+# name: test_rule_output[I103-3]
+  list([
+    dict({
+      'at': 'docs/index.md:3:1',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '07b0dd30fd2b31dc',
+      'fix': None,
+      'message': "'undefined-terms' is not a rule, rule name, category or 'all', so the page ignores nothing for it.",
+      'term': None,
+      'ways': list([
+        'did you mean undefined-term?',
+      ]),
+    }),
+  ])
+# ---
+# name: test_rule_output[O101-1]
+  list([
+    dict({
+      'at': 'docs/index.md:1:5',
+      'details': list([
+        'Summary: The compiler pass that splits tensors into tiles.',
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'd0127afdf2a0b45e',
+      'fix': None,
+      'message': '"tiler" (tiler) is not introduced at this point.',
+      'term': 'tiler',
+      'ways': list([
+        'define it here: [tiler](def:tiler), followed by an explanation',
+        'or mark it [tiler](fwd:tiler) if it is explained further down',
+        'or link it: [tiler](term:tiler), which points at the glossary page until it is defined',
+      ]),
+    }),
+  ])
+# ---
+# name: test_rule_output[O101-4]
+  list([
+    dict({
+      'at': 'docs/b.md:1:48',
+      'details': list([
+        'Summary: The compiler pass that splits tensors into tiles.',
+        "The link at line 1 leads to the definition of 'tiler', but its text doesn't name it. Name the term in the link text, or mark this mention.",
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'e942d70228b515d8',
+      'fix': None,
+      'message': '"tiler" (tiler) is not introduced at this point.',
+      'term': 'tiler',
+      'ways': list([
+        'link it: [tiler](term:tiler), defined at docs/a.md:1',
+        'or link to the page that defines it: [tiler](a.md)',
+        "or add a.md to `requires` in this page's front matter",
+      ]),
+    }),
+  ])
+# ---
+# name: test_rule_output[O102-1]
+  list([
+    dict({
+      'at': 'docs/index.md:1:6',
+      'details': list([
+        "'tiler' has no definition site.",
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'da44f3bb467b313e',
+      'fix': None,
+      'message': "Forward mention of 'tiler', but no definition follows.",
+      'term': 'tiler',
+      'ways': list([
+        'define it further down this page',
+        'or link it instead: [tiler](term:tiler)',
+      ]),
+    }),
+  ])
+# ---
+# name: test_rule_output[O103-1]
+  list([
+    dict({
+      'at': 'docs/index.md:3:13',
+      'details': list([
+      ]),
+      'edits': list([
+        tuple(
+          97,
+          100,
+          'term',
+        ),
+      ]),
+      'fingerprint': 'd532378314ec975b',
+      'fix': 'safe',
+      'message': "'tiler' is already known here (defined at line 1), so this doesn't need to be a forward mention.",
+      'term': 'tiler',
+      'ways': list([
+        'change `fwd:` to `term:`',
+      ]),
+    }),
+  ])
+# ---
+# name: test_rule_output[O104-1]
+  list([
+    dict({
+      'at': 'docs/index.md:1:24',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'af128ca26f3a8575',
+      'fix': None,
+      'message': "This link names 'tiler', but its definition is 1 hop beyond the link's target, at docs/b.md:1.",
+      'term': 'tiler',
+      'ways': list([
+        'link to the defining page directly: b.md',
+        'or use a term link: [tiler](term:tiler)',
+      ]),
+    }),
+  ])
+# ---
+# name: test_rule_output[O105-1]
+  list([
+    dict({
+      'at': 'docs/a.md:3:1',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'a9f4ba4cfad194fc',
+      'fix': None,
+      'message': 'Reading-order cycle: a.md → b.md → a.md (each page requires the one before it).',
+      'term': None,
+      'ways': list([
+        "drop one `requires` edge: a page that needs a later page's content should link to it instead",
+      ]),
+    }),
+  ])
+# ---
+# name: test_rule_output[O106-1]
+  list([
+    dict({
+      'at': 'docs/b.md:3:1',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '013346183c1745f3',
+      'fix': None,
+      'message': "'b.md' requires 'missing.md', which doesn't exist.",
+      'term': None,
+      'ways': list([
+        'correct the path; paths are relative to the docs folder',
+      ]),
+    }),
+  ])
+# ---
+# name: test_rule_output[O107-1]
+  list([
+    dict({
+      'at': 'docs/b.md:3:1',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'abad8d5af97a286f',
+      'fix': None,
+      'message': 'This page requires a.md, but neither it nor the pages after it use the terms it defines or passes on.',
+      'term': None,
+      'ways': list([
+        'remove a.md from `requires`',
+      ]),
+    }),
+  ])
+# ---
+# name: test_rule_output[O108-1]
+  list([
+    dict({
+      'at': 'docs/a.md:1:6',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '745e968929298dad',
+      'fix': None,
+      'message': "Forward mention of 'tiler', resolved only on a later page, at docs/b.md:5.",
+      'term': 'tiler',
+      'ways': list([
+        'define it further down this page',
+        'or link it instead: [tiler](term:tiler)',
+        'or allow this project-wide: `forward-off-page: {allow-descendants: true}`',
+      ]),
+    }),
+  ])
+# ---
+# name: test_rule_output[O109-1]
+  list([
+    dict({
+      'at': 'docs/index.md:3:28',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '2d08257deb3de354',
+      'fix': None,
+      'message': "'tiler' is only announced by a forward mention in an earlier paragraph, at line 1.",
+      'term': 'tiler',
+      'ways': list([
+        'link this mention: [tiler](term:tiler)',
+        'or move the definition before it',
+        'or widen the rule: `forward-coverage: {scope: section}`',
+      ]),
+    }),
+  ])
+# ---
+# name: test_rule_output[O110-1]
+  list([
+    dict({
+      'at': 'docs/c.md:5:5',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '61f1af3019f1607c',
+      'fix': None,
+      'message': "'tiler' is defined on a.md, 2 `requires` steps away.",
+      'term': 'tiler',
+      'ways': list([
+        'link it: [tiler](term:tiler)',
+        'or add a.md to `requires`',
+      ]),
+    }),
+  ])
+# ---
+# name: test_rule_output[O111-1]
+  list([
+    dict({
+      'at': 'docs/b.md:1:6',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '781332a391bba6fb',
+      'fix': None,
+      'message': 'This page introduces 3 terms through links to a.md: tiler, compute_queue, dma_queue.',
+      'term': 'tiler',
+      'ways': list([
+        'add a.md to `requires`, and drop the links that only introduce',
+      ]),
+    }),
+  ])
+# ---
+# name: test_rule_output[O112-1]
+  list([
+    dict({
+      'at': 'docs/b.md:3:1',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'aca0b1cd1af13843',
+      'fix': None,
+      'message': "The front matter isn't valid YAML, so wutt can't read this page's settings: expected ',' or ']', but got '<stream end>'",
+      'term': None,
+      'ways': list([
+      ]),
+    }),
+  ])
+# ---
+# name: test_rule_output[O112-2]
+  list([
+    dict({
+      'at': 'docs/b.md:3:1',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '277670cb60c7b4f6',
+      'fix': None,
+      'message': "'require' is not a page setting, so wutt ignores it.",
+      'term': None,
+      'ways': list([
+        'did you mean requires?',
+      ]),
+    }),
+  ])
+# ---
+# name: test_rule_output[O112-4]
+  list([
+    dict({
+      'at': 'docs/index.html:1:1',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'd400cffee9372827',
+      'fix': None,
+      'message': "'wutt-require' is not a wutt meta tag, so wutt ignores it.",
+      'term': None,
+      'ways': list([
+        'did you mean wutt-requires?',
+      ]),
+    }),
+  ])
+# ---
+# name: test_rule_output[R101-1]
+  list([
+    dict({
+      'at': 'docs/index.md:1:6',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '5b2b35b0c68ddc74',
+      'fix': None,
+      'message': "Unknown term ID 'tiller' in a `term:` link.",
+      'term': 'tiller',
+      'ways': list([
+        "did you mean 'tiler'?",
+        'add the term: wutt term new tiller --name ... --summary ...',
+      ]),
+    }),
+  ])
+# ---
+# name: test_rule_output[R102-1]
+  list([
+    dict({
+      'at': 'docs/b.md:1:6',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'af16f511c13bfa6e',
+      'fix': None,
+      'message': "'tiler' is already defined at docs/a.md:1.",
+      'term': 'tiler',
+      'ways': list([
+        'link to that definition instead: [tiler](term:tiler)',
+      ]),
+    }),
+  ])
+# ---
+# name: test_rule_output[R103-1]
+  list([
+    dict({
+      'at': 'docs/index.md:1:25',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '0b6cee6ed92a1ead',
+      'fix': None,
+      'message': 'Link text "splitter" is not a form of \'tiler\' ("tiler").',
+      'term': 'tiler',
+      'ways': list([
+        'use a form as the link text, e.g. [tiler](term:tiler)',
+        "or add this wording to the term's forms",
+      ]),
+    }),
+  ])
+# ---
+# name: test_rule_output[R104-1]
+  list([
+    dict({
+      'at': 'docs/index.md:1:6',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '6b679ade90da7243',
+      'fix': None,
+      'message': "The link to 'memory.md' points to a page that doesn't exist.",
+      'term': None,
+      'ways': list([
+        'correct the path, or create the page',
+      ]),
+    }),
+  ])
+# ---
+# name: test_rule_output[V101-1]
+  list([
+    dict({
+      'at': 'docs/index.md:1:22',
+      'details': list([
+      ]),
+      'edits': list([
+        tuple(
+          21,
+          29,
+          'DMA queue',
+        ),
+      ]),
+      'fingerprint': 'd2701dd54ecfec1b',
+      'fix': 'unsafe',
+      'message': 'Rejected form "IO queue". Use "DMA queue" (dma_queue).',
+      'term': 'dma_queue',
+      'ways': list([
+        'replace it with "DMA queue"',
+      ]),
+    }),
+  ])
+# ---
+# name: test_rule_output[V102-1]
+  list([
+    dict({
+      'at': 'docs/index.md:1:24',
+      'details': list([
+      ]),
+      'edits': list([
+        tuple(
+          23,
+          36,
+          'compute queue',
+        ),
+      ]),
+      'fingerprint': 'ca0825fcdd8ff2eb',
+      'fix': 'unsafe',
+      'message': '"dataflow unit" (dataflow_unit) is deprecated.',
+      'term': 'dataflow_unit',
+      'ways': list([
+        'use "compute queue" (compute_queue)',
+      ]),
+    }),
+  ])
+# ---
+# name: test_rule_output[V103-1]
+  list([
+    dict({
+      'at': 'docs/index.md:1:26',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '0c4b8939371f8ef4',
+      'fix': None,
+      'message': '"tile engine" looks like a term (2 mentions on 1 page), but it isn\'t in the glossary.',
+      'term': None,
+      'ways': list([
+        'add it: wutt term new ID --name "tile engine" --summary ...',
+        "or add it to an existing term's forms or rejected forms",
+        "or list it in this rule's `ignore` option",
+      ]),
+    }),
+  ])
+# ---

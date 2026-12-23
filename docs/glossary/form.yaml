@@ -1,0 +1,3 @@
+name: form
+summary: A wording that counts as the term, such as "DMA queue" or a regular expression; the term's name is always one.
+forms: [synonym]

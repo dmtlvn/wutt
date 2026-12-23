@@ -1,0 +1,5 @@
+title: A marker naming only rules that are off isn't judged unused, so turning a rule off doesn't let --fix delete it
+rules: [I101]
+--- docs/index.md ---
+<!-- wutt: ignore H101 -->
+The [tiler](term:tiler) splits tensors.

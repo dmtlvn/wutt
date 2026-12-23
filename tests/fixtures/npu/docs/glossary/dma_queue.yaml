@@ -1,0 +1,6 @@
+name: DMA queue
+summary: The instruction queue that holds data-movement instructions such as load, store and move.
+reject:
+  - regex: 'I/?O[- ]queues?'
+    examples: [IO queue, I/O queues, IO-queue]
+    counterexamples: [IOMMU queue]

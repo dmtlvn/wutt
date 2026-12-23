@@ -1,0 +1,8 @@
+title: A page link introduces only the terms its text names, not everything its target defines
+rules: [O101]
+expect:
+  - O101 docs/b.md:1 compute_queue
+--- docs/a.md ---
+The [tiler](def:tiler) splits tensors into tiles, and the [compute queue](def:compute_queue) holds the arithmetic instructions that work on them.
+--- docs/b.md ---
+The [tiler output](a.md) feeds the compute queue.

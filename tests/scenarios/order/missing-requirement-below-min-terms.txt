@@ -1,0 +1,7 @@
+title: Two terms introduced through links to the same page are below min-terms and not reported
+rules: [O111]
+--- docs/a.md ---
+The [tiler](def:tiler), the [compute queue](def:compute_queue) and the
+[DMA queue](def:dma_queue) are explained here together in one long paragraph.
+--- docs/b.md ---
+The [tiler](term:tiler) feeds the [compute queue](term:compute_queue).

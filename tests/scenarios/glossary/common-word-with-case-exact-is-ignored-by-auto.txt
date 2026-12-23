@@ -1,0 +1,10 @@
+title: Case exact doesn't make a common single word detected under detect auto; only acronyms are
+rules: [D103]
+--- docs/glossary/mem_row.yaml ---
+name: memory row
+summary: The unit of data that a memory bank reads at once, 32 bytes wide.
+forms:
+  - text: Row
+    case: exact
+--- docs/index.md ---
+Each Row holds 32 bytes.

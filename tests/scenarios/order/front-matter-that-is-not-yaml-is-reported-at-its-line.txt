@@ -1,0 +1,13 @@
+title: Front matter that isn't valid YAML is reported where the parser stopped, and the page loses its requirements
+rules: [O101, O112]
+expect:
+  - O112 docs/b.md:3 ~ isn't valid YAML
+  - O101 docs/b.md:5:5 tiler
+--- docs/a.md ---
+The [tiler](def:tiler) splits tensors into tiles that fit in on-chip memory.
+--- docs/b.md ---
+---
+wutt:
+  requires: [a.md
+---
+The tiler runs first.

@@ -1,0 +1,9 @@
+title: A wutt-ignore meta tag exempts its own page from the named rules, and other pages are still checked
+rules: [O101]
+expect:
+  - O101 docs/b.html:1 dma_queue
+--- docs/a.html ---
+<meta name="wutt-ignore" content="O101">
+<p>The DMA queue moves data.</p>
+--- docs/b.html ---
+<p>The DMA queue moves data too.</p>

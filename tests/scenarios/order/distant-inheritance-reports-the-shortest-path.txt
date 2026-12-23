@@ -1,0 +1,33 @@
+title: When a term is inherited along two paths, distant inheritance reports the shorter one
+rules: [O110]
+expect:
+  - O110 docs/c.md:5:10 tiler ~ 2 `requires` steps away
+  - O110 docs/d.md:7:5 tiler ~ 2 `requires` steps away
+--- docs/a.md ---
+The [tiler](def:tiler) splits tensors into tiles that fit in on-chip memory.
+--- docs/b.md ---
+---
+wutt:
+  requires: [a.md]
+---
+The tiler comes first here.
+--- docs/c.md ---
+---
+wutt:
+  requires: [b.md]
+---
+Then the tiler again.
+--- docs/x.md ---
+---
+wutt:
+  requires: [a.md]
+---
+A side path, where the tiler also appears.
+--- docs/d.md ---
+---
+wutt:
+  requires: [c.md, x.md]
+---
+Some text first.
+
+The tiler runs.

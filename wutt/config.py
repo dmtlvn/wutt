@@ -1,0 +1,247 @@
+"""Project configuration (ADR 0009): how wutt reads the docs, and the level and options of every rule."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Literal
+
+import pathspec
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from ruamel.yaml import YAML
+
+from . import files
+from . import rules as registry
+from .diagnostics import LEVELS, OFF, WARN, yaml_problem
+
+CONFIG_NAME = "wutt.yaml"
+PRESETS = Path(__file__).parent / "presets"
+
+
+class ConfigError(Exception):
+    pass
+
+
+class _Model(BaseModel):
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
+
+class Matching(_Model):
+    common_word_zipf: float = Field(3.0, alias="common-word-zipf")
+    regex_timeout_ms: int = Field(50, alias="regex-timeout-ms")
+
+
+class FixConfig(_Model):
+    unfixable: list[str] = []
+
+
+class Config(_Model):
+    version: Literal[2] = 2
+    docs: str = "docs"
+    include: list[str] = ["**/*.md", "**/*.html"]
+    exclude: list[str] = []
+    glossary: str | None = None
+    section_level: int = Field(2, alias="section-level", ge=1, le=6)
+    term_style: Literal["link", "highlight"] = Field("link", alias="term-style")
+    matching: Matching = Field(default_factory=lambda: Matching.model_validate({}))
+    spine: dict[str, list[str]] = {}
+    extends: list[str] = ["recommended"]
+    preview: bool = False
+    rules: dict[str, Any] = {}
+    per_file_rules: dict[str, dict[str, Any]] = Field({}, alias="per-file-rules")
+    plugins: list[str] = []
+    fix: FixConfig = Field(default_factory=FixConfig)
+
+
+def find_config(start: Path) -> Path | None:
+    for d in [start, *start.parents]:
+        if (d / CONFIG_NAME).is_file():
+            return d / CONFIG_NAME
+    return None
+
+
+def _load_yaml(path: Path) -> tuple[dict, dict[str, int]]:
+    try:
+        data = YAML(typ="rt").load(files.read(path)) or {}
+    except Exception as e:
+        line, problem = yaml_problem(e)
+        raise ConfigError(f"{path.name}:{line}: YAML error: {problem}") from e
+    if not isinstance(data, dict):
+        raise ConfigError(f"{path.name}:1: expected settings such as `docs: docs`, not a list or a single value")
+    lines: dict[str, int] = {}
+    for section in ("rules", "per-file-rules", "spine"):
+        sub: Any = data.get(section)
+        if hasattr(sub, "lc"):
+            for k in sub:
+                lines[f"{section}.{k}"] = sub.lc.key(k)[0] + 1
+                if section == "per-file-rules" and hasattr(sub[k], "lc"):
+                    for sel in sub[k]:
+                        lines[f"{section}.{k}.{sel}"] = sub[k].lc.key(sel)[0] + 1
+    positions = getattr(data, "lc", None)
+    if positions is not None:
+        for k in data:
+            lines.setdefault(str(k), positions.key(k)[0] + 1)
+    return _plain(data), lines
+
+
+def _plain(node: Any) -> Any:
+    if isinstance(node, dict):
+        return {str(k): _plain(v) for k, v in node.items()}
+    if isinstance(node, list):
+        return [_plain(v) for v in node]
+    if isinstance(node, str):
+        return str(node)
+    return node
+
+
+def load_config(path: Path) -> tuple[Config, dict[str, int]]:
+    data, lines = _load_yaml(path)
+    try:
+        return Config.model_validate(data), lines
+    except ValidationError as e:
+        problems = []
+        for err in e.errors():
+            key = str(err["loc"][0]) if err["loc"] else ""
+            problems.append(f"{path.name}:{lines.get(key, 1)}: {'.'.join(map(str, err['loc']))}: {err['msg']}")
+        raise ConfigError("; ".join(problems)) from e
+
+
+# -- rule settings ----------------------------------------------------------------
+
+
+@dataclass
+class Entry:
+    source: str               # where the setting comes from, for `config show`
+    selector: str
+    level: str | None
+    options: dict = field(default_factory=dict)
+
+
+@dataclass
+class Layer:
+    source: str
+    entries: list[Entry]
+    files: Any = None         # a pathspec for per-file layers
+
+
+def _entries(source: str, table: dict, lines: dict[str, int], section: str) -> list[Entry]:
+    out = []
+    for selector, value in table.items():
+        where = f"{source}:{lines.get(f'{section}.{selector}', '?')}"
+        if not registry.resolve(selector):
+            raise ConfigError(f"{where}: '{selector}' is not a rule, rule name, category or 'all'")
+        if isinstance(value, bool) and value is False:   # YAML 1.1 habit: `off` written as false
+            value = OFF
+        if isinstance(value, str):
+            if value not in LEVELS:
+                raise ConfigError(f"{where}: '{value}' is not a level; use off, warn or error")
+            out.append(Entry(where, selector, value))
+        elif isinstance(value, dict):
+            value = dict(value)
+            level = value.pop("level", None)
+            if level is not None and level not in LEVELS:
+                raise ConfigError(f"{where}: '{level}' is not a level; use off, warn or error")
+            if value and registry.specificity(selector) < 2:
+                raise ConfigError(f"{where}: options can only be set for one rule, not for '{selector}'")
+            out.append(Entry(where, selector, level, value))
+        else:
+            raise ConfigError(f"{where}: expected a level or a mapping with `level` and options")
+    return out
+
+
+def _preset(name: str, base: Path, where: str) -> dict:
+    path = PRESETS / f"{name}.yaml" if (PRESETS / f"{name}.yaml").is_file() else (base / name)
+    if not path.is_file():
+        builtin = sorted(p.stem for p in PRESETS.glob("*.yaml"))
+        raise ConfigError(f"{where}: preset '{name}' not found; it is neither a built-in preset "
+                          f"({', '.join(builtin)}) nor a file at {path}")
+    data, lines = _load_yaml(path)
+    return {"rules": data.get("rules") or {}, "lines": lines}
+
+
+class Settings:
+    """The level and options of every rule, per file."""
+
+    def __init__(self, config: Config, config_path: Path | None, lines: dict[str, int] | None = None,
+                 select: list[str] | None = None, extend_select: list[str] | None = None,
+                 ignore: list[str] | None = None, base_layers: list[Layer] | None = None):
+        self.config = config
+        self.layers: list[Layer] = list(base_layers or [])
+        base = config_path.parent if config_path else Path.cwd()
+        lines = lines or {}
+        src = config_path.name if config_path else "config"
+        if base_layers is None:
+            for name in config.extends:
+                data = _preset(name, base, f"{src}:{lines.get('extends', '?')}")
+                self.layers.append(Layer(f"preset {name}", _entries(f"preset {name}", data["rules"],
+                                                                     data["lines"], "rules")))
+        self.layers.append(Layer(src, _entries(src, config.rules, lines, "rules")))
+        for glob, table in config.per_file_rules.items():
+            spec = pathspec.GitIgnoreSpec.from_lines([glob])
+            for k, v in table.items():
+                if isinstance(v, dict):
+                    where = f"{src}:{lines.get(f'per-file-rules.{glob}.{k}', '?')}"
+                    raise ConfigError(f"{where}: per-file-rules take levels only; set options under `rules`")
+            self.layers.append(Layer(f"{src} per-file-rules '{glob}'",
+                                     _entries(src, table, lines, f"per-file-rules.{glob}"), spec))
+        self.select, self.extend_select, self.ignore = select or [], extend_select or [], ignore or []
+        for sel in [*self.select, *self.extend_select, *self.ignore]:
+            if not registry.resolve(sel):
+                raise ConfigError(f"command line: '{sel}' is not a rule, rule name, category or 'all'")
+        self._options: dict[str, Any] = {}
+
+    def _base_level(self, rule: type[registry.Rule], doc_rel: str | None) -> tuple[str, str]:
+        level, source = rule.default, "default"
+        for layer in self.layers:
+            if layer.files is not None and (doc_rel is None or not layer.files.match_file(doc_rel)):
+                continue
+            best = -1
+            for e in layer.entries:
+                specificity = registry.specificity(e.selector)
+                if e.level is not None and specificity >= best and rule in registry.resolve(e.selector):
+                    best, level, source = specificity, e.level, e.source
+        return level, source
+
+    def level(self, rule: type[registry.Rule], doc_rel: str | None = None) -> str:
+        return self.explain(rule, doc_rel)[0]
+
+    def explain(self, rule: type[registry.Rule], doc_rel: str | None = None) -> tuple[str, str]:
+        if rule.status == "preview" and not self.config.preview:
+            return OFF, "preview rule; set `preview: true` to run it"
+        level, source = self._base_level(rule, doc_rel)
+
+        def hit(sels):
+            return any(rule in registry.resolve(s) for s in sels)
+        if self.select and not hit(self.select):
+            return OFF, "not in --select"
+        if self.select and level == OFF:
+            level, source = WARN, "--select"
+        if self.extend_select and hit(self.extend_select) and level == OFF:
+            level, source = WARN, "--extend-select"
+        if self.ignore and hit(self.ignore):
+            return OFF, "--ignore"
+        return level, source
+
+    def enabled_somewhere(self, rule: type[registry.Rule], doc_rels: list[str]) -> bool:
+        return any(self.level(rule, d) != OFF for d in [None, *doc_rels])
+
+    def options(self, rule: type[registry.Rule]):
+        if rule.code not in self._options:
+            merged: dict = {}
+            where = "config"
+            for layer in self.layers:
+                if layer.files is not None:
+                    continue
+                for e in layer.entries:
+                    if e.options and rule in registry.resolve(e.selector):
+                        merged.update(e.options)
+                        where = e.source
+            try:
+                self._options[rule.code] = rule.Options.model_validate(merged)
+            except ValidationError as err:
+                msg = "; ".join(f"{'.'.join(map(str, x['loc']))}: {x['msg']}" for x in err.errors())
+                raise ConfigError(f"{where}: options for {rule.code} {rule.name}: {msg}") from err
+        return self._options[rule.code]
+
+    def unfixable(self, rule: type[registry.Rule]) -> bool:
+        return any(rule in registry.resolve(s) for s in self.config.fix.unfixable)

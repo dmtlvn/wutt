@@ -1,0 +1,12 @@
+title: A form regex that doesn't compile is reported at its own line of the entry
+rules: [G104]
+expect:
+  - G104 docs/glossary/tiler.yaml:5 tiler
+--- docs/glossary/tiler.yaml ---
+name: tiler
+summary: The compiler pass that splits tensors into tiles.
+forms:
+  - tile splitter
+  - regex: 'tile (cutter|slicer'
+--- docs/index.md ---
+The tiler splits tensors.

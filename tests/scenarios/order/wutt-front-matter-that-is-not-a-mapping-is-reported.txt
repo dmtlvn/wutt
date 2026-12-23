@@ -1,0 +1,10 @@
+title: A `wutt` front-matter value that is not a mapping is reported at the `wutt` line
+rules: [O112]
+expect:
+  - O112 docs/index.md:3 ~ must be a mapping
+--- docs/index.md ---
+---
+title: Overview
+wutt: a.md
+---
+The tiler splits tensors.

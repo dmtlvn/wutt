@@ -1,0 +1,8 @@
+title: A deep page link is not reported when an earlier term link already introduced the term
+rules: [O104]
+--- docs/index.md ---
+The [tiler](term:tiler) runs first, and the planner reads the [tiler output](a.md).
+--- docs/a.md ---
+See [the details](b.md).
+--- docs/b.md ---
+The [tiler](def:tiler) splits tensors into tiles that fit in on-chip memory.

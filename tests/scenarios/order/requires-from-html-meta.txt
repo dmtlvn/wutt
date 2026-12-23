@@ -1,0 +1,7 @@
+title: An HTML page inherits terms from the pages its wutt-requires meta tag names
+rules: [O101]
+--- docs/a.md ---
+The [tiler](def:tiler) splits tensors into tiles that fit in on-chip memory.
+--- docs/b.html ---
+<html><head><meta name="wutt-requires" content="a.md"></head>
+<body><p>The tiler runs first.</p></body></html>

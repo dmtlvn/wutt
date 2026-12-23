@@ -1,0 +1,14 @@
+title: A regex rejected form matches each of its spellings, but not a longer word that starts like one
+rules: [V101]
+expect:
+  - V101 docs/index.md:1:5 dma_queue
+  - V101 docs/index.md:1:24 dma_queue
+--- docs/glossary/dma_queue.yaml ---
+name: DMA queue
+summary: The instruction queue that holds data-movement instructions.
+reject:
+  - regex: 'I/?O queues?'
+    examples: [IO queue, I/O queues]
+    counterexamples: [IOMMU queue]
+--- docs/index.md ---
+The I/O queues and the IO queue sit next to the IOMMU queue.

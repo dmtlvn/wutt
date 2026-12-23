@@ -1,0 +1,8 @@
+title: A marker can't silence the report that one of its own selectors names no rule
+rules: [V101, I103]
+expect:
+  - I103 docs/index.md:1 ~ 'V10' is not a rule
+  - V101 docs/index.md:2:32 dma_queue
+--- docs/index.md ---
+<!-- wutt: ignore I V10 -->
+The vendor manual calls it the IO queue.

@@ -1,0 +1,10 @@
+title: A regex form with case exact matches only the case it was written in
+rules: [D103]
+--- docs/glossary/tcu.yaml ---
+name: tensor compute unit
+summary: The unit that runs matrix instructions from the compute queue.
+forms:
+  - regex: 'TCU-?\d'
+    case: exact
+--- docs/index.md ---
+The tcu-0 runs matrix instructions.

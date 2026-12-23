@@ -1,0 +1,8 @@
+title: A term link placed after a plain mention moves to the first mention with the safe fix
+rules: [H102]
+expect:
+  - H102 docs/index.md:1 dma_queue
+--- docs/index.md ---
+The DMA queue moves data. Then the [DMA queue](term:dma_queue) stalls.
+--- fixed docs/index.md ---
+The [DMA queue](term:dma_queue) moves data. Then the DMA queue stalls.

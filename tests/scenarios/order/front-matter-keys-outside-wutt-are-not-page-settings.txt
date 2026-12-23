@@ -1,0 +1,10 @@
+title: Front-matter keys outside `wutt` belong to other tools and are not reported
+rules: [O112]
+--- docs/index.md ---
+---
+title: Overview
+tags: [compiler]
+wutt:
+  ignore: [O101]
+---
+The tiler splits tensors.

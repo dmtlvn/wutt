@@ -1,0 +1,10 @@
+title: The minimal preset reports a duplicate definition but none of the reminders
+expect:
+  - R102 docs/b.md:1 tiler [error]
+--- wutt.yaml ---
+version: 2
+extends: [minimal]
+--- docs/a.md ---
+The [tiler](def:tiler) splits tensors into tiles that fit in on-chip memory, one pass at a time.
+--- docs/b.md ---
+The [tiler](def:tiler) also splits tensors, and the IO queue loads them.

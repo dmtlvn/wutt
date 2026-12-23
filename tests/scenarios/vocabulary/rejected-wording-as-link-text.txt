@@ -1,0 +1,6 @@
+title: A rejected wording used as link text is still reported as a rejected form
+rules: [V101]
+expect:
+  - V101 docs/index.md:1 dma_queue
+--- docs/index.md ---
+Loads go through the [IO queue](term:dma_queue).

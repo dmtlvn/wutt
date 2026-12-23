@@ -1,0 +1,8 @@
+title: A definition placed after a plain mention is a late highlight, and moving it is left to the writer
+rules: [H102]
+expect:
+  - H102 docs/index.md:1 tiler
+--- docs/index.md ---
+The tiler comes first. The [tiler](def:tiler) splits tensors into tiles that fit in on-chip memory.
+--- fixed docs/index.md ---
+The tiler comes first. The [tiler](def:tiler) splits tensors into tiles that fit in on-chip memory.

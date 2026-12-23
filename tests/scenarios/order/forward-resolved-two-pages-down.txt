@@ -1,0 +1,18 @@
+title: A forward mention resolved two pages further down the reading order is off-page, not unresolved
+rules: [O102, O108]
+expect:
+  - O108 docs/a.md:1:6 tiler
+--- docs/a.md ---
+The [tiler](fwd:tiler) is covered later in the guide.
+--- docs/b.md ---
+---
+wutt:
+  requires: [a.md]
+---
+The scheduler orders the tiles.
+--- docs/c.md ---
+---
+wutt:
+  requires: [b.md]
+---
+The [tiler](def:tiler) splits tensors into tiles that fit in on-chip memory.

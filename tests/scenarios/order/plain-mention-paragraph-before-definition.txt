@@ -1,0 +1,8 @@
+title: A plain mention in the paragraph before the definition is reported
+rules: [O101]
+expect:
+  - O101 docs/index.md:1 tiler
+--- docs/index.md ---
+Every tile goes to the tiler first.
+
+The [tiler](def:tiler) is the compiler pass that splits tensors into tiles.

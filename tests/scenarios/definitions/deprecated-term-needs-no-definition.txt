@@ -1,0 +1,4 @@
+title: A deprecated term mentioned without a definition is not a missing definition
+rules: [D103]
+--- docs/index.md ---
+Older chips sent arithmetic to the dataflow unit.

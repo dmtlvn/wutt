@@ -1,0 +1,9 @@
+title: When a term's first undefined mention is ignored, the next unignored mention on the page is reported
+rules: [O101, I101]
+expect:
+  - O101 docs/index.md:4:5 dma_queue
+--- docs/index.md ---
+<!-- wutt: ignore O101 -->
+The DMA queue moves data.
+
+The DMA queue is busy, and the DMA queue is slow.

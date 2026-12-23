@@ -1,0 +1,10 @@
+title: A level set under a rule's name applies to that rule
+rules: [O101]
+expect:
+  - O101 docs/index.md:1:5 dma_queue [error]
+--- wutt.yaml ---
+version: 2
+rules:
+  undefined-term: error
+--- docs/index.md ---
+The DMA queue moves data.

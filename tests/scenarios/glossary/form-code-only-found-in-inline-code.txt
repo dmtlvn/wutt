@@ -1,0 +1,6 @@
+title: A code-only form is found in inline code and not in prose
+rules: [D103]
+expect:
+  - D103 docs/index.md:1:36 dma_kind
+--- docs/index.md ---
+The kind of load matters. Set the `kind` field.

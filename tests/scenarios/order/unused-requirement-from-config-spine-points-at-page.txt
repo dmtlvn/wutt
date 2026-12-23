@@ -1,0 +1,12 @@
+title: An unused requirement declared in the spine setting is reported on the page, at its first line
+rules: [O107]
+expect:
+  - O107 docs/b.md:1
+--- wutt.yaml ---
+version: 2
+spine:
+  b.md: [a.md]
+--- docs/a.md ---
+The [tiler](def:tiler) splits tensors into tiles that fit in on-chip memory.
+--- docs/b.md ---
+Nothing from that page.

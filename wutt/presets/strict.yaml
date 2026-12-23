@@ -1,0 +1,6 @@
+# Every stable rule on, and everything about data and reading order mandatory.
+rules:
+  all: warn
+  G: error
+  R: error
+  O: error

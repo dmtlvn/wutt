@@ -1,0 +1,14 @@
+title: A rejected form that matches another term's name makes the rules unsatisfiable
+rules: [G106]
+expect:
+  - G106 docs/glossary/tiler.yaml:4 tiler
+--- docs/glossary/tiler.yaml ---
+name: tiler
+summary: The compiler pass that splits tensors into tiles.
+reject:
+  - planner
+--- docs/glossary/planner.yaml ---
+name: planner
+summary: The compiler pass that orders the tiles for execution.
+--- docs/index.md ---
+Nothing here.

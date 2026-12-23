@@ -1,0 +1,65 @@
+import os
+import textwrap
+from pathlib import Path
+
+import pytest
+from hypothesis import settings
+from typer.testing import CliRunner
+
+from wutt.config import Settings
+from wutt.engine import run
+from wutt.examples import EXAMPLE_GLOSSARY
+from wutt.facts import load
+
+LONG = "which is explained here in enough words to satisfy the thin definition rule easily"
+
+
+class Repo:
+    """A scratch wutt project."""
+
+    def __init__(self, root: Path):
+        self.root = root
+
+    def write(self, rel: str, text: str) -> Path:
+        path = self.root / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(textwrap.dedent(text).lstrip("\n"), encoding="utf-8")
+        return path
+
+    def read(self, rel: str) -> str:
+        return (self.root / rel).read_text(encoding="utf-8")
+
+    def facts(self):
+        return load(self.root / "wutt.yaml")
+
+    def check(self, **kw):
+        facts = self.facts()
+        return run(facts, Settings(facts.config, facts.config_path, facts.config_lines, **kw)).diagnostics
+
+    def codes(self, **kw) -> list[str]:
+        return sorted(d.code for d in self.check(**kw))
+
+    def cli(self, *args, stdin=None):
+        from wutt.cli import app
+        cwd = os.getcwd()
+        os.chdir(self.root)
+        try:
+            return CliRunner().invoke(app, list(args), input=stdin)
+        finally:
+            os.chdir(cwd)
+
+
+@pytest.fixture
+def repo(tmp_path) -> Repo:
+    r = Repo(tmp_path)
+    r.write("wutt.yaml", "version: 2\n")
+    for term_id, text in EXAMPLE_GLOSSARY.items():
+        r.write(f"docs/glossary/{term_id}.yaml", text)
+    return r
+
+
+settings.register_profile("default", max_examples=25, deadline=None)
+settings.register_profile("thorough", max_examples=500, deadline=None)
+settings.register_profile("mutation", max_examples=10, deadline=None, derandomize=True, database=None)
+PROFILE = "mutation" if "MUTANT_UNDER_TEST" in os.environ else "default"
+settings.load_profile(os.environ.get("HYPOTHESIS_PROFILE", PROFILE))

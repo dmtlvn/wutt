@@ -1,0 +1,10 @@
+title: A category beats `all` even when it is listed before it
+expect:
+  - O101 docs/index.md:1:5 dma_queue [warn]
+--- wutt.yaml ---
+version: 2
+rules:
+  O: warn
+  all: off
+--- docs/index.md ---
+The DMA queue moves data.

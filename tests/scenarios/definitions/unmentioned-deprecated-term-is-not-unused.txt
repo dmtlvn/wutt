@@ -1,0 +1,11 @@
+title: A deprecated term that is never mentioned is not reported as unused
+rules: [D102]
+--- docs/glossary/compute_queue.yaml ---
+name: compute queue
+summary: The instruction queue that holds arithmetic instructions.
+--- docs/glossary/dataflow_unit.yaml ---
+name: dataflow unit
+summary: The old name for the arithmetic instruction queue.
+deprecated: compute_queue
+--- docs/index.md ---
+Arithmetic goes to the compute queue.

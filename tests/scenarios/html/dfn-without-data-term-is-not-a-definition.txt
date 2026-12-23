@@ -1,0 +1,7 @@
+title: A dfn element without data-term is ordinary text, so the term stays undefined
+rules: [O101, D103]
+expect:
+  - O101 docs/index.html:1 tiler
+  - D103 docs/index.html:1 tiler
+--- docs/index.html ---
+<p>The <dfn>tiler</dfn> splits tensors into tiles that fit in on-chip memory.</p>

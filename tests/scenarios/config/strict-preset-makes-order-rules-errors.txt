@@ -1,0 +1,10 @@
+title: The strict preset makes order rules errors and keeps vocabulary rules as warnings
+rules: [O101, V101]
+expect:
+  - O101 docs/index.md:1:5 dma_queue [error]
+  - V101 docs/index.md:1 dma_queue [warn]
+--- wutt.yaml ---
+version: 2
+extends: [strict]
+--- docs/index.md ---
+The DMA queue is not the IO queue.

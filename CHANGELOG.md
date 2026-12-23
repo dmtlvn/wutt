@@ -1,0 +1,38 @@
+# Changelog
+
+## Unreleased
+
+### Security
+
+- wutt no longer loads `pickle` files from `.wutt/cache`. A repository could carry one that ran code during an ordinary `wutt check`.
+
+### Changed
+
+- **docc is now called wutt.** The name on PyPI belongs to another tool. The command, the package, `wutt.yaml`, the `wutt:` page settings, the `wutt-` meta tags, the `<!-- wutt: ignore -->` markers and the `wutt.rules` entry point all follow. Old names are not read.
+- `wutt render` refuses to replace a folder it didn't write, or one that contains or overlaps the docs. Delete an output folder written by an earlier version once by hand.
+- Paths given to `wutt check` now limit `--fix`, `--diff` and `--statistics` as well as the report.
+- A `docs` or `glossary` folder that doesn't exist, and a path argument that doesn't exist, are errors with exit code 2. They used to pass as "0 errors".
+- The text report ends with the number of pages and terms wutt read.
+- The stop hook holds only a session that edited the docs.
+- The post-edit hook looks at the path first, so an edit outside the docs costs almost nothing.
+
+### Added
+
+- `wutt --version`.
+- `--command` for `wutt init` and `wutt skill`, and a sensible default when wutt is installed inside the project.
+- `.wutt/` keeps itself out of Git.
+
+### Fixed
+
+- The post-edit hook missed new errors on other pages when the project had none before.
+- The user now sees the report when wutt lets a stuck agent stop, and the agent hears about a broken `wutt.yaml`.
+- An edit in a Git worktree is checked by that worktree's docs.
+- Links to files outside the docs folder, and to excluded pages, were reported as broken.
+- A symlinked page that points outside the docs folder crashed wutt.
+- A byte-order mark hid a page's front matter.
+- Fixes and `wutt term rename` changed the line endings of CRLF files.
+- `wutt init` ignored the docs folder of an existing `wutt.yaml`, and crashed on a `settings.json` with comments.
+- Two entries for one term, `x.yaml` and `x.yml`, silently replaced each other.
+- Unknown values of `--format` were accepted.
+- A `wutt.yaml` that isn't a mapping crashed wutt.
+- The first run on a large set of docs was very slow.

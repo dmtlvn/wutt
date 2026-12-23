@@ -1,0 +1,2 @@
+name: diagnostic
+summary: One problem a rule reports, with its location, a message and the ways out.

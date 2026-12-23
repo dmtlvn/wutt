@@ -1,0 +1,6 @@
+title: An unregistered acronym that repeats is a candidate term, reported at its first use
+rules: [V103]
+expect:
+  - V103 docs/index.md:1:6
+--- docs/index.md ---
+Each PE reads tiles. Every PE writes its results back.

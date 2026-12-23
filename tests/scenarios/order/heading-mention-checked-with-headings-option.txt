@@ -1,0 +1,12 @@
+title: With the headings option, a mention in a heading before the definition is reported
+rules: [O101]
+expect:
+  - O101 docs/index.md:1:11 tiler
+--- wutt.yaml ---
+version: 2
+rules:
+  undefined-term: {headings: true}
+--- docs/index.md ---
+# How the tiler works
+
+The [tiler](def:tiler) is the compiler pass that splits tensors into tiles.

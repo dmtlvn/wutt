@@ -1,0 +1,8 @@
+title: A term mentioned on two pages without a definition is reported once, at its first mention
+rules: [D103]
+expect:
+  - D103 docs/a.md:1:5 tiler
+--- docs/a.md ---
+The tiler runs first.
+--- docs/b.md ---
+The tiler runs again.

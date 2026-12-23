@@ -1,0 +1,14 @@
+title: Several wutt-requires and wutt-ignore meta tags add up, and a wutt-ignore list may use commas
+rules: [O101, O106, V101, I101]
+expect:
+  - O106 docs/c.html:2
+--- docs/a.html ---
+<p>The <dfn data-term="tiler">tiler</dfn> splits tensors into tiles that fit in on-chip memory.</p>
+--- docs/b.html ---
+<p>The <dfn data-term="dma_queue">DMA queue</dfn> holds load, store and move instructions in issue order.</p>
+--- docs/c.html ---
+<meta name="wutt-requires" content="a.html">
+<meta name="wutt-requires" content="b.html missing.html">
+<meta name="wutt-ignore" content="V101, I101">
+<meta name="wutt-ignore" content="H">
+<p>The tiler feeds the DMA queue, also called the IO queue.</p>

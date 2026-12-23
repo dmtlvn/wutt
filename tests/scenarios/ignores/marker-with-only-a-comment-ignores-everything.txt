@@ -1,0 +1,5 @@
+title: A marker with only a comment after "--" ignores every rule, like a marker with no selectors
+rules: [O101, V101]
+--- docs/index.md ---
+<!-- wutt: ignore -- a quotation from the vendor manual -->
+The tiler sends loads to the IO queue.

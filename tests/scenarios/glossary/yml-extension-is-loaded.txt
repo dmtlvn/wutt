@@ -1,0 +1,9 @@
+title: A term file with the .yml extension is part of the glossary
+rules: [D103]
+expect:
+  - D103 docs/index.md:1:5 tiler
+--- docs/glossary/tiler.yml ---
+name: tiler
+summary: The compiler pass that splits tensors into tiles.
+--- docs/index.md ---
+The tiler splits tensors.

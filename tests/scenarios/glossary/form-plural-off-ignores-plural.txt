@@ -1,0 +1,9 @@
+title: A synonym with plural off doesn't match its plural
+rules: [D103]
+--- docs/glossary/tiler.yaml ---
+name: tiler
+summary: The compiler pass that splits tensors into tiles.
+forms:
+  - {text: tile splitter, plural: false}
+--- docs/index.md ---
+Two tile splitters run in parallel.

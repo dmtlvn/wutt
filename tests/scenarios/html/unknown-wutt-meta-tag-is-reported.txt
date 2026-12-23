@@ -1,0 +1,11 @@
+title: A meta tag named wutt-something that wutt doesn't know is reported at its line
+rules: [O112]
+expect:
+  - O112 docs/index.html:2 ~ 'wutt-require' is not a wutt meta tag
+--- docs/index.html ---
+<html><head>
+<meta name="wutt-require" content="a.html">
+<meta name="description" content="Loads">
+</head><body>
+<p>The tiler runs first.</p>
+</body></html>

@@ -1,0 +1,5 @@
+name: kind
+summary: The DMA instruction field that selects load, store or move.
+forms:
+  - text: kind
+    code: only

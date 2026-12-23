@@ -1,0 +1,8 @@
+title: A term deprecated with true needs no replacement
+rules: [G102]
+--- docs/glossary/bus_unit.yaml ---
+name: bus unit
+summary: A retired block that used to move data between the cores.
+deprecated: true
+--- docs/index.md ---
+Nothing here.

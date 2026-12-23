@@ -1,0 +1,11 @@
+title: A single common word is detected in plain text with detect always
+rules: [D103]
+expect:
+  - D103 docs/index.md:1:6 mem_row
+--- docs/glossary/mem_row.yaml ---
+name: row
+summary: The unit of data that a memory bank reads at once, 32 bytes wide.
+forms:
+  - {text: row, detect: always}
+--- docs/index.md ---
+Each row holds 32 bytes.

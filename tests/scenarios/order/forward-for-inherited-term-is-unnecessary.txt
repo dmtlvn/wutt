@@ -1,0 +1,18 @@
+title: A forward mention of a term inherited from a required page is unnecessary, and the fix makes it a term link
+rules: [O102, O103, O108]
+expect:
+  - O103 docs/b.md:5:6 tiler
+--- docs/a.md ---
+The [tiler](def:tiler) splits tensors into tiles that fit in on-chip memory.
+--- docs/b.md ---
+---
+wutt:
+  requires: [a.md]
+---
+The [tiler](fwd:tiler) runs first.
+--- fixed docs/b.md ---
+---
+wutt:
+  requires: [a.md]
+---
+The [tiler](term:tiler) runs first.

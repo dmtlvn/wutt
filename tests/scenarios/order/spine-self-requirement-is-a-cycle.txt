@@ -1,0 +1,10 @@
+title: A page that requires itself makes a reading-order cycle
+rules: [O105]
+expect:
+  - O105 docs/a.md:3
+--- docs/a.md ---
+---
+wutt:
+  requires: [a.md]
+---
+A page about the tiler pipeline.

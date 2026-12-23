@@ -1,0 +1,9 @@
+title: When a project extends two presets, the later one wins, even over a more specific selector in the earlier one
+--- wutt.yaml ---
+version: 2
+extends: [strict, minimal]
+--- docs/glossary/dma_queue.yaml ---
+name: DMA queue
+summary: The instruction queue that holds data-movement instructions.
+--- docs/index.md ---
+The DMA queue moves data.

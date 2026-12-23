@@ -1,0 +1,14 @@
+title: With section scope, one term link per section is not a repeat
+rules: [H103]
+--- wutt.yaml ---
+version: 2
+rules:
+  H103: {scope: section}
+--- docs/index.md ---
+## Loading
+
+The [DMA queue](term:dma_queue) loads tiles.
+
+## Storing
+
+The [DMA queue](term:dma_queue) stores results.

@@ -1,0 +1,6 @@
+title: A mention in a heading is not checked for an introduction by default
+rules: [O101]
+--- docs/index.md ---
+# How the tiler works
+
+The [tiler](def:tiler) is the compiler pass that splits tensors into tiles.

@@ -1,0 +1,6 @@
+title: A possessive of a literal form is detected
+rules: [D103]
+expect:
+  - D103 docs/index.md:1:5 dma_queue
+--- docs/index.md ---
+The DMA queue's slots fill up quickly.

@@ -1,0 +1,7 @@
+title: A term ID with dots and hyphens resolves in links
+rules: [R101]
+--- docs/glossary/hw.dma-queue.yaml ---
+name: DMA queue
+summary: The instruction queue that holds data-movement instructions.
+--- docs/index.md ---
+The [DMA queue](def:hw.dma-queue) holds load, store and move instructions until the engine can run them.

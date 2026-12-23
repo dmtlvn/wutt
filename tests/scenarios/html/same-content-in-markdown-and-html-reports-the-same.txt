@@ -1,0 +1,15 @@
+title: The same text written in Markdown and in HTML gets the same diagnostics on the same lines
+rules: [O101, V101, R101]
+expect:
+  - O101 docs/a.md:1 dma_queue
+  - V101 docs/a.md:1 dma_queue
+  - R101 docs/a.md:2
+  - O101 docs/a.html:1 dma_queue
+  - V101 docs/a.html:1 dma_queue
+  - R101 docs/a.html:2
+--- docs/a.md ---
+The DMA queue moves data, not the IO queue.
+The [tiler](term:tilr) runs first.
+--- docs/a.html ---
+<p>The DMA queue moves data, not the IO queue.
+The <a href="term:tilr">tiler</a> runs first.</p>

@@ -1,0 +1,10 @@
+title: The unsafe fix replaces a deprecated term's plain mentions and rewrites its links to the replacement
+rules: [V102]
+fix: unsafe
+expect:
+  - V102 docs/index.md:1 dataflow_unit
+  - V102 docs/index.md:1 dataflow_unit
+--- docs/index.md ---
+Arithmetic goes to the dataflow unit, as the [dataflow unit](term:dataflow_unit) page says.
+--- fixed docs/index.md ---
+Arithmetic goes to the compute queue, as the [compute queue](term:compute_queue) page says.

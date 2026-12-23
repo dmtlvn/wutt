@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HTML pages</title>
+<meta name="wutt-requires" content="writing.md">
+</head>
+<body>
+<h1>HTML pages</h1>
+
+<p>wutt reads HTML pages as well as Markdown, and the same rules apply to both. This page is written in HTML,
+so wutt checks it the same way as the rest of these docs.</p>
+
+<h2>Markup</h2>
+
+<p>Term links are ordinary <code>a</code> elements whose <code>href</code> starts with <code>def:</code>,
+<code>term:</code> or <code>fwd:</code>. HTML also has an element of its own for the defining instance of a term,
+<code>dfn</code>, which wutt accepts with a <code>data-term</code> attribute:</p>
+
+<pre>&lt;p&gt;The &lt;dfn data-term="dma_queue"&gt;DMA queue&lt;/dfn&gt; holds data-movement instructions.&lt;/p&gt;
+&lt;p&gt;Loads wait in the &lt;a href="term:dma_queue"&gt;DMA queue&lt;/a&gt;.&lt;/p&gt;</pre>
+
+<p>A <a href="../writing.md">page link</a> between HTML pages works as it does in Markdown: when its text names a
+term that the target page defines, it introduces that term.</p>
+
+<h2>What wutt reads</h2>
+
+<p>A block of text is the content of an element such as <code>p</code>, <code>li</code>, <code>td</code> or a
+heading. Text inside <code>pre</code>, <code>script</code> and <code>style</code> is skipped, and text inside
+<code>code</code>, <code>kbd</code> and <code>samp</code> counts as inline code. A <code>requires</code> list and
+page-wide ignores go in meta tags named <code>wutt-requires</code> and <code>wutt-ignore</code>, and an
+<a href="../rules.md">ignore marker</a> is an HTML comment, exactly as in Markdown.</p>
+
+<p>wutt reads HTML with the parser in Python's standard library, which reports the position of every tag and
+every run of text. That is what lets <code>wutt check --fix</code> and <code>wutt render</code> edit an HTML page
+without touching anything else in it.</p>
+</body>
+</html>

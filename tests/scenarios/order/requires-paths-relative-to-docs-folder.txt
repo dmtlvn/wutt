@@ -1,0 +1,10 @@
+title: A requires path is relative to the docs folder, also from a page in a subfolder
+rules: [O101, O106]
+--- docs/hw/a.md ---
+The [tiler](def:tiler) splits tensors into tiles that fit in on-chip memory.
+--- docs/hw/b.md ---
+---
+wutt:
+  requires: [hw/a.md]
+---
+The tiler runs first.

@@ -1,0 +1,4 @@
+title: A common-word synonym and a plural are valid link texts, though plain text doesn't detect the synonym
+rules: [R103]
+--- docs/index.md ---
+Each [channel](term:mem_channel) has 32 banks, and the [memory channels](term:mem_channel) run in parallel.

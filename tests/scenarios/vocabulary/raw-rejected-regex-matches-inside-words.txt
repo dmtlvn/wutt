@@ -1,0 +1,12 @@
+title: A raw rejected regex matches inside a longer word too
+rules: [V101]
+expect:
+  - V101 docs/index.md:1:5 dma_queue
+  - V101 docs/index.md:1:27 dma_queue
+--- docs/glossary/dma_queue.yaml ---
+name: DMA queue
+summary: The instruction queue that holds data-movement instructions.
+reject:
+  - {regex: 'IOQ', raw: true}
+--- docs/index.md ---
+The IOQ register and the MIOQ register differ.

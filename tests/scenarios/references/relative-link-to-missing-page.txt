@@ -1,0 +1,8 @@
+title: A relative link from a subfolder to a missing page is broken
+rules: [R104]
+expect:
+  - R104 docs/hw/a.md:1
+--- docs/hw/a.md ---
+See [the tiler page](../compiler/tiler.md) and [the memory page](memory.md).
+--- docs/hw/memory.md ---
+Memory.

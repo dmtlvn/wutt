@@ -1,0 +1,8 @@
+title: On an HTML page, the fix for an unhighlighted term writes an HTML term link
+rules: [H101]
+expect:
+  - H101 docs/index.html:1 tiler
+--- docs/index.html ---
+<p>The tiler splits tensors.</p>
+--- fixed docs/index.html ---
+<p>The <a href="term:tiler">tiler</a> splits tensors.</p>

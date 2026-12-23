@@ -1,0 +1,16 @@
+title: With scope section, a forward mention covers plain mentions in later paragraphs of its section
+rules: [O109]
+--- wutt.yaml ---
+version: 2
+rules:
+  forward-coverage: {scope: section}
+--- docs/index.md ---
+## Pipeline
+
+The [tiler](fwd:tiler) is described below.
+
+Before that, note that the tiler runs first.
+
+## Details
+
+The [tiler](def:tiler) is the compiler pass that splits tensors into tiles.

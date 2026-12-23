@@ -1,0 +1,4 @@
+title: A plain mention earlier in the paragraph that defines the term counts as defined
+rules: [O101]
+--- docs/index.md ---
+Every tile passes through the tiler first: the [tiler](def:tiler) is the compiler pass that splits tensors into tiles.

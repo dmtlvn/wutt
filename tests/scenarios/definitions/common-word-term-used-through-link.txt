@@ -1,0 +1,7 @@
+title: A common-word term mentioned through a term link is used
+rules: [D102]
+--- docs/glossary/mem_row.yaml ---
+name: row
+summary: The unit of data that a memory bank reads at once, 32 bytes wide.
+--- docs/index.md ---
+Each [row](term:mem_row) holds 32 bytes.

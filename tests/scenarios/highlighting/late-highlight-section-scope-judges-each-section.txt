@@ -1,0 +1,16 @@
+title: With section scope, a term link after a plain mention is late even when an earlier section highlighted the term first
+rules: [H102]
+expect:
+  - H102 docs/index.md:7 tiler
+--- wutt.yaml ---
+version: 2
+rules:
+  H102: {scope: section}
+--- docs/index.md ---
+## Overview
+
+The [tiler](term:tiler) runs first.
+
+## Scheduling
+
+The tiler runs again. The [tiler](term:tiler) is fast.

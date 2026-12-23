@@ -1,0 +1,11 @@
+title: A regex is wrapped in word boundaries, so text that only contains a match is no match
+rules: [G105]
+--- docs/glossary/dma_queue.yaml ---
+name: DMA queue
+summary: The instruction queue that holds data-movement instructions.
+reject:
+  - regex: 'IO queue'
+    examples: [the IO queue is full]
+    counterexamples: [MIO queue, IO queues, IO queue-like]
+--- docs/index.md ---
+The DMA queue moves data.

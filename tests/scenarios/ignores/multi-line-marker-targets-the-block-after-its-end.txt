@@ -1,0 +1,11 @@
+title: A marker written over several lines applies to the block after its last line
+rules: [O101, I101]
+expect:
+  - O101 docs/index.md:6:5 dma_queue
+--- docs/index.md ---
+<!-- wutt: ignore O101
+     -- the tiler is introduced on the next page -->
+The tiler runs first.
+
+<!-- -->
+The DMA queue is next.

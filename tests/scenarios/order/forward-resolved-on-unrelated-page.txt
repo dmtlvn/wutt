@@ -1,0 +1,8 @@
+title: A forward mention whose definition is on a page outside its reading order is unresolved
+rules: [O102, O108]
+expect:
+  - O102 docs/a.md:1:6 tiler
+--- docs/a.md ---
+The [tiler](fwd:tiler) is explained elsewhere.
+--- docs/b.md ---
+The [tiler](def:tiler) splits tensors into tiles that fit in on-chip memory.

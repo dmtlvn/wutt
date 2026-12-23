@@ -1,0 +1,14 @@
+title: With the default section scope, highlights spread over two sections stay under a per-section limit
+rules: [H104]
+--- wutt.yaml ---
+version: 2
+rules:
+  H104: {max: 2}
+--- docs/index.md ---
+## Queues
+
+The [DMA queue](term:dma_queue) and the [compute queue](term:compute_queue) run in parallel.
+
+## Passes
+
+The [tiler](term:tiler) runs first.

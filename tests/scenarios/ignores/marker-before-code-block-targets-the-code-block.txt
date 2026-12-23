@@ -1,0 +1,18 @@
+title: A marker before a code block applies to the code block, not to the paragraph after it
+rules: [O101, I101]
+expect:
+  - I101 docs/a.md:1
+  - O101 docs/a.md:6:5 tiler
+  - I101 docs/b.html:1
+  - O101 docs/b.html:3:8 tiler
+--- docs/a.md ---
+<!-- wutt: ignore O101 -->
+```
+code
+```
+
+The tiler runs.
+--- docs/b.html ---
+<!-- wutt: ignore O101 -->
+<pre>code</pre>
+<p>The tiler runs.</p>

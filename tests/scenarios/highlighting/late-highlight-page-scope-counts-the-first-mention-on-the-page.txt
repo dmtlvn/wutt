@@ -1,0 +1,10 @@
+title: With the default page scope, a plain mention in a later section is not late when the page's first mention is highlighted
+rules: [H102]
+--- docs/index.md ---
+## Overview
+
+The [tiler](term:tiler) runs first.
+
+## Scheduling
+
+The tiler runs again. The [tiler](term:tiler) is fast.

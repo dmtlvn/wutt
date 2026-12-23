@@ -1,0 +1,7 @@
+title: A single common word is not detected in plain text under detect auto
+rules: [D103]
+--- docs/glossary/mem_row.yaml ---
+name: row
+summary: The unit of data that a memory bank reads at once, 32 bytes wide.
+--- docs/index.md ---
+Each row holds 32 bytes.

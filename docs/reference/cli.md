@@ -1,0 +1,148 @@
+# Commands
+
+Every command looks for `wutt.yaml` in the current folder and its parents, or takes `--config PATH`. Paths in the output are relative to the folder that holds `wutt.yaml`. `wutt --version` prints the version.
+
+| Command | What it does |
+|---|---|
+| [`wutt check`](#wutt-check) | Lint the docs |
+| [`wutt rule`](#wutt-rule) | Show or test rules |
+| [`wutt config`](#wutt-config) | Show the effective settings, or the JSON Schemas |
+| [`wutt scope`](#wutt-scope) | What a reader knows at a point in a page |
+| [`wutt ignores`](#wutt-ignores) | List every [ignore marker](term:ignore_marker) |
+| [`wutt spine`](#wutt-spine) | Show the [reading order](term:spine) |
+| [`wutt term`](#wutt-term) | Show, add, rename or deprecate terms |
+| [`wutt render`](#wutt-render) | Write the docs as standard Markdown or HTML |
+| [`wutt export`](#wutt-export) | Export a Vale style, or JSON |
+| [`wutt init`](#wutt-init) | Set up a project |
+| [`wutt skill`](#wutt-skill) | Show or install the agent skill |
+| [`wutt hook claude`](#wutt-hook-claude) | The Claude Code hook adapter |
+
+## wutt check
+
+```sh
+wutt check [PATHS...] [--fix] [--unsafe-fixes] [--diff] [--select RULES] [--extend-select RULES]
+           [--ignore RULES] [--output-format text|agent|json|github] [--statistics] [--exit-zero]
+```
+
+Checks the whole doc set. Some rules need every page, so wutt always reads everything. `PATHS` limits what is reported and what is fixed. A path that doesn't exist is an error.
+
+| Option | Effect |
+|---|---|
+| `--fix` | Apply every [safe fix](term:safe_fix), then report what is left. One fix can make another possible, so wutt repeats until none are left, up to 10 rounds. |
+| `--unsafe-fixes` | With `--fix` or `--diff`, include each [unsafe fix](term:unsafe_fix) too |
+| `--diff` | Print the first round of fixes as a diff instead of applying them; exits with 1 if there are any |
+| `--select`, `--extend-select`, `--ignore` | Run only these rules, run these too, or don't run these. Each takes codes, names or categories, comma-separated or repeated. |
+| `--output-format`, `-f` | `text` (the default), `agent`, `json` or `github` |
+| `--statistics` | Count the diagnostics and the ignored diagnostics per [rule](term:rule), instead of listing them |
+| `--exit-zero` | Exit with 0 even if there are errors |
+
+The formats:
+
+- **`text`** lists every [diagnostic](term:diagnostic), grouped by file, with its ways out, and ends with a count of the problems, pages and terms.
+- **`agent`** lists errors first, then warnings, each with its ways out, at most 20.
+- **`json`** is a list of objects with `code`, `name`, `level`, `file`, `line`, `col`, `term`, `message`, `details`, `ways_out`, `fix` and `fingerprint`.
+- **`github`** prints workflow commands that GitHub shows as annotations.
+
+The exit code is 0 when there are no errors, 1 when there are, and 2 when wutt couldn't run, for example because the docs folder doesn't exist.
+
+## wutt rule
+
+```sh
+wutt rule CODE-OR-NAME            # one rule's documentation, level and options here
+wutt rule --all [--format md]     # the catalogue; md writes the rules reference page
+wutt rule [CODE-OR-NAME] --test   # run the examples of one rule, or of every rule
+```
+
+## wutt config
+
+```sh
+wutt config show [PAGE]           # every rule's level and options, and where each comes from
+wutt config schema [--glossary]   # JSON Schema for wutt.yaml and every rule's options, or for term entries
+```
+
+With a page, `show` applies the per-file settings for that page.
+
+## wutt scope
+
+```sh
+wutt scope PAGE[:LINE]
+```
+
+Lists the terms a reader knows at that line, each with the [justification](term:justification) wutt found, and the terms not known yet, with where each is defined. Without a line, it describes the end of the page.
+
+## wutt ignores
+
+```sh
+wutt ignores [PATHS...]
+```
+
+Lists every ignore marker, with what it ignores, its comment, and the text it covers. It is meant for a review pass.
+
+## wutt spine
+
+```sh
+wutt spine [--format list|mermaid|json]
+```
+
+Prints one order in which the pages can be read, a Mermaid diagram of the reading order, or the graph as JSON.
+
+## wutt term
+
+```sh
+wutt term show ID-OR-FORM
+wutt term new ID --name TEXT --summary TEXT [--form TEXT]... [--reject TEXT]...
+wutt term rename OLD NEW
+wutt term deprecate ID [--by NEW]
+```
+
+`show` finds a term by its ID, a form or a [rejected form](term:rejected_form), and prints its entry, its [definition site](term:definition_site), and how often each page mentions and highlights it. `new` validates and writes a [term entry](term:term_entry). `rename` changes a [term ID](term:term_id) in the [glossary](term:glossary) and in every `def:`, `term:` and `fwd:` link. `deprecate` sets the entry's `deprecated` field.
+
+## wutt render
+
+```sh
+wutt render [--out DIR]
+```
+
+Copies the docs folder to `DIR`, by default `build/docs`, without the glossary, and rewrites the term markup. Each run replaces `DIR`, but only if wutt wrote it: wutt refuses a folder that already holds something else, and any folder that contains or overlaps the docs.
+
+| Source | Output |
+|---|---|
+| `def:` link | `<dfn id="term-ID" title="summary">text</dfn>` |
+| `term:` and `fwd:` links | A link to the definition, with the summary as its title; with `term-style: highlight`, a `<span class="term">` instead |
+| A link to an unknown ID | The plain link text |
+
+It also writes a `glossary.md`, or `glossary.html` for docs written in HTML only, with every term, its summary and where it is defined.
+
+## wutt export
+
+```sh
+wutt export vale [--out DIR]      # a Vale style: rejected forms as substitutions, forms as vocabulary
+wutt export json [--out FILE]     # terms, the reading order and the links between pages
+```
+
+## wutt init
+
+```sh
+wutt init [--docs DIR] [--agent claude] [--command CMD]
+```
+
+Creates `wutt.yaml` and the glossary folder, leaving existing files alone. With `--agent claude`, it also adds the wutt hooks to `.claude/settings.json`, allows the agent to load the skill, and installs the skill unless `.claude/skills/wutt/SKILL.md` exists. `--command` says how the agent runs wutt, relative to the project; by default that is the wutt running now if it is installed inside the project, and `wutt` otherwise.
+
+## wutt skill
+
+```sh
+wutt skill show [--command CMD]      # the skill for this project
+wutt skill install [--dir DIR] [--command CMD]
+                                     # write it to DIR/wutt/SKILL.md; DIR is .claude/skills by default
+wutt skill context [--skill-version VERSION]
+```
+
+`install` replaces an existing file. `context` prints the part of the skill that describes this project: the errors and warnings now, the mandatory rules, and every term with the names to avoid. The skill runs it each time it loads. It always exits with 0, because a failing command would stop the skill from loading at all; with `--skill-version`, it also says when the skill was written by another version of wutt.
+
+## wutt hook claude
+
+```sh
+wutt hook claude --event post-edit|stop
+```
+
+Reads Claude Code's hook input as JSON on standard input. It answers with exit code 0 to let the step proceed, or 2 to send the report on standard error back to the agent. A message for the user goes to standard output, as Claude Code's `systemMessage`. In a folder without `wutt.yaml`, it always lets the step proceed. [Working with agents](../working-with-agents.md) explains what each event does.

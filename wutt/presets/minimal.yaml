@@ -1,0 +1,15 @@
+# Data integrity only: a broken glossary, unknown term IDs, duplicate definitions, a broken spine or
+# page settings.
+rules:
+  all: off
+  G101: error
+  G102: error
+  G103: error
+  G104: error
+  G105: error
+  G106: error
+  R101: error
+  R102: error
+  O105: error
+  O106: error
+  O112: error

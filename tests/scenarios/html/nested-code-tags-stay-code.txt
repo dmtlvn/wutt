@@ -1,0 +1,6 @@
+title: Text after a nested code element is still inline code, so a code-only form there is found
+rules: [D103]
+expect:
+  - D103 docs/index.html:1 dma_kind
+--- docs/index.html ---
+<p>Set <code><var>n</var>.kind</code> before the load.</p>

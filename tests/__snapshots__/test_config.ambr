@@ -1,0 +1,85 @@
+# serializer version: 1
+# name: test_config_show_names_the_source_of_every_setting
+  '''
+  G101   invalid-entry                  error  default
+  G102   bad-deprecation                error  default
+  G103   ambiguous-form                 error  default
+  G104   unsafe-regex                   error  default
+  G105   regex-example-failed           error  default
+  G106   reject-conflict                error  default
+  G107   self-referential-summary       warn   default
+  R101   unknown-term                   error  default
+  R102   duplicate-definition           error  default
+  R103   link-text-not-a-form           warn   default
+  R104   broken-page-link               warn   default
+  O101   undefined-term                 error  wutt.yaml:4
+  O102   unresolved-forward             error  wutt.yaml:4
+  O103   unnecessary-forward            error  wutt.yaml:4
+  O104   indirect-introduction          off    wutt.yaml:5
+  O105   spine-cycle                    error  wutt.yaml:4
+  O106   spine-missing-page             error  wutt.yaml:4
+  O107   unused-requirement             error  wutt.yaml:4
+  O108   forward-off-page               error  wutt.yaml:4
+  O109   forward-coverage               error  wutt.yaml:4
+  O110   distant-inheritance            error  wutt.yaml:4
+  O111   missing-requirement            off    preview rule; set `preview: true` to run it
+  O112   invalid-page-settings          error  wutt.yaml:4
+  H101   unhighlighted-term             warn   preset team.yaml:2
+  H102   late-highlight                 warn   preset team.yaml:2
+  H103   repeated-highlight             warn   preset team.yaml:2  {'max': 3}
+  H104   highlight-density              off    preset team.yaml:3
+  V101   rejected-form                  warn   default
+  V102   deprecated-term                warn   default
+  V103   candidate-term                 off    preview rule; set `preview: true` to run it
+  D101   thin-definition                warn   default
+  D102   unused-term                    warn   default
+  D103   missing-definition             warn   default
+  D104   definition-cycle               warn   default
+  I101   unused-ignore                  warn   default
+  I102   blanket-ignore                 off    default
+  I103   unknown-ignore-selector        warn   default
+  
+  '''
+# ---
+# name: test_config_show_names_the_source_of_every_setting.1
+  '''
+  G101   invalid-entry                  error  default
+  G102   bad-deprecation                error  default
+  G103   ambiguous-form                 error  default
+  G104   unsafe-regex                   error  default
+  G105   regex-example-failed           error  default
+  G106   reject-conflict                error  default
+  G107   self-referential-summary       warn   default
+  R101   unknown-term                   error  default
+  R102   duplicate-definition           error  default
+  R103   link-text-not-a-form           warn   default
+  R104   broken-page-link               warn   default
+  O101   undefined-term                 off    wutt.yaml:9
+  O102   unresolved-forward             error  wutt.yaml:4
+  O103   unnecessary-forward            error  wutt.yaml:4
+  O104   indirect-introduction          off    wutt.yaml:5
+  O105   spine-cycle                    error  wutt.yaml:4
+  O106   spine-missing-page             error  wutt.yaml:4
+  O107   unused-requirement             error  wutt.yaml:4
+  O108   forward-off-page               error  wutt.yaml:4
+  O109   forward-coverage               error  wutt.yaml:4
+  O110   distant-inheritance            error  wutt.yaml:4
+  O111   missing-requirement            off    preview rule; set `preview: true` to run it
+  O112   invalid-page-settings          error  wutt.yaml:4
+  H101   unhighlighted-term             warn   preset team.yaml:2
+  H102   late-highlight                 warn   preset team.yaml:2
+  H103   repeated-highlight             warn   preset team.yaml:2  {'max': 3}
+  H104   highlight-density              off    preset team.yaml:3
+  V101   rejected-form                  warn   default
+  V102   deprecated-term                warn   default
+  V103   candidate-term                 off    preview rule; set `preview: true` to run it
+  D101   thin-definition                warn   default
+  D102   unused-term                    warn   default
+  D103   missing-definition             warn   default
+  D104   definition-cycle               warn   default
+  I101   unused-ignore                  warn   default
+  I102   blanket-ignore                 off    default
+  I103   unknown-ignore-selector        warn   default
+  
+  '''
+# ---

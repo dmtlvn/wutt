@@ -1,0 +1,18 @@
+title: A per-file level overrides the project level for the pages that match its pattern, relative to the docs folder
+expect:
+  - O101 docs/index.md:1:5 dma_queue [error]
+--- wutt.yaml ---
+version: 2
+rules:
+  O101: error
+per-file-rules:
+  "log/**": {O101: off}
+--- docs/glossary/dma_queue.yaml ---
+name: DMA queue
+summary: The instruction queue that holds data-movement instructions.
+--- docs/defs.md ---
+The [DMA queue](def:dma_queue) is the instruction queue that holds load, store and move instructions in issue order.
+--- docs/index.md ---
+The DMA queue moves data.
+--- docs/log/notes.md ---
+The DMA queue stalled today.

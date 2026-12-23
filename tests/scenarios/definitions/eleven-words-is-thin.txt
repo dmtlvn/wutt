@@ -1,0 +1,6 @@
+title: A definition with eleven words besides the term is thin
+rules: [D101]
+expect:
+  - D101 docs/index.md:1 dma_queue
+--- docs/index.md ---
+The [DMA queue](def:dma_queue) holds load store and move instructions until the engine runs.

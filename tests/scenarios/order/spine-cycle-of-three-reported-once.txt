@@ -1,0 +1,22 @@
+title: A reading-order cycle through three pages is reported once, at its first page
+rules: [O105]
+expect:
+  - O105 docs/a.md:3
+--- docs/a.md ---
+---
+wutt:
+  requires: [c.md]
+---
+Page A.
+--- docs/b.md ---
+---
+wutt:
+  requires: [a.md]
+---
+Page B.
+--- docs/c.md ---
+---
+wutt:
+  requires: [b.md]
+---
+Page C.

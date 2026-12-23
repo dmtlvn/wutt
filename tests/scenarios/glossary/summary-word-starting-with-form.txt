@@ -1,0 +1,9 @@
+title: A summary word that only starts with a form is not self-referential
+rules: [G107]
+--- docs/glossary/mem_bank.yaml ---
+name: memory bank
+summary: A storage array, banked by address, that serves one access at a time.
+forms:
+  - bank
+--- docs/index.md ---
+Nothing here.

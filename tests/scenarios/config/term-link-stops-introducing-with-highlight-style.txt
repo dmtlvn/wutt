@@ -1,0 +1,9 @@
+title: With term-style highlight, a term link is only a visual mark, so a later plain mention is undefined
+rules: [O101]
+expect:
+  - O101 docs/index.md:1 dma_queue
+--- wutt.yaml ---
+version: 2
+term-style: highlight
+--- docs/index.md ---
+The [DMA queue](term:dma_queue) moves data. The DMA queue is busy.

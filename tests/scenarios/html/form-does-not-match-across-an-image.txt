@@ -1,0 +1,4 @@
+title: An image between two words breaks a form, so no mention is found across it
+rules: [D103]
+--- docs/index.html ---
+<p>Loads go through the DMA <img src="arrow.png" alt=""> queue of each core.</p>

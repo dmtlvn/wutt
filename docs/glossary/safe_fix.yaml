@@ -1,0 +1,2 @@
+name: safe fix
+summary: An automatic fix that edits only markup, so the words the reader sees stay the same.

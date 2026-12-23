@@ -1,0 +1,9 @@
+title: Terms introduced through page links that name them count toward a missing requirement
+rules: [O111]
+expect:
+  - O111 docs/b.md:1 tiler
+--- docs/a.md ---
+The [tiler](def:tiler), the [compute queue](def:compute_queue) and the
+[DMA queue](def:dma_queue) are explained here together in one long paragraph.
+--- docs/b.md ---
+The [tiler output](a.md) feeds the [compute queue model](a.md) and the [DMA queue details](a.md).

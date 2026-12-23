@@ -1,0 +1,4 @@
+title: A plain mention of a deprecated term is left to V102 and not reported as undefined
+rules: [O101]
+--- docs/index.md ---
+The dataflow unit runs arithmetic instructions.

@@ -1,0 +1,77 @@
+# wutt
+
+**A linter that catches unexplained terms and invented names in documentation, while an AI agent is still writing it.**
+
+An agent finishes a task and writes down what it learned:
+
+```markdown
+Memory has 4 channels with 32 banks each, and each bank has a 32-byte row.
+Tiles are loaded through the IO queue, so bank conflicts stall the IO queue.
+```
+
+The facts are right, but a new reader asks "wut?", which is where the name comes from. Nothing says what a bank is, and "IO queue" is a name the agent made up for something the project calls the DMA queue. Style linters can't see either problem, because both depend on the project's own vocabulary and on what the reader has read so far.
+
+wutt checks the docs against a glossary, a folder with one small YAML file per term. It reports, in a form an agent can act on:
+
+```
+docs/hw/memory.md:7:31 warn O101 "banks" (mem_bank) is not introduced at this point.
+  Summary: A storage array inside a memory channel that serves one access at a time.
+  2 more mentions on this page.
+  Ways out:
+    - define it here: [banks](def:mem_bank), followed by an explanation
+    - or mark it [banks](fwd:mem_bank) if it is explained further down
+    - or link it: [banks](term:mem_bank), which points at the glossary page until it is defined
+docs/hw/memory.md:8:30 warn V101 Rejected form "IO queue". Use "DMA queue" (dma_queue).
+  Way out: replace it with "DMA queue"
+```
+
+## Try it
+
+wutt needs Python 3.11 or later. It isn't on PyPI yet, so install it from GitHub:
+
+```sh
+pip install git+https://github.com/dmtlvn/wutt.git
+```
+
+Then, in your project:
+
+```sh
+wutt init                      # creates wutt.yaml and docs/glossary/
+wutt term new dma_queue --name "DMA queue" --reject "IO queue" \
+     --summary "The instruction queue that holds load, store and move instructions."
+wutt check
+```
+
+[Getting started](docs/getting-started.md) goes through a first project step by step.
+
+## With an agent
+
+```sh
+wutt init --agent claude
+```
+
+This sets up Claude Code with a hook that reports problems after each edit, a hook that holds the agent while errors remain, and a skill that teaches it your terms before it writes. Other agents can use the skill and the command line, but have no hooks yet. [Working with agents](docs/working-with-agents.md) has the details.
+
+## What it checks
+
+- A term is explained, or at least linked, before the reader meets it.
+- Names the maintainers rejected don't come back.
+- The reading order has no cycles, and no definitions go in circles.
+- The glossary itself is consistent.
+
+By default, only inconsistent data is an error, such as a link to a term that doesn't exist. Everything about writing is a warning until you make it mandatory. The [rules reference](docs/reference/rules.md) lists every rule, and you can add your own.
+
+## What it doesn't do
+
+- **It only knows terms in the glossary.** A concept nobody registered is invisible, unless you turn on a preview rule that looks for candidates.
+- **It can't tell a good explanation from a bad one.** It checks that one exists and comes in time.
+- **It doesn't read every Markdown dialect.** Text in MkDocs admonitions, content tabs and HTML blocks inside Markdown is skipped.
+- **It isn't a site generator.** Its links work after `wutt render` writes a standard copy of the docs. GitHub shows them as plain text.
+
+It makes no network calls and uses no language model, so the same docs always give the same result.
+
+## Status
+
+wutt is young and has been used on one large set of docs so far. Expect changes to the configuration and the plugin interface before 1.0.
+
+The [documentation](docs/index.md) covers everything else, the [decision records](docs/adr/README.md) explain the design, and [CONTRIBUTING.md](CONTRIBUTING.md) explains how to work on wutt.

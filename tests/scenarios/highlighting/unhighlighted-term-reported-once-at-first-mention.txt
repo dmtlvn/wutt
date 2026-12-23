@@ -1,0 +1,12 @@
+title: A term mentioned twice on a page without any highlight is reported once, at its first mention
+rules: [H101]
+expect:
+  - H101 docs/b.md:5:5 tiler
+--- docs/a.md ---
+The [tiler](def:tiler) splits tensors into tiles that fit in on-chip memory.
+--- docs/b.md ---
+---
+wutt:
+  requires: [a.md]
+---
+The tiler runs first, and the tiler runs again at the end.

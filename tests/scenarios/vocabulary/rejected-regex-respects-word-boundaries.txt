@@ -1,0 +1,11 @@
+title: A rejected regex doesn't match inside a longer word
+rules: [V101]
+expect:
+  - V101 docs/index.md:1:5 dma_queue
+--- docs/glossary/dma_queue.yaml ---
+name: DMA queue
+summary: The instruction queue that holds data-movement instructions.
+reject:
+  - regex: 'IOQ'
+--- docs/index.md ---
+The IOQ register and the MIOQ register differ.

@@ -1,0 +1,13 @@
+title: A level in the project file overrides the preset it extends
+expect:
+  - O101 docs/index.md:1:5 dma_queue [error]
+--- wutt.yaml ---
+version: 2
+extends: [minimal]
+rules:
+  undefined-term: error
+--- docs/glossary/dma_queue.yaml ---
+name: DMA queue
+summary: The instruction queue that holds data-movement instructions.
+--- docs/index.md ---
+The DMA queue moves data.

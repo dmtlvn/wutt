@@ -1,0 +1,4 @@
+title: A forward mention and its definition are not two definitions
+rules: [R102]
+--- docs/index.md ---
+Loads wait in the [DMA queue](fwd:dma_queue). The [DMA queue](def:dma_queue) holds load, store and move instructions until the engine can run them.

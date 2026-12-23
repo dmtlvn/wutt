@@ -1,0 +1,11 @@
+title: A preview rule set to warn runs when preview is on
+expect:
+  - V103 docs/index.md:1 [warn]
+--- wutt.yaml ---
+version: 2
+preview: true
+rules:
+  all: off
+  V103: warn
+--- docs/index.md ---
+Tiles stream through the tile engine. The tile engine is fast.

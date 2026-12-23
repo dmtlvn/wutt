@@ -1,0 +1,7 @@
+title: A marker naming a category exempts every rule in it, and rules of other categories still report
+rules: [O101, V101, I101]
+expect:
+  - V101 docs/index.md:2:34 dma_queue
+--- docs/index.md ---
+<!-- wutt: ignore O -->
+The DMA queue is also called the IO queue.

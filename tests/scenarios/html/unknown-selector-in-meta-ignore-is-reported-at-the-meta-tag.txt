@@ -1,0 +1,12 @@
+title: A name in the wutt-ignore meta tag that is not a rule is reported at that tag's line
+rules: [V101, I103]
+expect:
+  - I103 docs/index.html:3 ~ 'V1O1' is not a rule
+  - V101 docs/index.html:5:35 dma_queue
+--- docs/index.html ---
+<html><head>
+<title>Loads</title>
+<meta name="wutt-ignore" content="V1O1">
+</head><body>
+<p>The vendor manual calls it the IO queue.</p>
+</body></html>

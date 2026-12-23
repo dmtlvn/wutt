@@ -1,0 +1,3673 @@
+# serializer version: 1
+# name: test_scenario[config/category-beats-all]
+  list([
+    dict({
+      'at': 'docs/index.md:1:22',
+      'code': 'V101',
+      'details': list([
+      ]),
+      'edits': list([
+        tuple(
+          21,
+          29,
+          'DMA queue',
+        ),
+      ]),
+      'fingerprint': 'd2701dd54ecfec1b',
+      'fix': 'unsafe',
+      'level': 'error',
+      'message': 'Rejected form "IO queue". Use "DMA queue" (dma_queue).',
+      'term': 'dma_queue',
+      'ways': list([
+        'replace it with "DMA queue"',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[config/category-listed-before-all-still-wins]
+  list([
+    dict({
+      'at': 'docs/index.md:1:5',
+      'code': 'O101',
+      'details': list([
+        'Summary: The instruction queue that holds data-movement instructions.',
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'b5a91f7aac7ef112',
+      'fix': None,
+      'level': 'warn',
+      'message': '"DMA queue" (dma_queue) is not introduced at this point.',
+      'term': 'dma_queue',
+      'ways': list([
+        'define it here: [DMA queue](def:dma_queue), followed by an explanation',
+        'or mark it [DMA queue](fwd:dma_queue) if it is explained further down',
+        'or link it: [DMA queue](term:dma_queue), which points at the glossary page until it is defined',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[config/later-preset-overrides-earlier]
+  list([
+  ])
+# ---
+# name: test_scenario[config/level-set-by-rule-name]
+  list([
+    dict({
+      'at': 'docs/index.md:1:5',
+      'code': 'O101',
+      'details': list([
+        'Summary: The instruction queue that holds data-movement instructions.',
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'b5a91f7aac7ef112',
+      'fix': None,
+      'level': 'error',
+      'message': '"DMA queue" (dma_queue) is not introduced at this point.',
+      'term': 'dma_queue',
+      'ways': list([
+        'define it here: [DMA queue](def:dma_queue), followed by an explanation',
+        'or mark it [DMA queue](fwd:dma_queue) if it is explained further down',
+        'or link it: [DMA queue](term:dma_queue), which points at the glossary page until it is defined',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[config/marker-inert-only-where-per-file-rules-turn-its-rule-off]
+  list([
+    dict({
+      'at': 'docs/guide.md:1:1',
+      'code': 'I101',
+      'details': list([
+      ]),
+      'edits': list([
+        tuple(
+          0,
+          27,
+          '',
+        ),
+      ]),
+      'fingerprint': '08c7e73dfcb1551c',
+      'fix': 'safe',
+      'level': 'warn',
+      'message': 'This marker ignores O101, but nothing here needed it.',
+      'term': None,
+      'ways': list([
+        'remove the marker',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[config/minimal-preset-keeps-only-data-integrity]
+  list([
+    dict({
+      'at': 'docs/b.md:1:6',
+      'code': 'R102',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '69e93913ebca7332',
+      'fix': None,
+      'level': 'error',
+      'message': "'tiler' is already defined at docs/a.md:1.",
+      'term': 'tiler',
+      'ways': list([
+        'link to that definition instead: [tiler](term:tiler)',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[config/option-with-level-turns-the-rule-on]
+  list([
+    dict({
+      'at': 'docs/index.md:2:100',
+      'code': 'H103',
+      'details': list([
+      ]),
+      'edits': list([
+        tuple(
+          215,
+          242,
+          'DMA queue',
+        ),
+      ]),
+      'fingerprint': 'c4c207eaba4cc157',
+      'fix': 'safe',
+      'level': 'warn',
+      'message': "'dma_queue' is already highlighted 2 times in this page.",
+      'term': 'dma_queue',
+      'ways': list([
+        'remove the highlight',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[config/option-without-level-keeps-the-rule-off]
+  list([
+  ])
+# ---
+# name: test_scenario[config/per-file-rules-override-the-project-level]
+  list([
+    dict({
+      'at': 'docs/index.md:1:5',
+      'code': 'O101',
+      'details': list([
+        'Summary: The instruction queue that holds data-movement instructions.',
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'b5a91f7aac7ef112',
+      'fix': None,
+      'level': 'error',
+      'message': '"DMA queue" (dma_queue) is not introduced at this point.',
+      'term': 'dma_queue',
+      'ways': list([
+        'link it: [DMA queue](term:dma_queue), defined at docs/defs.md:1',
+        'or link to the page that defines it: [DMA queue](defs.md)',
+        "or add defs.md to `requires` in this page's front matter",
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[config/preview-rule-runs-with-preview-on]
+  list([
+    dict({
+      'at': 'docs/index.md:1:26',
+      'code': 'V103',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '0c4b8939371f8ef4',
+      'fix': None,
+      'level': 'warn',
+      'message': '"tile engine" looks like a term (2 mentions on 1 page), but it isn\'t in the glossary.',
+      'term': None,
+      'ways': list([
+        'add it: wutt term new ID --name "tile engine" --summary ...',
+        "or add it to an existing term's forms or rejected forms",
+        "or list it in this rule's `ignore` option",
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[config/preview-rule-stays-off-without-preview]
+  list([
+  ])
+# ---
+# name: test_scenario[config/project-rules-override-the-preset]
+  list([
+    dict({
+      'at': 'docs/index.md:1:5',
+      'code': 'O101',
+      'details': list([
+        'Summary: The instruction queue that holds data-movement instructions.',
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'b5a91f7aac7ef112',
+      'fix': None,
+      'level': 'error',
+      'message': '"DMA queue" (dma_queue) is not introduced at this point.',
+      'term': 'dma_queue',
+      'ways': list([
+        'define it here: [DMA queue](def:dma_queue), followed by an explanation',
+        'or mark it [DMA queue](fwd:dma_queue) if it is explained further down',
+        'or link it: [DMA queue](term:dma_queue), which points at the glossary page until it is defined',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[config/rule-code-beats-its-category]
+  list([
+    dict({
+      'at': 'docs/index.md:1:5',
+      'code': 'O101',
+      'details': list([
+        'Summary: The instruction queue that holds data-movement instructions.',
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '80e4faf1b6b4d35e',
+      'fix': None,
+      'level': 'warn',
+      'message': '"DMA queue" (dma_queue) is not introduced at this point.',
+      'term': 'dma_queue',
+      'ways': list([
+        'define it here: [DMA queue](def:dma_queue), followed by an explanation',
+        'or mark it [DMA queue](fwd:dma_queue) if it is explained further down',
+        'or link it: [DMA queue](term:dma_queue), which points at the glossary page until it is defined',
+      ]),
+    }),
+    dict({
+      'at': 'docs/index.md:1:51',
+      'code': 'O102',
+      'details': list([
+        "'compute_queue' has no definition site.",
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '6c78fcb8b925cde4',
+      'fix': None,
+      'level': 'error',
+      'message': "Forward mention of 'compute_queue', but no definition follows.",
+      'term': 'compute_queue',
+      'ways': list([
+        'define it further down this page',
+        'or link it instead: [compute queue](term:compute_queue)',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[config/strict-preset-makes-order-rules-errors]
+  list([
+    dict({
+      'at': 'docs/index.md:1:5',
+      'code': 'O101',
+      'details': list([
+        'Summary: The instruction queue that holds data-movement instructions.',
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '6d5cd7d3ee7b5dd4',
+      'fix': None,
+      'level': 'error',
+      'message': '"DMA queue" (dma_queue) is not introduced at this point.',
+      'term': 'dma_queue',
+      'ways': list([
+        'define it here: [DMA queue](def:dma_queue), followed by an explanation',
+        'or mark it [DMA queue](fwd:dma_queue) if it is explained further down',
+        'or link it: [DMA queue](term:dma_queue), which points at the glossary page until it is defined',
+      ]),
+    }),
+    dict({
+      'at': 'docs/index.md:1:26',
+      'code': 'V101',
+      'details': list([
+      ]),
+      'edits': list([
+        tuple(
+          25,
+          33,
+          'DMA queue',
+        ),
+      ]),
+      'fingerprint': '55d6acd18dd95bcb',
+      'fix': 'unsafe',
+      'level': 'warn',
+      'message': 'Rejected form "IO queue". Use "DMA queue" (dma_queue).',
+      'term': 'dma_queue',
+      'ways': list([
+        'replace it with "DMA queue"',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[config/term-link-stops-introducing-with-highlight-style]
+  list([
+    dict({
+      'at': 'docs/index.md:1:49',
+      'code': 'O101',
+      'details': list([
+        'Summary: The instruction queue that holds data-movement instructions.',
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '3bb560847f06a24d',
+      'fix': None,
+      'level': 'warn',
+      'message': '"DMA queue" (dma_queue) is not introduced at this point.',
+      'term': 'dma_queue',
+      'ways': list([
+        'define it here: [DMA queue](def:dma_queue), followed by an explanation',
+        'or mark it [DMA queue](fwd:dma_queue) if it is explained further down',
+        'or link it: [DMA queue](term:dma_queue), which points at the glossary page until it is defined',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[definitions/common-word-term-used-through-link]
+  list([
+  ])
+# ---
+# name: test_scenario[definitions/deprecated-term-needs-no-definition]
+  list([
+  ])
+# ---
+# name: test_scenario[definitions/eleven-words-is-thin]
+  list([
+    dict({
+      'at': 'docs/index.md:1:6',
+      'code': 'D101',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '699c8ee983052623',
+      'fix': None,
+      'level': 'warn',
+      'message': "The definition of 'dma_queue' has 11 words besides the term (at least 12 expected).",
+      'term': 'dma_queue',
+      'ways': list([
+        'say what the term is, what it is for, and how it relates to terms the reader already knows',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[definitions/missing-definition-reported-once]
+  list([
+    dict({
+      'at': 'docs/a.md:1:5',
+      'code': 'D103',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'ff9496b7b7e0d8cc',
+      'fix': None,
+      'level': 'warn',
+      'message': "'tiler' has no definition site anywhere in the docs.",
+      'term': 'tiler',
+      'ways': list([
+        'define it where it belongs: [tiler](def:tiler), followed by an explanation',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[definitions/three-definitions-in-a-chain]
+  list([
+  ])
+# ---
+# name: test_scenario[definitions/three-definitions-in-a-ring]
+  list([
+    dict({
+      'at': 'docs/b.md:1:6',
+      'code': 'D104',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '00a4d91e565db278',
+      'fix': None,
+      'level': 'warn',
+      'message': 'Circular definitions: compute_queue → tiler → dma_queue → compute_queue (each definition relies on the one before it).',
+      'term': 'compute_queue',
+      'ways': list([
+        'define these terms together in one paragraph',
+        "or rewrite one definition so it doesn't rely on the next term",
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[definitions/twelve-words-is-not-thin]
+  list([
+  ])
+# ---
+# name: test_scenario[definitions/undetected-common-word-term-is-unused]
+  list([
+    dict({
+      'at': 'docs/glossary/mem_row.yaml:1:1',
+      'code': 'D102',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '137adf5ab02bd5ea',
+      'fix': None,
+      'level': 'warn',
+      'message': "'mem_row' is never mentioned in the docs.",
+      'term': 'mem_row',
+      'ways': list([
+        'explain it where it belongs',
+        'or remove the entry',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[definitions/unmentioned-deprecated-term-is-not-unused]
+  list([
+  ])
+# ---
+# name: test_scenario[fixes/highlight-fix-in-html-writes-an-html-link]
+  list([
+    dict({
+      'at': 'docs/index.html:1:8',
+      'code': 'H101',
+      'details': list([
+      ]),
+      'edits': list([
+        tuple(
+          7,
+          12,
+          '<a href="term:tiler">tiler</a>',
+        ),
+      ]),
+      'fingerprint': 'b73ddaf78e695be4',
+      'fix': 'safe',
+      'level': 'warn',
+      'message': "'tiler' is never highlighted in this page.",
+      'term': 'tiler',
+      'ways': list([
+        'highlight it: [tiler](term:tiler)',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[fixes/late-and-repeated-highlight-fixes-apply-together]
+  list([
+    dict({
+      'at': 'docs/index.md:1:22',
+      'code': 'H102',
+      'details': list([
+      ]),
+      'edits': list([
+        tuple(
+          20,
+          39,
+          'tiler',
+        ),
+        tuple(
+          4,
+          9,
+          '[tiler](term:tiler)',
+        ),
+      ]),
+      'fingerprint': '14e579bc70379b42',
+      'fix': 'safe',
+      'level': 'warn',
+      'message': "The first highlight of 'tiler' comes after a plain mention at line 1.",
+      'term': 'tiler',
+      'ways': list([
+        'move the highlight to the first mention: [tiler](term:tiler)',
+      ]),
+    }),
+    dict({
+      'at': 'docs/index.md:3:6',
+      'code': 'H103',
+      'details': list([
+      ]),
+      'edits': list([
+        tuple(
+          54,
+          73,
+          'tiler',
+        ),
+      ]),
+      'fingerprint': '75afaa8081e244dd',
+      'fix': 'safe',
+      'level': 'warn',
+      'message': "'tiler' is already highlighted 1 time in this page.",
+      'term': 'tiler',
+      'ways': list([
+        'remove the highlight',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[fixes/rejected-form-replaced-with-unsafe-fixes]
+  list([
+    dict({
+      'at': 'docs/index.md:1:22',
+      'code': 'V101',
+      'details': list([
+      ]),
+      'edits': list([
+        tuple(
+          21,
+          29,
+          'DMA queue',
+        ),
+      ]),
+      'fingerprint': 'd2701dd54ecfec1b',
+      'fix': 'unsafe',
+      'level': 'warn',
+      'message': 'Rejected form "IO queue". Use "DMA queue" (dma_queue).',
+      'term': 'dma_queue',
+      'ways': list([
+        'replace it with "DMA queue"',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[fixes/unfixable-rule-is-reported-but-not-fixed]
+  list([
+    dict({
+      'at': 'docs/index.md:2:6',
+      'code': 'H103',
+      'details': list([
+      ]),
+      'edits': list([
+        tuple(
+          40,
+          59,
+          'tiler',
+        ),
+      ]),
+      'fingerprint': '799b8ba16b135bf7',
+      'fix': 'safe',
+      'level': 'warn',
+      'message': "'tiler' is already highlighted 1 time in this page.",
+      'term': 'tiler',
+      'ways': list([
+        'remove the highlight',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[fixes/unnecessary-forward-becomes-a-term-link]
+  list([
+    dict({
+      'at': 'docs/index.md:3:12',
+      'code': 'O103',
+      'details': list([
+      ]),
+      'edits': list([
+        tuple(
+          96,
+          99,
+          'term',
+        ),
+      ]),
+      'fingerprint': '488a3dc8b15ef8e7',
+      'fix': 'safe',
+      'level': 'warn',
+      'message': "'tiler' is already known here (defined at line 1), so this doesn't need to be a forward mention.",
+      'term': 'tiler',
+      'ways': list([
+        'change `fwd:` to `term:`',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[fixes/unsafe-fix-not-applied-by-default]
+  list([
+    dict({
+      'at': 'docs/index.md:1:22',
+      'code': 'V101',
+      'details': list([
+      ]),
+      'edits': list([
+        tuple(
+          21,
+          29,
+          'DMA queue',
+        ),
+      ]),
+      'fingerprint': 'd2701dd54ecfec1b',
+      'fix': 'unsafe',
+      'level': 'warn',
+      'message': 'Rejected form "IO queue". Use "DMA queue" (dma_queue).',
+      'term': 'dma_queue',
+      'ways': list([
+        'replace it with "DMA queue"',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[fixes/unused-marker-fix-removes-the-marker-line]
+  list([
+    dict({
+      'at': 'docs/index.md:1:1',
+      'code': 'I101',
+      'details': list([
+      ]),
+      'edits': list([
+        tuple(
+          0,
+          27,
+          '',
+        ),
+      ]),
+      'fingerprint': 'fa2e0cb2f2cfc5fe',
+      'fix': 'safe',
+      'level': 'warn',
+      'message': 'This marker ignores O101, but nothing here needed it.',
+      'term': None,
+      'ways': list([
+        'remove the marker',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[glossary/common-word-with-case-exact-is-ignored-by-auto]
+  list([
+  ])
+# ---
+# name: test_scenario[glossary/deprecated-true-needs-no-replacement]
+  list([
+  ])
+# ---
+# name: test_scenario[glossary/deprecation-pointing-at-deprecated-term]
+  list([
+    dict({
+      'at': 'docs/glossary/dataflow_unit.yaml:3:1',
+      'code': 'G102',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'f23d8f16431fe61a',
+      'fix': None,
+      'level': 'error',
+      'message': "'dataflow_unit' is deprecated in favour of 'math_queue', which is deprecated too.",
+      'term': 'dataflow_unit',
+      'ways': list([
+        "point `deprecated` at the term that replaced 'math_queue'",
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[glossary/entry-that-is-not-a-mapping-is-invalid]
+  list([
+    dict({
+      'at': 'docs/glossary/tiler.yaml:1:1',
+      'code': 'G101',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'c5125c7023aef301',
+      'fix': None,
+      'level': 'error',
+      'message': 'The entry is not a mapping.',
+      'term': 'tiler',
+      'ways': list([
+        'fix the entry; `wutt config schema --glossary` prints the schema',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[glossary/examples-on-literal-form-are-invalid]
+  list([
+    dict({
+      'at': 'docs/glossary/tiler.yaml:4:1',
+      'code': 'G101',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '691c503d053ad967',
+      'fix': None,
+      'level': 'error',
+      'message': 'forms.0: `examples`, `counterexamples` and `raw` apply to regex forms only',
+      'term': 'tiler',
+      'ways': list([
+        'fix the entry; `wutt config schema --glossary` prints the schema',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[glossary/file-name-that-is-not-a-term-id-is-invalid]
+  list([
+    dict({
+      'at': 'docs/glossary/Tiler.yaml:1:1',
+      'code': 'G101',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '22d2ed4a8d4c645f',
+      'fix': None,
+      'level': 'error',
+      'message': "'Tiler' is not a valid term ID: use lower-case letters, digits, '_', '.' or '-'",
+      'term': 'Tiler',
+      'ways': list([
+        'fix the entry; `wutt config schema --glossary` prints the schema',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[glossary/form-all-caps-name-is-case-exact]
+  list([
+    dict({
+      'at': 'docs/index.md:1:25',
+      'code': 'D103',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '3536b9d43ef89b22',
+      'fix': None,
+      'level': 'warn',
+      'message': "'dma' has no definition site anywhere in the docs.",
+      'term': 'dma',
+      'ways': list([
+        'define it where it belongs: [DMA](def:dma), followed by an explanation',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[glossary/form-case-ignore-overrides-all-caps]
+  list([
+    dict({
+      'at': 'docs/index.md:1:5',
+      'code': 'D103',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '3536b9d43ef89b22',
+      'fix': None,
+      'level': 'warn',
+      'message': "'dma' has no definition site anywhere in the docs.",
+      'term': 'dma',
+      'ways': list([
+        'define it where it belongs: [dma](def:dma), followed by an explanation',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[glossary/form-code-blocks-never-searched]
+  list([
+  ])
+# ---
+# name: test_scenario[glossary/form-code-only-found-in-inline-code]
+  list([
+    dict({
+      'at': 'docs/index.md:1:36',
+      'code': 'D103',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '70faef2b01ade131',
+      'fix': None,
+      'level': 'warn',
+      'message': "'dma_kind' has no definition site anywhere in the docs.",
+      'term': 'dma_kind',
+      'ways': list([
+        'define it where it belongs: [kind](def:dma_kind), followed by an explanation',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[glossary/form-code-true-searches-inline-code]
+  list([
+    dict({
+      'at': 'docs/index.md:1:6',
+      'code': 'D103',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '517c067f3466edd1',
+      'fix': None,
+      'level': 'warn',
+      'message': "'dma_queue' has no definition site anywhere in the docs.",
+      'term': 'dma_queue',
+      'ways': list([
+        'define it where it belongs: [DMA queue](def:dma_queue), followed by an explanation',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[glossary/form-common-word-detected-with-always]
+  list([
+    dict({
+      'at': 'docs/index.md:1:6',
+      'code': 'D103',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'efbcc5f4c4750f62',
+      'fix': None,
+      'level': 'warn',
+      'message': "'mem_row' has no definition site anywhere in the docs.",
+      'term': 'mem_row',
+      'ways': list([
+        'define it where it belongs: [row](def:mem_row), followed by an explanation',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[glossary/form-common-word-ignored-by-auto]
+  list([
+  ])
+# ---
+# name: test_scenario[glossary/form-plural-detected-by-default]
+  list([
+    dict({
+      'at': 'docs/index.md:1:9',
+      'code': 'D103',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '49f4bf28e43f0595',
+      'fix': None,
+      'level': 'warn',
+      'message': "'dma_queue' has no definition site anywhere in the docs.",
+      'term': 'dma_queue',
+      'ways': list([
+        'define it where it belongs: [DMA queues](def:dma_queue), followed by an explanation',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[glossary/form-plural-off-ignores-plural]
+  list([
+  ])
+# ---
+# name: test_scenario[glossary/form-possessive-detected]
+  list([
+    dict({
+      'at': 'docs/index.md:1:5',
+      'code': 'D103',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'cb186a32990a8d48',
+      'fix': None,
+      'level': 'warn',
+      'message': "'dma_queue' has no definition site anywhere in the docs.",
+      'term': 'dma_queue',
+      'ways': list([
+        'define it where it belongs: [DMA queue](def:dma_queue), followed by an explanation',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[glossary/form-prose-form-ignores-inline-code]
+  list([
+  ])
+# ---
+# name: test_scenario[glossary/form-rare-word-detected-by-auto]
+  list([
+    dict({
+      'at': 'docs/index.md:1:1',
+      'code': 'D103',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'f788cd32d32eddba',
+      'fix': None,
+      'level': 'warn',
+      'message': "'tiler' has no definition site anywhere in the docs.",
+      'term': 'tiler',
+      'ways': list([
+        'define it where it belongs: [Tiler](def:tiler), followed by an explanation',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[glossary/form-regex-detect-never-counts-only-in-links]
+  list([
+  ])
+# ---
+# name: test_scenario[glossary/form-regex-detected-by-default]
+  list([
+    dict({
+      'at': 'docs/index.md:1:5',
+      'code': 'D103',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'f1e9b862e4617621',
+      'fix': None,
+      'level': 'warn',
+      'message': "'tiler' has no definition site anywhere in the docs.",
+      'term': 'tiler',
+      'ways': list([
+        'define it where it belongs: [tile slicers](def:tiler), followed by an explanation',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[glossary/form-synonym-plural-detected-by-default]
+  list([
+    dict({
+      'at': 'docs/index.md:1:5',
+      'code': 'D103',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '70722c2cc8d0e6c9',
+      'fix': None,
+      'level': 'warn',
+      'message': "'tiler' has no definition site anywhere in the docs.",
+      'term': 'tiler',
+      'ways': list([
+        'define it where it belongs: [tile splitters](def:tiler), followed by an explanation',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[glossary/plural-of-name-shared-with-other-term]
+  list([
+    dict({
+      'at': 'docs/glossary/tile_set.yaml:4:1',
+      'code': 'G103',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '56a66e8e17db5db8',
+      'fix': None,
+      'level': 'error',
+      'message': '"tiles" is a form of both \'tile\' and \'tile_set\'.',
+      'term': 'tile_set',
+      'ways': list([
+        'remove it from one entry',
+        'or merge the two terms',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[glossary/raw-regex-matches-inside-words]
+  list([
+    dict({
+      'at': 'docs/glossary/dma_queue.yaml:4:1',
+      'code': 'G105',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '9c70a53b789651ca',
+      'fix': None,
+      'level': 'error',
+      'message': '/IO queue/ matches its counterexample "MIO queue".',
+      'term': 'dma_queue',
+      'ways': list([
+        'narrow the pattern',
+        'or remove the counterexample',
+      ]),
+    }),
+    dict({
+      'at': 'docs/glossary/dma_queue.yaml:4:1',
+      'code': 'G105',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '9c70a53b789651ca',
+      'fix': None,
+      'level': 'error',
+      'message': '/IO queue/ matches its counterexample "IO queues".',
+      'term': 'dma_queue',
+      'ways': list([
+        'narrow the pattern',
+        'or remove the counterexample',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[glossary/regex-form-ignores-case-by-default]
+  list([
+    dict({
+      'at': 'docs/index.md:1:5',
+      'code': 'D103',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'ef58eece1b507ec2',
+      'fix': None,
+      'level': 'warn',
+      'message': "'tcu' has no definition site anywhere in the docs.",
+      'term': 'tcu',
+      'ways': list([
+        'define it where it belongs: [tcu-0](def:tcu), followed by an explanation',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[glossary/regex-form-with-case-exact-is-case-sensitive]
+  list([
+  ])
+# ---
+# name: test_scenario[glossary/regex-form-with-passing-tests-is-valid]
+  list([
+  ])
+# ---
+# name: test_scenario[glossary/regex-matching-counterexample]
+  list([
+    dict({
+      'at': 'docs/glossary/dma_queue.yaml:4:1',
+      'code': 'G105',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '9c70a53b789651ca',
+      'fix': None,
+      'level': 'error',
+      'message': '/I\\w* queues?/ matches its counterexample "IOMMU queue".',
+      'term': 'dma_queue',
+      'ways': list([
+        'narrow the pattern',
+        'or remove the counterexample',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[glossary/regex-not-matching-other-form-is-not-ambiguous]
+  list([
+  ])
+# ---
+# name: test_scenario[glossary/regex-wrapped-in-word-boundaries]
+  list([
+  ])
+# ---
+# name: test_scenario[glossary/reject-containing-other-terms-name]
+  list([
+  ])
+# ---
+# name: test_scenario[glossary/reject-matching-other-terms-name]
+  list([
+    dict({
+      'at': 'docs/glossary/tiler.yaml:4:1',
+      'code': 'G106',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'eac1d06cbff608be',
+      'fix': None,
+      'level': 'error',
+      'message': 'The rejected form "planner" matches "planner", a form of \'planner\'.',
+      'term': 'tiler',
+      'ways': list([
+        'narrow the rejected form',
+        'or remove the form it matches',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[glossary/summary-using-common-word-synonym]
+  list([
+    dict({
+      'at': 'docs/glossary/mem_bank.yaml:2:1',
+      'code': 'G107',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'c56ab05f16e82792',
+      'fix': None,
+      'level': 'warn',
+      'message': "The summary of 'mem_bank' uses the term itself.",
+      'term': 'mem_bank',
+      'ways': list([
+        'explain the term in other words',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[glossary/summary-word-starting-with-form]
+  list([
+  ])
+# ---
+# name: test_scenario[glossary/two-regex-rejects-in-one-paragraph-are-both-found]
+  list([
+    dict({
+      'at': 'docs/index.md:1:5',
+      'code': 'V101',
+      'details': list([
+      ]),
+      'edits': list([
+        tuple(
+          4,
+          12,
+          'DMA queue',
+        ),
+      ]),
+      'fingerprint': '67f0811fff77256b',
+      'fix': 'unsafe',
+      'level': 'warn',
+      'message': 'Rejected form "IO queue". Use "DMA queue" (dma_queue).',
+      'term': 'dma_queue',
+      'ways': list([
+        'replace it with "DMA queue"',
+      ]),
+    }),
+    dict({
+      'at': 'docs/index.md:1:22',
+      'code': 'V101',
+      'details': list([
+      ]),
+      'edits': list([
+        tuple(
+          21,
+          31,
+          'DMA queue',
+        ),
+      ]),
+      'fingerprint': '67f0811fff77256b',
+      'fix': 'unsafe',
+      'level': 'warn',
+      'message': 'Rejected form "load queue". Use "DMA queue" (dma_queue).',
+      'term': 'dma_queue',
+      'ways': list([
+        'replace it with "DMA queue"',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[glossary/uncompilable-form-regex-at-its-line]
+  list([
+    dict({
+      'at': 'docs/glossary/tiler.yaml:5:1',
+      'code': 'G104',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '327444a327e8ee6c',
+      'fix': None,
+      'level': 'error',
+      'message': "/tile (cutter|slicer/: the pattern doesn't compile: missing ) at position 45.",
+      'term': 'tiler',
+      'ways': list([
+        'fix the pattern, and add `examples` for it',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[glossary/unknown-key-is-invalid-entry]
+  list([
+    dict({
+      'at': 'docs/glossary/tiler.yaml:3:1',
+      'code': 'G101',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '7c89474c222bcfed',
+      'fix': None,
+      'level': 'error',
+      'message': 'status: Extra inputs are not permitted',
+      'term': 'tiler',
+      'ways': list([
+        'fix the entry; `wutt config schema --glossary` prints the schema',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[glossary/yaml-syntax-error-is-invalid-entry]
+  list([
+    dict({
+      'at': 'docs/glossary/tiler.yaml:2:1',
+      'code': 'G101',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '27aefb6e5d04a50e',
+      'fix': None,
+      'level': 'error',
+      'message': "YAML error: expected ',' or ']', but got ':'",
+      'term': 'tiler',
+      'ways': list([
+        'fix the entry; `wutt config schema --glossary` prints the schema',
+      ]),
+    }),
+    dict({
+      'at': 'docs/index.md:1:5',
+      'code': 'D103',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '6342bc5f0d5b4993',
+      'fix': None,
+      'level': 'warn',
+      'message': "'dma_queue' has no definition site anywhere in the docs.",
+      'term': 'dma_queue',
+      'ways': list([
+        'define it where it belongs: [DMA queue](def:dma_queue), followed by an explanation',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[glossary/yml-extension-is-loaded]
+  list([
+    dict({
+      'at': 'docs/index.md:1:5',
+      'code': 'D103',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'e60c7f650376f18f',
+      'fix': None,
+      'level': 'warn',
+      'message': "'tiler' has no definition site anywhere in the docs.",
+      'term': 'tiler',
+      'ways': list([
+        'define it where it belongs: [tiler](def:tiler), followed by an explanation',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[highlighting/highlight-density-limit-applies-per-section]
+  list([
+  ])
+# ---
+# name: test_scenario[highlighting/highlight-density-page-scope-counts-the-whole-page]
+  list([
+    dict({
+      'at': 'docs/index.md:7:6',
+      'code': 'H104',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'e4eb667e15ff606c',
+      'fix': None,
+      'level': 'warn',
+      'message': 'This page has 3 highlights (the limit is 2).',
+      'term': 'tiler',
+      'ways': list([
+        'remove highlights of terms the reader already knows',
+        'or split the section',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[highlighting/late-highlight-moves-to-first-mention]
+  list([
+    dict({
+      'at': 'docs/index.md:1:37',
+      'code': 'H102',
+      'details': list([
+      ]),
+      'edits': list([
+        tuple(
+          35,
+          62,
+          'DMA queue',
+        ),
+        tuple(
+          4,
+          13,
+          '[DMA queue](term:dma_queue)',
+        ),
+      ]),
+      'fingerprint': 'b446dadd89bf7e8c',
+      'fix': 'safe',
+      'level': 'warn',
+      'message': "The first highlight of 'dma_queue' comes after a plain mention at line 1.",
+      'term': 'dma_queue',
+      'ways': list([
+        'move the highlight to the first mention: [DMA queue](term:dma_queue)',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[highlighting/late-highlight-on-definition-has-no-fix]
+  list([
+    dict({
+      'at': 'docs/index.md:1:29',
+      'code': 'H102',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'ed2f3a08074c3bc5',
+      'fix': 'safe',
+      'level': 'warn',
+      'message': "The first highlight of 'tiler' comes after a plain mention at line 1.",
+      'term': 'tiler',
+      'ways': list([
+        'move the highlight to the first mention: [tiler](term:tiler)',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[highlighting/late-highlight-page-scope-counts-the-first-mention-on-the-page]
+  list([
+  ])
+# ---
+# name: test_scenario[highlighting/late-highlight-section-scope-judges-each-section]
+  list([
+    dict({
+      'at': 'docs/index.md:7:28',
+      'code': 'H102',
+      'details': list([
+      ]),
+      'edits': list([
+        tuple(
+          91,
+          110,
+          'tiler',
+        ),
+        tuple(
+          69,
+          74,
+          '[tiler](term:tiler)',
+        ),
+      ]),
+      'fingerprint': '8ded18e2cc4af822',
+      'fix': 'safe',
+      'level': 'warn',
+      'message': "The first highlight of 'tiler' comes after a plain mention at line 7.",
+      'term': 'tiler',
+      'ways': list([
+        'move the highlight to the first mention: [tiler](term:tiler)',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[highlighting/late-highlight-skips-plain-mentions-in-headings]
+  list([
+  ])
+# ---
+# name: test_scenario[highlighting/repeated-highlight-counts-a-forward-mention]
+  list([
+    dict({
+      'at': 'docs/index.md:5:18',
+      'code': 'H103',
+      'details': list([
+      ]),
+      'edits': list([
+        tuple(
+          139,
+          158,
+          'tiler',
+        ),
+      ]),
+      'fingerprint': 'eea11ee62effbb39',
+      'fix': 'safe',
+      'level': 'warn',
+      'message': "'tiler' is already highlighted 1 time in this page.",
+      'term': 'tiler',
+      'ways': list([
+        'remove the highlight',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[highlighting/repeated-highlight-fix-removes-the-extra-term-link]
+  list([
+    dict({
+      'at': 'docs/index.md:4:6',
+      'code': 'H103',
+      'details': list([
+      ]),
+      'edits': list([
+        tuple(
+          118,
+          137,
+          'tiler',
+        ),
+      ]),
+      'fingerprint': 'd44031fddd508fa1',
+      'fix': 'safe',
+      'level': 'warn',
+      'message': "'tiler' is already highlighted 1 time in this page.",
+      'term': 'tiler',
+      'ways': list([
+        'remove the highlight',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[highlighting/repeated-highlight-section-scope-allows-one-per-section]
+  list([
+  ])
+# ---
+# name: test_scenario[highlighting/unhighlighted-inherited-term-skipped-with-inherited-false]
+  list([
+    dict({
+      'at': 'docs/b.md:5:21',
+      'code': 'H101',
+      'details': list([
+      ]),
+      'edits': list([
+        tuple(
+          53,
+          62,
+          '[DMA queue](term:dma_queue)',
+        ),
+      ]),
+      'fingerprint': '3aff223ee2ba4166',
+      'fix': 'safe',
+      'level': 'warn',
+      'message': "'dma_queue' is never highlighted in this page.",
+      'term': 'dma_queue',
+      'ways': list([
+        'highlight it: [DMA queue](term:dma_queue)',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[highlighting/unhighlighted-page-scope-one-highlight-covers-the-page]
+  list([
+  ])
+# ---
+# name: test_scenario[highlighting/unhighlighted-section-scope-needs-a-highlight-in-each-section]
+  list([
+    dict({
+      'at': 'docs/index.md:9:5',
+      'code': 'H101',
+      'details': list([
+      ]),
+      'edits': list([
+        tuple(
+          139,
+          144,
+          '[tiler](term:tiler)',
+        ),
+      ]),
+      'fingerprint': '54346c4a5dc2c72d',
+      'fix': 'safe',
+      'level': 'warn',
+      'message': "'tiler' is never highlighted in this section.",
+      'term': 'tiler',
+      'ways': list([
+        'highlight it: [tiler](term:tiler)',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[highlighting/unhighlighted-term-reported-once-at-first-mention]
+  list([
+    dict({
+      'at': 'docs/b.md:5:5',
+      'code': 'H101',
+      'details': list([
+      ]),
+      'edits': list([
+        tuple(
+          37,
+          42,
+          '[tiler](term:tiler)',
+        ),
+      ]),
+      'fingerprint': '35cac7d088d80651',
+      'fix': 'safe',
+      'level': 'warn',
+      'message': "'tiler' is never highlighted in this page.",
+      'term': 'tiler',
+      'ways': list([
+        'highlight it: [tiler](term:tiler)',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[html/dfn-with-data-term-is-a-definition-site]
+  list([
+  ])
+# ---
+# name: test_scenario[html/dfn-without-data-term-is-not-a-definition]
+  list([
+    dict({
+      'at': 'docs/index.html:1:13',
+      'code': 'D103',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '6a84567b8ea02853',
+      'fix': None,
+      'level': 'warn',
+      'message': "'tiler' has no definition site anywhere in the docs.",
+      'term': 'tiler',
+      'ways': list([
+        'define it where it belongs: [tiler](def:tiler), followed by an explanation',
+      ]),
+    }),
+    dict({
+      'at': 'docs/index.html:1:13',
+      'code': 'O101',
+      'details': list([
+        'Summary: The compiler pass that splits tensors into tiles.',
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'a9ebeada0102487b',
+      'fix': None,
+      'level': 'warn',
+      'message': '"tiler" (tiler) is not introduced at this point.',
+      'term': 'tiler',
+      'ways': list([
+        'define it here: [tiler](def:tiler), followed by an explanation',
+        'or mark it [tiler](fwd:tiler) if it is explained further down',
+        'or link it: [tiler](term:tiler), which points at the glossary page until it is defined',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[html/form-does-not-match-across-an-image]
+  list([
+  ])
+# ---
+# name: test_scenario[html/marker-comment-exempts-the-next-element]
+  list([
+    dict({
+      'at': 'docs/index.html:3:8',
+      'code': 'O101',
+      'details': list([
+        'Summary: The instruction queue that holds arithmetic instructions.',
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '6ade23dc9ce21bf7',
+      'fix': None,
+      'level': 'warn',
+      'message': '"compute queue" (compute_queue) is not introduced at this point.',
+      'term': 'compute_queue',
+      'ways': list([
+        'define it here: [compute queue](def:compute_queue), followed by an explanation',
+        'or mark it [compute queue](fwd:compute_queue) if it is explained further down',
+        'or link it: [compute queue](term:compute_queue), which points at the glossary page until it is defined',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[html/meta-ignore-exempts-the-page]
+  list([
+    dict({
+      'at': 'docs/b.html:1:8',
+      'code': 'O101',
+      'details': list([
+        'Summary: The instruction queue that holds data-movement instructions.',
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '4d4a0d6b6c956f71',
+      'fix': None,
+      'level': 'warn',
+      'message': '"DMA queue" (dma_queue) is not introduced at this point.',
+      'term': 'dma_queue',
+      'ways': list([
+        'define it here: [DMA queue](def:dma_queue), followed by an explanation',
+        'or mark it [DMA queue](fwd:dma_queue) if it is explained further down',
+        'or link it: [DMA queue](term:dma_queue), which points at the glossary page until it is defined',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[html/nested-code-tags-stay-code]
+  list([
+    dict({
+      'at': 'docs/index.html:1:27',
+      'code': 'D103',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '267045e7e36ee120',
+      'fix': None,
+      'level': 'warn',
+      'message': "'dma_kind' has no definition site anywhere in the docs.",
+      'term': 'dma_kind',
+      'ways': list([
+        'define it where it belongs: [kind](def:dma_kind), followed by an explanation',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[html/same-content-in-markdown-and-html-reports-the-same]
+  list([
+    dict({
+      'at': 'docs/a.html:1:8',
+      'code': 'O101',
+      'details': list([
+        'Summary: The instruction queue that holds data-movement instructions.',
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '6c9714d3dd8bb90f',
+      'fix': None,
+      'level': 'warn',
+      'message': '"DMA queue" (dma_queue) is not introduced at this point.',
+      'term': 'dma_queue',
+      'ways': list([
+        'define it here: [DMA queue](def:dma_queue), followed by an explanation',
+        'or mark it [DMA queue](fwd:dma_queue) if it is explained further down',
+        'or link it: [DMA queue](term:dma_queue), which points at the glossary page until it is defined',
+      ]),
+    }),
+    dict({
+      'at': 'docs/a.html:1:38',
+      'code': 'V101',
+      'details': list([
+      ]),
+      'edits': list([
+        tuple(
+          37,
+          45,
+          'DMA queue',
+        ),
+      ]),
+      'fingerprint': 'c9973379a0a63138',
+      'fix': 'unsafe',
+      'level': 'warn',
+      'message': 'Rejected form "IO queue". Use "DMA queue" (dma_queue).',
+      'term': 'dma_queue',
+      'ways': list([
+        'replace it with "DMA queue"',
+      ]),
+    }),
+    dict({
+      'at': 'docs/a.html:2:25',
+      'code': 'R101',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '3755587186d1303c',
+      'fix': None,
+      'level': 'error',
+      'message': "Unknown term ID 'tilr' in a `term:` link.",
+      'term': 'tilr',
+      'ways': list([
+        "did you mean 'tiler'?",
+        'add the term: wutt term new tilr --name ... --summary ...',
+      ]),
+    }),
+    dict({
+      'at': 'docs/a.md:1:5',
+      'code': 'O101',
+      'details': list([
+        'Summary: The instruction queue that holds data-movement instructions.',
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'e0f397d018817419',
+      'fix': None,
+      'level': 'warn',
+      'message': '"DMA queue" (dma_queue) is not introduced at this point.',
+      'term': 'dma_queue',
+      'ways': list([
+        'define it here: [DMA queue](def:dma_queue), followed by an explanation',
+        'or mark it [DMA queue](fwd:dma_queue) if it is explained further down',
+        'or link it: [DMA queue](term:dma_queue), which points at the glossary page until it is defined',
+      ]),
+    }),
+    dict({
+      'at': 'docs/a.md:1:35',
+      'code': 'V101',
+      'details': list([
+      ]),
+      'edits': list([
+        tuple(
+          34,
+          42,
+          'DMA queue',
+        ),
+      ]),
+      'fingerprint': '7bfc80b9fac9c67a',
+      'fix': 'unsafe',
+      'level': 'warn',
+      'message': 'Rejected form "IO queue". Use "DMA queue" (dma_queue).',
+      'term': 'dma_queue',
+      'ways': list([
+        'replace it with "DMA queue"',
+      ]),
+    }),
+    dict({
+      'at': 'docs/a.md:2:6',
+      'code': 'R101',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '0fad1af38a1abdc0',
+      'fix': None,
+      'level': 'error',
+      'message': "Unknown term ID 'tilr' in a `term:` link.",
+      'term': 'tilr',
+      'ways': list([
+        "did you mean 'tiler'?",
+        'add the term: wutt term new tilr --name ... --summary ...',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[html/several-meta-tags-add-up]
+  list([
+    dict({
+      'at': 'docs/c.html:2:1',
+      'code': 'O106',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '56765a483210ea88',
+      'fix': None,
+      'level': 'error',
+      'message': "'c.html' requires 'missing.html', which doesn't exist.",
+      'term': None,
+      'ways': list([
+        'correct the path; paths are relative to the docs folder',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[html/term-link-introduces-the-term]
+  list([
+  ])
+# ---
+# name: test_scenario[html/unknown-selector-in-meta-ignore-is-reported-at-the-meta-tag]
+  list([
+    dict({
+      'at': 'docs/index.html:5:35',
+      'code': 'V101',
+      'details': list([
+      ]),
+      'edits': list([
+        tuple(
+          123,
+          131,
+          'DMA queue',
+        ),
+      ]),
+      'fingerprint': '23b961a55b83688d',
+      'fix': 'unsafe',
+      'level': 'warn',
+      'message': 'Rejected form "IO queue". Use "DMA queue" (dma_queue).',
+      'term': 'dma_queue',
+      'ways': list([
+        'replace it with "DMA queue"',
+      ]),
+    }),
+    dict({
+      'at': 'docs/index.html:3:1',
+      'code': 'I103',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'bedca9c8e9f50aed',
+      'fix': None,
+      'level': 'warn',
+      'message': "'V1O1' is not a rule, rule name, category or 'all', so the page ignores nothing for it.",
+      'term': None,
+      'ways': list([
+        'did you mean V101?',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[html/unknown-wutt-meta-tag-is-reported]
+  list([
+    dict({
+      'at': 'docs/index.html:2:1',
+      'code': 'O112',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'd400cffee9372827',
+      'fix': None,
+      'level': 'error',
+      'message': "'wutt-require' is not a wutt meta tag, so wutt ignores it.",
+      'term': None,
+      'ways': list([
+        'did you mean wutt-requires?',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[ignores/blanket-check-skips-the-end-of-a-range]
+  list([
+    dict({
+      'at': 'docs/index.md:1:1',
+      'code': 'I102',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '5dcc60545deeca10',
+      'fix': None,
+      'level': 'warn',
+      'message': 'This marker ignores every rule.',
+      'term': None,
+      'ways': list([
+        'name the rules or the phrase: <!-- wutt: ignore V101 "IO queue" -->',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[ignores/blanket-marker-is-reported-even-when-used]
+  list([
+    dict({
+      'at': 'docs/index.md:1:1',
+      'code': 'I102',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'fad6413f5fb02d95',
+      'fix': None,
+      'level': 'warn',
+      'message': 'This marker ignores every rule.',
+      'term': None,
+      'ways': list([
+        'name the rules or the phrase: <!-- wutt: ignore V101 "IO queue" -->',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[ignores/ignored-first-mention-moves-the-report-to-the-next]
+  list([
+    dict({
+      'at': 'docs/index.md:4:5',
+      'code': 'O101',
+      'details': list([
+        'Summary: The instruction queue that holds data-movement instructions.',
+        '1 more mention on this page.',
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'fdf7d7645117d776',
+      'fix': None,
+      'level': 'warn',
+      'message': '"DMA queue" (dma_queue) is not introduced at this point.',
+      'term': 'dma_queue',
+      'ways': list([
+        'define it here: [DMA queue](def:dma_queue), followed by an explanation',
+        'or mark it [DMA queue](fwd:dma_queue) if it is explained further down',
+        'or link it: [DMA queue](term:dma_queue), which points at the glossary page until it is defined',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[ignores/marker-before-code-block-targets-the-code-block]
+  list([
+    dict({
+      'at': 'docs/a.md:6:5',
+      'code': 'O101',
+      'details': list([
+        'Summary: The compiler pass that splits tensors into tiles.',
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'b6aff38a1902aeef',
+      'fix': None,
+      'level': 'warn',
+      'message': '"tiler" (tiler) is not introduced at this point.',
+      'term': 'tiler',
+      'ways': list([
+        'define it here: [tiler](def:tiler), followed by an explanation',
+        'or mark it [tiler](fwd:tiler) if it is explained further down',
+        'or link it: [tiler](term:tiler), which points at the glossary page until it is defined',
+      ]),
+    }),
+    dict({
+      'at': 'docs/b.html:3:8',
+      'code': 'O101',
+      'details': list([
+        'Summary: The compiler pass that splits tensors into tiles.',
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '3cacde4b2eb483ad',
+      'fix': None,
+      'level': 'warn',
+      'message': '"tiler" (tiler) is not introduced at this point.',
+      'term': 'tiler',
+      'ways': list([
+        'define it here: [tiler](def:tiler), followed by an explanation',
+        'or mark it [tiler](fwd:tiler) if it is explained further down',
+        'or link it: [tiler](term:tiler), which points at the glossary page until it is defined',
+      ]),
+    }),
+    dict({
+      'at': 'docs/a.md:1:1',
+      'code': 'I101',
+      'details': list([
+      ]),
+      'edits': list([
+        tuple(
+          0,
+          27,
+          '',
+        ),
+      ]),
+      'fingerprint': 'bdd45ac9e3ce4e20',
+      'fix': 'safe',
+      'level': 'warn',
+      'message': 'This marker ignores O101, but nothing here needed it.',
+      'term': None,
+      'ways': list([
+        'remove the marker',
+      ]),
+    }),
+    dict({
+      'at': 'docs/b.html:1:1',
+      'code': 'I101',
+      'details': list([
+      ]),
+      'edits': list([
+        tuple(
+          0,
+          27,
+          '',
+        ),
+      ]),
+      'fingerprint': '83c7ce97becd9786',
+      'fix': 'safe',
+      'level': 'warn',
+      'message': 'This marker ignores O101, but nothing here needed it.',
+      'term': None,
+      'ways': list([
+        'remove the marker',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[ignores/marker-category-exempts-every-rule-in-it]
+  list([
+    dict({
+      'at': 'docs/index.md:2:34',
+      'code': 'V101',
+      'details': list([
+      ]),
+      'edits': list([
+        tuple(
+          57,
+          65,
+          'DMA queue',
+        ),
+      ]),
+      'fingerprint': 'ce53a7adfc4db5dc',
+      'fix': 'unsafe',
+      'level': 'warn',
+      'message': 'Rejected form "IO queue". Use "DMA queue" (dma_queue).',
+      'term': 'dma_queue',
+      'ways': list([
+        'replace it with "DMA queue"',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[ignores/marker-comment-after-dashes-is-not-a-rule]
+  list([
+  ])
+# ---
+# name: test_scenario[ignores/marker-covers-every-line-of-a-multi-line-block]
+  list([
+    dict({
+      'at': 'docs/a.md:6:5',
+      'code': 'V101',
+      'details': list([
+      ]),
+      'edits': list([
+        tuple(
+          96,
+          104,
+          'DMA queue',
+        ),
+      ]),
+      'fingerprint': '99022efa63c50238',
+      'fix': 'unsafe',
+      'level': 'warn',
+      'message': 'Rejected form "IO queue". Use "DMA queue" (dma_queue).',
+      'term': 'dma_queue',
+      'ways': list([
+        'replace it with "DMA queue"',
+      ]),
+    }),
+    dict({
+      'at': 'docs/b.html:5:8',
+      'code': 'V101',
+      'details': list([
+      ]),
+      'edits': list([
+        tuple(
+          105,
+          113,
+          'DMA queue',
+        ),
+      ]),
+      'fingerprint': 'f2e73d1c980fe4f9',
+      'fix': 'unsafe',
+      'level': 'warn',
+      'message': 'Rejected form "IO queue". Use "DMA queue" (dma_queue).',
+      'term': 'dma_queue',
+      'ways': list([
+        'replace it with "DMA queue"',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[ignores/marker-exempts-only-the-next-paragraph]
+  list([
+    dict({
+      'at': 'docs/index.md:4:5',
+      'code': 'O101',
+      'details': list([
+        'Summary: The instruction queue that holds arithmetic instructions.',
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'b89cf8bf0d529157',
+      'fix': None,
+      'level': 'warn',
+      'message': '"compute queue" (compute_queue) is not introduced at this point.',
+      'term': 'compute_queue',
+      'ways': list([
+        'define it here: [compute queue](def:compute_queue), followed by an explanation',
+        'or mark it [compute queue](fwd:compute_queue) if it is explained further down',
+        'or link it: [compute queue](term:compute_queue), which points at the glossary page until it is defined',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[ignores/marker-for-a-rule-that-is-off-is-not-judged]
+  list([
+  ])
+# ---
+# name: test_scenario[ignores/marker-for-another-rule-exempts-nothing]
+  list([
+    dict({
+      'at': 'docs/index.md:2:5',
+      'code': 'O101',
+      'details': list([
+        'Summary: The instruction queue that holds data-movement instructions.',
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'b5a91f7aac7ef112',
+      'fix': None,
+      'level': 'warn',
+      'message': '"DMA queue" (dma_queue) is not introduced at this point.',
+      'term': 'dma_queue',
+      'ways': list([
+        'define it here: [DMA queue](def:dma_queue), followed by an explanation',
+        'or mark it [DMA queue](fwd:dma_queue) if it is explained further down',
+        'or link it: [DMA queue](term:dma_queue), which points at the glossary page until it is defined',
+      ]),
+    }),
+    dict({
+      'at': 'docs/index.md:1:1',
+      'code': 'I101',
+      'details': list([
+      ]),
+      'edits': list([
+        tuple(
+          0,
+          27,
+          '',
+        ),
+      ]),
+      'fingerprint': '40c214044786371e',
+      'fix': 'safe',
+      'level': 'warn',
+      'message': 'This marker ignores V101, but nothing here needed it.',
+      'term': None,
+      'ways': list([
+        'remove the marker',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[ignores/marker-inside-paragraph-exempts-that-paragraph]
+  list([
+    dict({
+      'at': 'docs/index.md:3:5',
+      'code': 'O101',
+      'details': list([
+        'Summary: The instruction queue that holds arithmetic instructions.',
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'b89cf8bf0d529157',
+      'fix': None,
+      'level': 'warn',
+      'message': '"compute queue" (compute_queue) is not introduced at this point.',
+      'term': 'compute_queue',
+      'ways': list([
+        'define it here: [compute queue](def:compute_queue), followed by an explanation',
+        'or mark it [compute queue](fwd:compute_queue) if it is explained further down',
+        'or link it: [compute queue](term:compute_queue), which points at the glossary page until it is defined',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[ignores/marker-with-a-misspelt-and-a-used-selector-is-not-unused]
+  list([
+    dict({
+      'at': 'docs/index.md:1:1',
+      'code': 'I103',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'ceb8178c9381c06f',
+      'fix': None,
+      'level': 'warn',
+      'message': "'O10' is not a rule, rule name, category or 'all', so this marker ignores nothing for it.",
+      'term': None,
+      'ways': list([
+        '`wutt rule --all` lists the rules',
+        'to ignore a phrase, quote it: "IO queue"',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[ignores/marker-with-only-a-comment-ignores-everything]
+  list([
+  ])
+# ---
+# name: test_scenario[ignores/misspelt-selector-is-reported-and-not-removed]
+  list([
+    dict({
+      'at': 'docs/index.md:2:32',
+      'code': 'V101',
+      'details': list([
+      ]),
+      'edits': list([
+        tuple(
+          57,
+          65,
+          'DMA queue',
+        ),
+      ]),
+      'fingerprint': 'b94bfe5395ee42e5',
+      'fix': 'unsafe',
+      'level': 'warn',
+      'message': 'Rejected form "IO queue". Use "DMA queue" (dma_queue).',
+      'term': 'dma_queue',
+      'ways': list([
+        'replace it with "DMA queue"',
+      ]),
+    }),
+    dict({
+      'at': 'docs/index.md:1:1',
+      'code': 'I103',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '792df8529551e684',
+      'fix': None,
+      'level': 'warn',
+      'message': "'V10' is not a rule, rule name, category or 'all', so this marker ignores nothing for it.",
+      'term': None,
+      'ways': list([
+        '`wutt rule --all` lists the rules',
+        'to ignore a phrase, quote it: "IO queue"',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[ignores/multi-line-marker-targets-the-block-after-its-end]
+  list([
+    dict({
+      'at': 'docs/index.md:6:5',
+      'code': 'O101',
+      'details': list([
+        'Summary: The instruction queue that holds data-movement instructions.',
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '41386fa3b32f0e2e',
+      'fix': None,
+      'level': 'warn',
+      'message': '"DMA queue" (dma_queue) is not introduced at this point.',
+      'term': 'dma_queue',
+      'ways': list([
+        'define it here: [DMA queue](def:dma_queue), followed by an explanation',
+        'or mark it [DMA queue](fwd:dma_queue) if it is explained further down',
+        'or link it: [DMA queue](term:dma_queue), which points at the glossary page until it is defined',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[ignores/page-ignore-in-front-matter-covers-only-that-page]
+  list([
+    dict({
+      'at': 'docs/b.md:1:5',
+      'code': 'O101',
+      'details': list([
+        'Summary: The instruction queue that holds data-movement instructions.',
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '2e28020b1354554c',
+      'fix': None,
+      'level': 'warn',
+      'message': '"DMA queue" (dma_queue) is not introduced at this point.',
+      'term': 'dma_queue',
+      'ways': list([
+        'define it here: [DMA queue](def:dma_queue), followed by an explanation',
+        'or mark it [DMA queue](fwd:dma_queue) if it is explained further down',
+        'or link it: [DMA queue](term:dma_queue), which points at the glossary page until it is defined',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[ignores/phrase-marker-exempts-only-the-quoted-phrase]
+  list([
+    dict({
+      'at': 'docs/index.md:2:31',
+      'code': 'O101',
+      'details': list([
+        'Summary: The instruction queue that holds data-movement instructions.',
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '25a2cfddbc8c5b5b',
+      'fix': None,
+      'level': 'warn',
+      'message': '"DMA queue" (dma_queue) is not introduced at this point.',
+      'term': 'dma_queue',
+      'ways': list([
+        'define it here: [DMA queue](def:dma_queue), followed by an explanation',
+        'or mark it [DMA queue](fwd:dma_queue) if it is explained further down',
+        'or link it: [DMA queue](term:dma_queue), which points at the glossary page until it is defined',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[ignores/range-marker-covers-blocks-up-to-its-end]
+  list([
+    dict({
+      'at': 'docs/index.md:8:5',
+      'code': 'O101',
+      'details': list([
+        'Summary: The compiler pass that splits tensors into tiles.',
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '989dd4f3ac4b3b45',
+      'fix': None,
+      'level': 'warn',
+      'message': '"tiler" (tiler) is not introduced at this point.',
+      'term': 'tiler',
+      'ways': list([
+        'define it here: [tiler](def:tiler), followed by an explanation',
+        'or mark it [tiler](fwd:tiler) if it is explained further down',
+        'or link it: [tiler](term:tiler), which points at the glossary page until it is defined',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[ignores/range-marker-without-end-covers-the-rest-of-the-page]
+  list([
+    dict({
+      'at': 'docs/index.md:1:5',
+      'code': 'O101',
+      'details': list([
+        'Summary: The compiler pass that splits tensors into tiles.',
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'd0127afdf2a0b45e',
+      'fix': None,
+      'level': 'warn',
+      'message': '"tiler" (tiler) is not introduced at this point.',
+      'term': 'tiler',
+      'ways': list([
+        'define it here: [tiler](def:tiler), followed by an explanation',
+        'or mark it [tiler](fwd:tiler) if it is explained further down',
+        'or link it: [tiler](term:tiler), which points at the glossary page until it is defined',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[ignores/smart-quoted-phrase-marker-exempts-the-phrase]
+  list([
+  ])
+# ---
+# name: test_scenario[ignores/unknown-selector-cannot-be-silenced-by-its-own-marker]
+  list([
+    dict({
+      'at': 'docs/index.md:2:32',
+      'code': 'V101',
+      'details': list([
+      ]),
+      'edits': list([
+        tuple(
+          59,
+          67,
+          'DMA queue',
+        ),
+      ]),
+      'fingerprint': 'b94bfe5395ee42e5',
+      'fix': 'unsafe',
+      'level': 'warn',
+      'message': 'Rejected form "IO queue". Use "DMA queue" (dma_queue).',
+      'term': 'dma_queue',
+      'ways': list([
+        'replace it with "DMA queue"',
+      ]),
+    }),
+    dict({
+      'at': 'docs/index.md:1:1',
+      'code': 'I103',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'f9ed1ef607e40ef2',
+      'fix': None,
+      'level': 'warn',
+      'message': "'V10' is not a rule, rule name, category or 'all', so this marker ignores nothing for it.",
+      'term': None,
+      'ways': list([
+        '`wutt rule --all` lists the rules',
+        'to ignore a phrase, quote it: "IO queue"',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[ignores/unknown-selector-in-front-matter-is-reported-at-its-line]
+  list([
+    dict({
+      'at': 'docs/index.md:6:5',
+      'code': 'O101',
+      'details': list([
+        'Summary: The compiler pass that splits tensors into tiles.',
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'd0127afdf2a0b45e',
+      'fix': None,
+      'level': 'warn',
+      'message': '"tiler" (tiler) is not introduced at this point.',
+      'term': 'tiler',
+      'ways': list([
+        'define it here: [tiler](def:tiler), followed by an explanation',
+        'or mark it [tiler](fwd:tiler) if it is explained further down',
+        'or link it: [tiler](term:tiler), which points at the glossary page until it is defined',
+      ]),
+    }),
+    dict({
+      'at': 'docs/index.md:4:1',
+      'code': 'I103',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '07b0dd30fd2b31dc',
+      'fix': None,
+      'level': 'warn',
+      'message': "'undefined-terms' is not a rule, rule name, category or 'all', so the page ignores nothing for it.",
+      'term': None,
+      'ways': list([
+        'did you mean undefined-term?',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[order/config-spine-names-missing-pages]
+  list([
+    dict({
+      'at': 'wutt.yaml:3:1',
+      'code': 'O106',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'ea438518de3ba227',
+      'fix': None,
+      'level': 'error',
+      'message': "The spine setting lists 'missing.md', which doesn't exist.",
+      'term': None,
+      'ways': list([
+        'correct the path; paths are relative to the docs folder',
+      ]),
+    }),
+    dict({
+      'at': 'wutt.yaml:4:1',
+      'code': 'O106',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '9043f4e85abd4e92',
+      'fix': None,
+      'level': 'error',
+      'message': "'b.md' requires 'gone.md', which doesn't exist.",
+      'term': None,
+      'ways': list([
+        'correct the path; paths are relative to the docs folder',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[order/deep-page-link-accepted-after-term-link]
+  list([
+  ])
+# ---
+# name: test_scenario[order/deprecated-term-not-reported-as-undefined]
+  list([
+  ])
+# ---
+# name: test_scenario[order/distant-inheritance-not-reported-after-term-link]
+  list([
+  ])
+# ---
+# name: test_scenario[order/distant-inheritance-reports-the-shortest-path]
+  list([
+    dict({
+      'at': 'docs/c.md:5:10',
+      'code': 'O110',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '430c9744788c3982',
+      'fix': None,
+      'level': 'warn',
+      'message': "'tiler' is defined on a.md, 2 `requires` steps away.",
+      'term': 'tiler',
+      'ways': list([
+        'link it: [tiler](term:tiler)',
+        'or add a.md to `requires`',
+      ]),
+    }),
+    dict({
+      'at': 'docs/d.md:7:5',
+      'code': 'O110',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '66b5de85b03dfdae',
+      'fix': None,
+      'level': 'warn',
+      'message': "'tiler' is defined on a.md, 2 `requires` steps away.",
+      'term': 'tiler',
+      'ways': list([
+        'link it: [tiler](term:tiler)',
+        'or add a.md to `requires`',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[order/distant-inheritance-within-max-distance]
+  list([
+  ])
+# ---
+# name: test_scenario[order/flow-style-front-matter-is-read]
+  list([
+    dict({
+      'at': 'docs/b.md:2:1',
+      'code': 'O106',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '654fa222d8d2f81f',
+      'fix': None,
+      'level': 'error',
+      'message': "'b.md' requires 'c.md', which doesn't exist.",
+      'term': None,
+      'ways': list([
+        'correct the path; paths are relative to the docs folder',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[order/forward-allow-descendants-still-needs-reading-order]
+  list([
+    dict({
+      'at': 'docs/a.md:1:6',
+      'code': 'O102',
+      'details': list([
+        "It is defined at docs/b.md:1, which a reader of this page doesn't reach by reading on.",
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '196e31996910b411',
+      'fix': None,
+      'level': 'warn',
+      'message': "Forward mention of 'tiler', but no definition follows.",
+      'term': 'tiler',
+      'ways': list([
+        'define it further down this page',
+        'or link it instead: [tiler](term:tiler)',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[order/forward-covers-section-with-section-scope]
+  list([
+  ])
+# ---
+# name: test_scenario[order/forward-for-inherited-term-is-unnecessary]
+  list([
+    dict({
+      'at': 'docs/b.md:5:6',
+      'code': 'O103',
+      'details': list([
+      ]),
+      'edits': list([
+        tuple(
+          45,
+          48,
+          'term',
+        ),
+      ]),
+      'fingerprint': '50db6ce61966fc60',
+      'fix': 'safe',
+      'level': 'warn',
+      'message': "'tiler' is already known here (inherited from a.md), so this doesn't need to be a forward mention.",
+      'term': 'tiler',
+      'ways': list([
+        'change `fwd:` to `term:`',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[order/forward-misses-next-section-with-section-scope]
+  list([
+    dict({
+      'at': 'docs/index.md:7:28',
+      'code': 'O109',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '7b0baca7e8bec46a',
+      'fix': None,
+      'level': 'warn',
+      'message': "'tiler' is only announced by a forward mention in an earlier section, at line 3.",
+      'term': 'tiler',
+      'ways': list([
+        'link this mention: [tiler](term:tiler)',
+        'or move the definition before it',
+        'or widen the rule: `forward-coverage: {scope: page}`',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[order/forward-resolved-later-section]
+  list([
+  ])
+# ---
+# name: test_scenario[order/forward-resolved-on-unrelated-page]
+  list([
+    dict({
+      'at': 'docs/a.md:1:6',
+      'code': 'O102',
+      'details': list([
+        "It is defined at docs/b.md:1, which a reader of this page doesn't reach by reading on.",
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '196e31996910b411',
+      'fix': None,
+      'level': 'warn',
+      'message': "Forward mention of 'tiler', but no definition follows.",
+      'term': 'tiler',
+      'ways': list([
+        'define it further down this page',
+        'or link it instead: [tiler](term:tiler)',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[order/forward-resolved-same-paragraph]
+  list([
+  ])
+# ---
+# name: test_scenario[order/forward-resolved-two-pages-down]
+  list([
+    dict({
+      'at': 'docs/a.md:1:6',
+      'code': 'O108',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '77b1a0d283047216',
+      'fix': None,
+      'level': 'warn',
+      'message': "Forward mention of 'tiler', resolved only on a later page, at docs/c.md:5.",
+      'term': 'tiler',
+      'ways': list([
+        'define it further down this page',
+        'or link it instead: [tiler](term:tiler)',
+        'or allow this project-wide: `forward-off-page: {allow-descendants: true}`',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[order/forward-section-scope-follows-section-level]
+  list([
+  ])
+# ---
+# name: test_scenario[order/front-matter-keys-outside-wutt-are-not-page-settings]
+  list([
+  ])
+# ---
+# name: test_scenario[order/front-matter-that-is-not-yaml-is-reported-at-its-line]
+  list([
+    dict({
+      'at': 'docs/b.md:3:1',
+      'code': 'O112',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'aca0b1cd1af13843',
+      'fix': None,
+      'level': 'error',
+      'message': "The front matter isn't valid YAML, so wutt can't read this page's settings: expected ',' or ']', but got '<stream end>'",
+      'term': None,
+      'ways': list([
+      ]),
+    }),
+    dict({
+      'at': 'docs/b.md:5:5',
+      'code': 'O101',
+      'details': list([
+        'Summary: The compiler pass that splits tensors into tiles.',
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '9dd6324bd8a8f3dd',
+      'fix': None,
+      'level': 'warn',
+      'message': '"tiler" (tiler) is not introduced at this point.',
+      'term': 'tiler',
+      'ways': list([
+        'link it: [tiler](term:tiler), defined at docs/a.md:1',
+        'or link to the page that defines it: [tiler](a.md)',
+        "or add a.md to `requires` in this page's front matter",
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[order/heading-mention-checked-with-headings-option]
+  list([
+    dict({
+      'at': 'docs/index.md:1:11',
+      'code': 'O101',
+      'details': list([
+        'Summary: The compiler pass that splits tensors into tiles.',
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'b939f1adaf602dd1',
+      'fix': None,
+      'level': 'warn',
+      'message': '"tiler" (tiler) is not introduced at this point.',
+      'term': 'tiler',
+      'ways': list([
+        'mark it [tiler](fwd:tiler): it is defined further down, at line 3',
+        'or move the definition before this point',
+        'or link it: [tiler](term:tiler)',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[order/heading-mention-not-checked-by-default]
+  list([
+  ])
+# ---
+# name: test_scenario[order/hub-requirement-that-passes-terms-on-is-used]
+  list([
+  ])
+# ---
+# name: test_scenario[order/inherited-through-requires-chain]
+  list([
+  ])
+# ---
+# name: test_scenario[order/missing-requirement-below-min-terms]
+  list([
+  ])
+# ---
+# name: test_scenario[order/missing-requirement-counts-page-links]
+  list([
+    dict({
+      'at': 'docs/b.md:1:6',
+      'code': 'O111',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '6ca65e55d136ea32',
+      'fix': None,
+      'level': 'warn',
+      'message': 'This page introduces 3 terms through links to a.md: tiler, compute_queue, dma_queue.',
+      'term': 'tiler',
+      'ways': list([
+        'add a.md to `requires`, and drop the links that only introduce',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[order/missing-requirement-looks-past-other-mentions]
+  list([
+    dict({
+      'at': 'docs/c.md:5:42',
+      'code': 'O111',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'e612107fef3906ae',
+      'fix': None,
+      'level': 'warn',
+      'message': 'This page introduces 3 terms through links to h.md: dma_queue, compute_queue, mem_bank.',
+      'term': 'dma_queue',
+      'ways': list([
+        'add h.md to `requires`, and drop the links that only introduce',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[order/misspelt-page-setting-is-reported-with-the-close-key]
+  list([
+    dict({
+      'at': 'docs/b.md:3:1',
+      'code': 'O112',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '277670cb60c7b4f6',
+      'fix': None,
+      'level': 'error',
+      'message': "'require' is not a page setting, so wutt ignores it.",
+      'term': None,
+      'ways': list([
+        'did you mean requires?',
+      ]),
+    }),
+    dict({
+      'at': 'docs/b.md:5:5',
+      'code': 'O101',
+      'details': list([
+        'Summary: The compiler pass that splits tensors into tiles.',
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '9dd6324bd8a8f3dd',
+      'fix': None,
+      'level': 'warn',
+      'message': '"tiler" (tiler) is not introduced at this point.',
+      'term': 'tiler',
+      'ways': list([
+        'link it: [tiler](term:tiler), defined at docs/a.md:1',
+        'or link to the page that defines it: [tiler](a.md)',
+        "or add a.md to `requires` in this page's front matter",
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[order/no-inheritance-from-descendant]
+  list([
+    dict({
+      'at': 'docs/a.md:1:5',
+      'code': 'O101',
+      'details': list([
+        'Summary: The compiler pass that splits tensors into tiles.',
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'e35263f659a3173b',
+      'fix': None,
+      'level': 'warn',
+      'message': '"tiler" (tiler) is not introduced at this point.',
+      'term': 'tiler',
+      'ways': list([
+        'link it: [tiler](term:tiler), defined at docs/b.md:5',
+        'or link to the page that defines it: [tiler](b.md)',
+        "or add b.md to `requires` in this page's front matter",
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[order/page-link-introduces-only-named-terms]
+  list([
+    dict({
+      'at': 'docs/b.md:1:36',
+      'code': 'O101',
+      'details': list([
+        'Summary: The instruction queue that holds arithmetic instructions.',
+        "The link at line 1 leads to the definition of 'compute_queue', but its text doesn't name it. Name the term in the link text, or mark this mention.",
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '4c6a8f50cb179612',
+      'fix': None,
+      'level': 'warn',
+      'message': '"compute queue" (compute_queue) is not introduced at this point.',
+      'term': 'compute_queue',
+      'ways': list([
+        'link it: [compute queue](term:compute_queue), defined at docs/a.md:1',
+        'or link to the page that defines it: [compute queue](a.md)',
+        "or add a.md to `requires` in this page's front matter",
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[order/page-link-naming-term-introduces-it]
+  list([
+  ])
+# ---
+# name: test_scenario[order/page-link-one-hop-allowed-by-max-depth]
+  list([
+  ])
+# ---
+# name: test_scenario[order/page-link-to-page-without-definition]
+  list([
+    dict({
+      'at': 'docs/b.md:1:24',
+      'code': 'O101',
+      'details': list([
+        'Summary: The compiler pass that splits tensors into tiles.',
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '047498935c4922b0',
+      'fix': None,
+      'level': 'warn',
+      'message': '"tiler" (tiler) is not introduced at this point.',
+      'term': 'tiler',
+      'ways': list([
+        'link it: [tiler](term:tiler), defined at docs/a.md:1',
+        'or link to the page that defines it: [tiler](a.md)',
+        "or add a.md to `requires` in this page's front matter",
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[order/page-link-two-hops-exceeds-max-depth]
+  list([
+    dict({
+      'at': 'docs/index.md:1:24',
+      'code': 'O104',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'af128ca26f3a8575',
+      'fix': None,
+      'level': 'warn',
+      'message': "This link names 'tiler', but its definition is 2 hops beyond the link's target, at docs/c.md:1.",
+      'term': 'tiler',
+      'ways': list([
+        'link to the defining page directly: c.md',
+        'or use a term link: [tiler](term:tiler)',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[order/plain-mention-earlier-in-definition-paragraph]
+  list([
+  ])
+# ---
+# name: test_scenario[order/plain-mention-paragraph-before-definition]
+  list([
+    dict({
+      'at': 'docs/index.md:1:24',
+      'code': 'O101',
+      'details': list([
+        'Summary: The compiler pass that splits tensors into tiles.',
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '30ce359c0b837e42',
+      'fix': None,
+      'level': 'warn',
+      'message': '"tiler" (tiler) is not introduced at this point.',
+      'term': 'tiler',
+      'ways': list([
+        'mark it [tiler](fwd:tiler): it is defined further down, at line 3',
+        'or move the definition before this point',
+        'or link it: [tiler](term:tiler)',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[order/requires-dot-slash-path-is-normalised]
+  list([
+  ])
+# ---
+# name: test_scenario[order/requires-from-config-spine]
+  list([
+  ])
+# ---
+# name: test_scenario[order/requires-from-html-meta]
+  list([
+  ])
+# ---
+# name: test_scenario[order/requires-front-matter-and-config-spine-merge]
+  list([
+  ])
+# ---
+# name: test_scenario[order/requires-paths-relative-to-docs-folder]
+  list([
+  ])
+# ---
+# name: test_scenario[order/requires-relative-to-page-is-missing]
+  list([
+    dict({
+      'at': 'docs/hw/b.md:3:1',
+      'code': 'O106',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'bc6e2e6772ca18db',
+      'fix': None,
+      'level': 'error',
+      'message': "'hw/b.md' requires 'a.md', which doesn't exist.",
+      'term': None,
+      'ways': list([
+        'correct the path; paths are relative to the docs folder',
+      ]),
+    }),
+    dict({
+      'at': 'docs/hw/b.md:5:5',
+      'code': 'O101',
+      'details': list([
+        'Summary: The compiler pass that splits tensors into tiles.',
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'ec62124e37d24bce',
+      'fix': None,
+      'level': 'warn',
+      'message': '"tiler" (tiler) is not introduced at this point.',
+      'term': 'tiler',
+      'ways': list([
+        'link it: [tiler](term:tiler), defined at docs/hw/a.md:1',
+        'or link to the page that defines it: [tiler](a.md)',
+        "or add hw/a.md to `requires` in this page's front matter",
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[order/requires-scalar-value-is-one-page]
+  list([
+  ])
+# ---
+# name: test_scenario[order/spine-cycle-of-three-reported-once]
+  list([
+    dict({
+      'at': 'docs/a.md:3:1',
+      'code': 'O105',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'c525eed14fdab66c',
+      'fix': None,
+      'level': 'error',
+      'message': 'Reading-order cycle: a.md → b.md → c.md → a.md (each page requires the one before it).',
+      'term': None,
+      'ways': list([
+        "drop one `requires` edge: a page that needs a later page's content should link to it instead",
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[order/spine-self-requirement-is-a-cycle]
+  list([
+    dict({
+      'at': 'docs/a.md:3:1',
+      'code': 'O105',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'e0cd6eb747d65d0c',
+      'fix': None,
+      'level': 'error',
+      'message': 'Reading-order cycle: a.md → a.md (each page requires the one before it).',
+      'term': None,
+      'ways': list([
+        "drop one `requires` edge: a page that needs a later page's content should link to it instead",
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[order/term-link-no-introduction-with-highlight-style]
+  list([
+    dict({
+      'at': 'docs/index.md:3:12',
+      'code': 'O101',
+      'details': list([
+        'Summary: The compiler pass that splits tensors into tiles.',
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '03416bee97c07d60',
+      'fix': None,
+      'level': 'warn',
+      'message': '"tiler" (tiler) is not introduced at this point.',
+      'term': 'tiler',
+      'ways': list([
+        'define it here: [tiler](def:tiler), followed by an explanation',
+        'or mark it [tiler](fwd:tiler) if it is explained further down',
+        'or link it: [tiler](term:tiler), which points at the glossary page until it is defined',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[order/undefined-plain-mention]
+  list([
+    dict({
+      'at': 'docs/index.md:1:5',
+      'code': 'O101',
+      'details': list([
+        'Summary: The instruction queue that holds data-movement instructions.',
+        '1 more mention on this page.',
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '3bb560847f06a24d',
+      'fix': None,
+      'level': 'warn',
+      'message': '"DMA queue" (dma_queue) is not introduced at this point.',
+      'term': 'dma_queue',
+      'ways': list([
+        'define it here: [DMA queue](def:dma_queue), followed by an explanation',
+        'or mark it [DMA queue](fwd:dma_queue) if it is explained further down',
+        'or link it: [DMA queue](term:dma_queue), which points at the glossary page until it is defined',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[order/unused-requirement-from-config-spine-points-at-page]
+  list([
+    dict({
+      'at': 'docs/b.md:1:1',
+      'code': 'O107',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'abad8d5af97a286f',
+      'fix': None,
+      'level': 'warn',
+      'message': 'This page requires a.md, but neither it nor the pages after it use the terms it defines or passes on.',
+      'term': None,
+      'ways': list([
+        'remove a.md from `requires`',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[order/wutt-front-matter-that-is-not-a-mapping-is-reported]
+  list([
+    dict({
+      'at': 'docs/index.md:3:1',
+      'code': 'O112',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '76d19b2fc97c2fee',
+      'fix': None,
+      'level': 'error',
+      'message': '`wutt` must be a mapping, so wutt ignores it.',
+      'term': None,
+      'ways': list([
+        'write it as `wutt: {requires: [a.md]}`',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[references/anchors-and-external-links-are-not-broken]
+  list([
+  ])
+# ---
+# name: test_scenario[references/common-word-synonym-as-link-text]
+  list([
+  ])
+# ---
+# name: test_scenario[references/definition-in-markdown-and-html]
+  list([
+    dict({
+      'at': 'docs/b.md:1:6',
+      'code': 'R102',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '273ea93615f807d8',
+      'fix': None,
+      'level': 'error',
+      'message': "'tiler' is already defined at docs/a.html:1.",
+      'term': 'tiler',
+      'ways': list([
+        'link to that definition instead: [tiler](term:tiler)',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[references/forward-mention-and-definition-are-one-site]
+  list([
+  ])
+# ---
+# name: test_scenario[references/id-with-dots-and-hyphens-resolves]
+  list([
+  ])
+# ---
+# name: test_scenario[references/rejected-wording-as-link-text]
+  list([
+    dict({
+      'at': 'docs/index.md:1:23',
+      'code': 'R103',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '826967873f4c3072',
+      'fix': None,
+      'level': 'warn',
+      'message': 'Link text "IO queue" is not a form of \'dma_queue\' ("DMA queue").',
+      'term': 'dma_queue',
+      'ways': list([
+        'use a form as the link text, e.g. [DMA queue](term:dma_queue)',
+        "or add this wording to the term's forms",
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[references/relative-link-to-missing-page]
+  list([
+    dict({
+      'at': 'docs/hw/a.md:1:6',
+      'code': 'R104',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'ff9b6d304d776fc9',
+      'fix': None,
+      'level': 'warn',
+      'message': "The link to '../compiler/tiler.md' points to a page that doesn't exist.",
+      'term': None,
+      'ways': list([
+        'correct the path, or create the page',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[references/unknown-id-in-fwd-and-html-links]
+  list([
+    dict({
+      'at': 'docs/a.md:1:6',
+      'code': 'R101',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '2868d0db7a50d551',
+      'fix': None,
+      'level': 'error',
+      'message': "Unknown term ID 'tiller' in a `fwd:` link.",
+      'term': 'tiller',
+      'ways': list([
+        "did you mean 'tiler'?",
+        'add the term: wutt term new tiller --name ... --summary ...',
+      ]),
+    }),
+    dict({
+      'at': 'docs/b.html:1:30',
+      'code': 'R101',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'a9563ee37d4ef81e',
+      'fix': None,
+      'level': 'error',
+      'message': "Unknown term ID 'tiller' in a `term:` link.",
+      'term': 'tiller',
+      'ways': list([
+        "did you mean 'tiler'?",
+        'add the term: wutt term new tiller --name ... --summary ...',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[vocabulary/candidate-acronym-once-or-registered]
+  list([
+  ])
+# ---
+# name: test_scenario[vocabulary/candidate-cue-and-repetition-reported-once]
+  list([
+    dict({
+      'at': 'docs/index.md:1:30',
+      'code': 'V103',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '0a01e87adc31774e',
+      'fix': None,
+      'level': 'warn',
+      'message': '"tile engine" looks like a term (2 mentions on 1 page), but it isn\'t in the glossary.',
+      'term': None,
+      'ways': list([
+        'add it: wutt term new ID --name "tile engine" --summary ...',
+        "or add it to an existing term's forms or rejected forms",
+        "or list it in this rule's `ignore` option",
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[vocabulary/candidate-ignore-option-ignores-case]
+  list([
+  ])
+# ---
+# name: test_scenario[vocabulary/candidate-naming-cue]
+  list([
+    dict({
+      'at': 'docs/index.md:1:51',
+      'code': 'V103',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'e135f8668e327ad0',
+      'fix': None,
+      'level': 'warn',
+      'message': '"tile ledger" looks like a term (introduced with a naming cue), but it isn\'t in the glossary.',
+      'term': None,
+      'ways': list([
+        'add it: wutt term new ID --name "tile ledger" --summary ...',
+        "or add it to an existing term's forms or rejected forms",
+        "or list it in this rule's `ignore` option",
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[vocabulary/candidate-naming-cues-for-two-phrases]
+  list([
+    dict({
+      'at': 'docs/index.md:1:51',
+      'code': 'V103',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'b37763aabbb2a233',
+      'fix': None,
+      'level': 'warn',
+      'message': '"tile ledger" looks like a term (introduced with a naming cue), but it isn\'t in the glossary.',
+      'term': None,
+      'ways': list([
+        'add it: wutt term new ID --name "tile ledger" --summary ...',
+        "or add it to an existing term's forms or rejected forms",
+        "or list it in this rule's `ignore` option",
+      ]),
+    }),
+    dict({
+      'at': 'docs/index.md:3:39',
+      'code': 'V103',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '2d777f91f3647336',
+      'fix': None,
+      'level': 'warn',
+      'message': '"tile archive" looks like a term (introduced with a naming cue), but it isn\'t in the glossary.',
+      'term': None,
+      'ways': list([
+        'add it: wutt term new ID --name "tile archive" --summary ...',
+        "or add it to an existing term's forms or rejected forms",
+        "or list it in this rule's `ignore` option",
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[vocabulary/candidate-phrase-ignores-case-and-leading-stop-words]
+  list([
+    dict({
+      'at': 'docs/index.md:1:17',
+      'code': 'V103',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'f3ec547260f401ac',
+      'fix': None,
+      'level': 'warn',
+      'message': '"Tile Engine" looks like a term (2 mentions on 1 page), but it isn\'t in the glossary.',
+      'term': None,
+      'ways': list([
+        'add it: wutt term new ID --name "Tile Engine" --summary ...',
+        "or add it to an existing term's forms or rejected forms",
+        "or list it in this rule's `ignore` option",
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[vocabulary/candidate-repeated-acronym]
+  list([
+    dict({
+      'at': 'docs/index.md:1:6',
+      'code': 'V103',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'abf4abb207169791',
+      'fix': None,
+      'level': 'warn',
+      'message': '"PE" looks like a term (2 mentions on 1 page), but it isn\'t in the glossary.',
+      'term': None,
+      'ways': list([
+        'add it: wutt term new ID --name "PE" --summary ...',
+        "or add it to an existing term's forms or rejected forms",
+        "or list it in this rule's `ignore` option",
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[vocabulary/candidate-skips-rejected-forms-in-every-block]
+  list([
+  ])
+# ---
+# name: test_scenario[vocabulary/common-word-rejected-form-always-detected]
+  list([
+    dict({
+      'at': 'docs/index.md:1:11',
+      'code': 'V101',
+      'details': list([
+      ]),
+      'edits': list([
+        tuple(
+          10,
+          15,
+          'memory channels',
+        ),
+      ]),
+      'fingerprint': '24879674fa732a0d',
+      'fix': 'unsafe',
+      'level': 'warn',
+      'message': 'Rejected form "lanes". Use "memory channel" (mem_channel).',
+      'term': 'mem_channel',
+      'ways': list([
+        'replace it with "memory channels"',
+      ]),
+    }),
+    dict({
+      'at': 'docs/index.md:3:6',
+      'code': 'V101',
+      'details': list([
+      ]),
+      'edits': list([
+        tuple(
+          22,
+          26,
+          'memory channel',
+        ),
+      ]),
+      'fingerprint': '2a36a7e88e34dced',
+      'fix': 'unsafe',
+      'level': 'warn',
+      'message': 'Rejected form "lane". Use "memory channel" (mem_channel).',
+      'term': 'mem_channel',
+      'ways': list([
+        'replace it with "memory channel"',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[vocabulary/deprecated-fix-rewrites-mentions-and-links]
+  list([
+    dict({
+      'at': 'docs/index.md:1:24',
+      'code': 'V102',
+      'details': list([
+      ]),
+      'edits': list([
+        tuple(
+          23,
+          36,
+          'compute queue',
+        ),
+      ]),
+      'fingerprint': '3d2c22fea3a89dc7',
+      'fix': 'unsafe',
+      'level': 'warn',
+      'message': '"dataflow unit" (dataflow_unit) is deprecated.',
+      'term': 'dataflow_unit',
+      'ways': list([
+        'use "compute queue" (compute_queue)',
+      ]),
+    }),
+    dict({
+      'at': 'docs/index.md:1:47',
+      'code': 'V102',
+      'details': list([
+      ]),
+      'edits': list([
+        tuple(
+          46,
+          59,
+          'compute queue',
+        ),
+        tuple(
+          61,
+          79,
+          'term:compute_queue',
+        ),
+      ]),
+      'fingerprint': '3d2c22fea3a89dc7',
+      'fix': 'unsafe',
+      'level': 'warn',
+      'message': '"dataflow unit" (dataflow_unit) is deprecated.',
+      'term': 'dataflow_unit',
+      'ways': list([
+        'use "compute queue" (compute_queue)',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[vocabulary/deprecated-true-has-no-fix]
+  list([
+    dict({
+      'at': 'docs/index.md:1:19',
+      'code': 'V102',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'd0446853311c8505',
+      'fix': 'unsafe',
+      'level': 'warn',
+      'message': '"bus unit" (bus_unit) is deprecated.',
+      'term': 'bus_unit',
+      'ways': list([
+        'rewrite the sentence without it',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[vocabulary/raw-rejected-regex-matches-inside-words]
+  list([
+    dict({
+      'at': 'docs/index.md:1:5',
+      'code': 'V101',
+      'details': list([
+      ]),
+      'edits': list([
+        tuple(
+          4,
+          7,
+          'DMA queue',
+        ),
+      ]),
+      'fingerprint': '52be3a0a09e3cfa4',
+      'fix': 'unsafe',
+      'level': 'warn',
+      'message': 'Rejected form "IOQ". Use "DMA queue" (dma_queue).',
+      'term': 'dma_queue',
+      'ways': list([
+        'replace it with "DMA queue"',
+      ]),
+    }),
+    dict({
+      'at': 'docs/index.md:1:27',
+      'code': 'V101',
+      'details': list([
+      ]),
+      'edits': list([
+        tuple(
+          26,
+          29,
+          'DMA queue',
+        ),
+      ]),
+      'fingerprint': '52be3a0a09e3cfa4',
+      'fix': 'unsafe',
+      'level': 'warn',
+      'message': 'Rejected form "IOQ". Use "DMA queue" (dma_queue).',
+      'term': 'dma_queue',
+      'ways': list([
+        'replace it with "DMA queue"',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[vocabulary/rejected-fix-keeps-sentence-case-and-plural]
+  list([
+    dict({
+      'at': 'docs/index.md:1:1',
+      'code': 'V101',
+      'details': list([
+      ]),
+      'edits': list([
+        tuple(
+          0,
+          8,
+          'Tiler',
+        ),
+      ]),
+      'fingerprint': '1e36fcfeff1ec459',
+      'fix': 'unsafe',
+      'level': 'warn',
+      'message': 'Rejected form "Splitter". Use "tiler" (tiler).',
+      'term': 'tiler',
+      'ways': list([
+        'replace it with "Tiler"',
+      ]),
+    }),
+    dict({
+      'at': 'docs/index.md:1:32',
+      'code': 'V101',
+      'details': list([
+      ]),
+      'edits': list([
+        tuple(
+          31,
+          40,
+          'tilers',
+        ),
+      ]),
+      'fingerprint': '1e36fcfeff1ec459',
+      'fix': 'unsafe',
+      'level': 'warn',
+      'message': 'Rejected form "splitters". Use "tiler" (tiler).',
+      'term': 'tiler',
+      'ways': list([
+        'replace it with "tilers"',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[vocabulary/rejected-form-in-code-is-ignored]
+  list([
+  ])
+# ---
+# name: test_scenario[vocabulary/rejected-regex-matches-each-spelling]
+  list([
+    dict({
+      'at': 'docs/index.md:1:5',
+      'code': 'V101',
+      'details': list([
+      ]),
+      'edits': list([
+        tuple(
+          4,
+          14,
+          'DMA queue',
+        ),
+      ]),
+      'fingerprint': '1946eb2d6de8cd81',
+      'fix': 'unsafe',
+      'level': 'warn',
+      'message': 'Rejected form "I/O queues". Use "DMA queue" (dma_queue).',
+      'term': 'dma_queue',
+      'ways': list([
+        'replace it with "DMA queue"',
+      ]),
+    }),
+    dict({
+      'at': 'docs/index.md:1:24',
+      'code': 'V101',
+      'details': list([
+      ]),
+      'edits': list([
+        tuple(
+          23,
+          31,
+          'DMA queue',
+        ),
+      ]),
+      'fingerprint': '1946eb2d6de8cd81',
+      'fix': 'unsafe',
+      'level': 'warn',
+      'message': 'Rejected form "IO queue". Use "DMA queue" (dma_queue).',
+      'term': 'dma_queue',
+      'ways': list([
+        'replace it with "DMA queue"',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[vocabulary/rejected-regex-respects-word-boundaries]
+  list([
+    dict({
+      'at': 'docs/index.md:1:5',
+      'code': 'V101',
+      'details': list([
+      ]),
+      'edits': list([
+        tuple(
+          4,
+          7,
+          'DMA queue',
+        ),
+      ]),
+      'fingerprint': '52be3a0a09e3cfa4',
+      'fix': 'unsafe',
+      'level': 'warn',
+      'message': 'Rejected form "IOQ". Use "DMA queue" (dma_queue).',
+      'term': 'dma_queue',
+      'ways': list([
+        'replace it with "DMA queue"',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[vocabulary/rejected-wording-as-link-text]
+  list([
+    dict({
+      'at': 'docs/index.md:1:23',
+      'code': 'V101',
+      'details': list([
+      ]),
+      'edits': list([
+        tuple(
+          22,
+          30,
+          'DMA queue',
+        ),
+      ]),
+      'fingerprint': 'd2701dd54ecfec1b',
+      'fix': 'unsafe',
+      'level': 'warn',
+      'message': 'Rejected form "IO queue". Use "DMA queue" (dma_queue).',
+      'term': 'dma_queue',
+      'ways': list([
+        'replace it with "DMA queue"',
+      ]),
+    }),
+  ])
+# ---

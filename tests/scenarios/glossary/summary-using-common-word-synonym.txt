@@ -1,0 +1,11 @@
+title: A summary that uses a synonym is self-referential, even a common word that plain text doesn't detect
+rules: [G107]
+expect:
+  - G107 docs/glossary/mem_bank.yaml:2 mem_bank
+--- docs/glossary/mem_bank.yaml ---
+name: memory bank
+summary: A storage array in a channel; each bank serves one access at a time.
+forms:
+  - bank
+--- docs/index.md ---
+Nothing here.

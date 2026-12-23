@@ -1,0 +1,8 @@
+title: Code blocks are never searched, not even by code-only forms
+rules: [D103]
+--- docs/index.md ---
+An example instruction:
+
+```text
+dma kind=load queue="DMA queue"
+```

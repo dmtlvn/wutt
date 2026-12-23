@@ -1,0 +1,13 @@
+title: An ignore-start marker exempts every block up to its ignore-end, and nothing after it
+rules: [O101, I101]
+expect:
+  - O101 docs/index.md:8:5 tiler
+--- docs/index.md ---
+<!-- wutt: ignore-start O101 -->
+The DMA queue moves data.
+
+The compute queue does arithmetic.
+<!-- wutt: ignore-end -->
+
+Some text in between.
+The tiler splits tensors.

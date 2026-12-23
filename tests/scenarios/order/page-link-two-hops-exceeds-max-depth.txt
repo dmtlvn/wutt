@@ -1,0 +1,16 @@
+title: With max-depth 1, a page link whose definition is two hops beyond its target is reported
+rules: [O101, O104]
+expect:
+  - O104 docs/index.md:1:24 tiler
+--- wutt.yaml ---
+version: 2
+rules:
+  indirect-introduction: {max-depth: 1}
+--- docs/index.md ---
+The planner reads the [tiler output](a.md).
+--- docs/a.md ---
+See [the overview](b.md).
+--- docs/b.md ---
+See [the details](c.md).
+--- docs/c.md ---
+The [tiler](def:tiler) splits tensors into tiles that fit in on-chip memory.

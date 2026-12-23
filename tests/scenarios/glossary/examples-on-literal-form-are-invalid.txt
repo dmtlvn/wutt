@@ -1,0 +1,12 @@
+title: Examples on a literal form make the entry invalid, because only regex forms have tests
+rules: [G101]
+expect:
+  - G101 docs/glossary/tiler.yaml:4 tiler
+--- docs/glossary/tiler.yaml ---
+name: tiler
+summary: The compiler pass that splits tensors into tiles.
+forms:
+  - text: tile splitter
+    examples: [tile splitter]
+--- docs/index.md ---
+The tiler splits tensors.
