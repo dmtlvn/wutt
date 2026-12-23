@@ -21,6 +21,7 @@ These records explain why wutt works the way it does. Each one covers a single d
 | [0015](0015-local-and-fast.md) | Stay local, deterministic and fast enough for a hook |
 | [0016](0016-testing.md) | Test in layers, and pin the wording |
 | [0017](0017-mkdocs-plugin.md) | Resolve term links in the HTML that MkDocs makes |
+| [0018](0018-word-list.md) | Carry the word list, not the library |
 
 ## Adding a record
 

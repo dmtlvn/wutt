@@ -1,11 +1,8 @@
-"""A small directed graph for the per-run work: adjacency, breadth-first distances and an acyclicity test.
-
-networkx takes a third of a second to import, which every hook run would pay. It is still used, through
-`to_networkx`, by the few places that need more: reporting cycles and printing a topological order.
-"""
+"""A small directed graph: adjacency, breadth-first distances, a topological order and cycles."""
 
 from __future__ import annotations
 
+import heapq
 from collections import deque
 
 
@@ -56,22 +53,53 @@ class Graph:
                     queue.append(m)
         return dist
 
+    def order(self) -> list[str]:
+        """The nodes with each one after its predecessors, by name where there is a choice.
+
+        Nodes on a cycle, and nodes that come after one, have no place in it and are left out.
+        """
+        waiting = {n: len(p) for n, p in self.pred.items()}
+        ready = [n for n, count in waiting.items() if count == 0]
+        heapq.heapify(ready)
+        out = []
+        while ready:
+            n = heapq.heappop(ready)
+            out.append(n)
+            for m in self.succ[n]:
+                waiting[m] -= 1
+                if waiting[m] == 0:
+                    heapq.heappush(ready, m)
+        return out
+
     def has_cycle(self) -> bool:
-        indegree = {n: len(p) for n, p in self.pred.items()}
-        queue = deque(n for n, d in indegree.items() if d == 0)
-        seen = 0
+        return len(self.order()) < len(self.succ)
+
+    def cycles(self) -> list[tuple[list[str], list[str]]]:
+        """Each group of nodes that can all reach each other, with a shortest cycle through its first node."""
+        left = self.succ.keys() - self.order()
+        out = []
+        while left:
+            start = min(left)
+            group = self.distances(start).keys() & self.distances(start, reverse=True).keys()
+            left -= group
+            if len(group) > 1 or start in self.succ[start]:
+                out.append((sorted(group), self._cycle_through(start)))
+        return out
+
+    def _cycle_through(self, start: str) -> list[str]:
+        parent: dict[str, str | None] = {start: None}
+        queue = deque([start])
         while queue:
             n = queue.popleft()
-            seen += 1
-            for m in self.succ[n]:
-                indegree[m] -= 1
-                if indegree[m] == 0:
+            if start in self.succ[n]:
+                path: list[str] = []
+                step: str | None = n
+                while step is not None:
+                    path.append(step)
+                    step = parent[step]
+                return path[::-1]
+            for m in sorted(self.succ[n]):
+                if m not in parent:
+                    parent[m] = n
                     queue.append(m)
-        return seen < len(self.succ)
-
-    def to_networkx(self):
-        import networkx as nx
-        g = nx.DiGraph()
-        g.add_nodes_from(self.succ)
-        g.add_edges_from(self.edges)
-        return g
+        raise ValueError(f"{start} is not on a cycle")

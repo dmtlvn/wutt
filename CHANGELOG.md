@@ -6,6 +6,11 @@
 
 - A MkDocs plugin, `wutt`. Definitions and term links get tooltips, term links lead to the definition, and a glossary page lists every term. See [Publishing the docs](docs/publishing.md).
 
+### Changed
+
+- An install takes about 20 MB instead of 91. wutt no longer needs `wordfreq` and `networkx`: it carries the English word list itself, under its own licence, CC BY-SA 4.0.
+- A reported cycle is now always the shortest one through the page or term it is reported at.
+
 ### Removed
 
 - `wutt export vale`. Nobody used it, and its output was never tried in Vale. `wutt export json` stays.

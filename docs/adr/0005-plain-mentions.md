@@ -23,7 +23,7 @@ Forms are listed in full. Matching by word stem was rejected, because stems join
 
 - There are few false alarms without any configuration.
 - A term that is a common word can be used unexplained, and wutt says nothing. `wutt term show` marks such forms as "marked only".
-- `wordfreq` is most of wutt's install size, for one lookup.
+- wutt has to carry a list of English words with their frequencies. [Record 0018](0018-word-list.md) explains which one.
 
 ## Open questions
 

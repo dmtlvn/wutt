@@ -119,15 +119,15 @@ def plurals(word: str) -> tuple[str, ...]:
     return tuple(_PLURALS[word])
 
 
-_ZIPF: dict[str, float] = {}  # word -> English frequency; persisted, because importing wordfreq takes 0.4 s
+_ZIPF: dict[str, float] = {}  # word -> English frequency; persisted, so that a hook needn't read the word list
 _ZIPF_DIRTY = False
 
 
 def zipf(word: str) -> float:
     global _ZIPF_DIRTY
     if word not in _ZIPF:
-        from wordfreq import zipf_frequency
-        _ZIPF[word] = zipf_frequency(word, "en")
+        from . import frequency
+        _ZIPF[word] = frequency.zipf(word)
         _ZIPF_DIRTY = True
     return _ZIPF[word]
 

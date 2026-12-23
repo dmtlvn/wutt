@@ -25,16 +25,10 @@ class DefinitionCycle(Rule):
     """
 
     def check(self, facts):
-        if not facts.concept_graph.has_cycle():
-            return
-        import networkx as nx
-        g = facts.concept_graph.to_networkx()
-        for comp in nx.strongly_connected_components(g):
-            if len(comp) < 2:
+        for group, cycle in facts.concept_graph.cycles():
+            if len(group) < 2:
                 continue
-            start = min(comp)
-            cycle = [u for u, _ in nx.find_cycle(g.subgraph(comp), source=start)]
-            site = facts.definitions[start][0]
+            site = facts.definitions[cycle[0]][0]
             yield self.at(site, "Circular definitions: " + " → ".join([*cycle, cycle[0]]) +
                           " (each definition relies on the one before it).",
                           ways=["define these terms together in one paragraph",

@@ -71,5 +71,5 @@ The Release workflow then checks that the tag is on `main`, matches the version 
 - Never load anything from `.wutt/cache` that can run code. The folder may come with a cloned repo.
 - Never delete or replace a file or folder that wutt didn't write.
 - A check that looked at nothing must not look like a check that passed.
-- Import slow libraries (`inflect`, `wordfreq`, `networkx`) inside the function that needs them. The hook pays for every import.
+- Import `inflect`, which is slow, inside the function that needs it. The hook pays for every import.
 - Write docs and messages in plain, complete sentences. Explain a term where the reader first needs it.

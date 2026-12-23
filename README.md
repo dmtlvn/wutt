@@ -78,4 +78,4 @@ The [documentation](docs/index.md) covers everything else, the [decision records
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE), except for the list of English words in `wutt/data`. That comes from [wordfreq](https://github.com/rspeer/wordfreq) and is under [CC BY-SA 4.0](wutt/data/README.md).

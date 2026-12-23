@@ -330,9 +330,7 @@ def spine(fmt: Annotated[str, typer.Option("--format", help="list, mermaid or js
     else:
         if g.has_cycle():
             _fail("the reading order has a cycle; run `wutt check --select O105`")
-        import networkx as nx
-        order = list(nx.lexicographical_topological_sort(g.to_networkx()))
-        for p in order:
+        for p in g.order():
             reqs = sorted(g.predecessors(p))
             typer.echo(f"{p}" + (f"  (after {', '.join(reqs)})" if reqs else ""))
 
