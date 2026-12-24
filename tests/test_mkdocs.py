@@ -77,6 +77,29 @@ def test_html_pages(repo, site):
     assert (site.out / "latin.html").read_bytes() == b'<p>caf\xe9 <a href="term:tiler">t</a></p>'
 
 
+def test_an_html_page_in_the_navigation(repo, site):
+    """MkDocs gives it a page object without content, as if it were a Markdown page that hasn't been read."""
+    repo.write("docs/index.md", "# Home\n\nThe [tiler](term:tiler).\n")
+    repo.write("docs/x.html", '<p>The <dfn data-term="tiler">tiler</dfn>.</p>\n')
+    page = site(nav=[{"Home": "index.md"}, {"X": "x.html"}, {"Glossary": "glossary.md"}])
+    assert '<dfn id="term-tiler"' in page("x.html") and 'href="x.html#term-tiler"' in main(page("index.html"))
+
+
+def test_page_links_in_html_pages(repo, site):
+    """MkDocs rewrites the links between Markdown pages, but leaves an HTML page as it is."""
+    repo.write("docs/index.md", "# Home\n\n[x](hw/x.html)\n")
+    repo.write("docs/hw/memory banks.md", "# Memory\n")
+    links = ("../index.md", "/index.md#home", "memory%20banks.md?a=b#c", "../gone.md", "https://example.com/a.md", "y.html")
+    repo.write("docs/hw/x.html", "".join(f'<a class="k" href="{to}">z</a>\n' for to in links))
+
+    def hrefs(**settings):
+        return re.findall('href="(.*?)"', site(**settings)("hw/x.html"))
+
+    kept = ["../gone.md", "https://example.com/a.md", "y.html"]
+    assert hrefs() == ["../", "../#home", "memory%20banks/?a=b#c", *kept]
+    assert hrefs(use_directory_urls=False) == ["../index.html", "../index.html#home", "memory%20banks.html?a=b#c", *kept]
+
+
 def test_highlight_style(repo, site):
     repo.write("wutt.yaml", "version: 1\nterm-style: highlight\n")
     repo.write("docs/index.md", f"# Home\n\n{DEF} The [tiler](term:tiler) again.\n")
