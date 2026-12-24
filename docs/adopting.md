@@ -73,7 +73,7 @@ If you rely on one of them, install a fixed version of wutt and read the changel
 
 wutt is deliberately narrow. Knowing its limits helps decide what review still has to cover.
 
-- **It doesn't read every Markdown dialect.** Text in MkDocs admonitions, content tabs and HTML blocks is invisible to it, as [Writing with terms](writing.md) explains.
+- **It doesn't read every Markdown dialect.** It knows MkDocs admonitions, content tabs and HTML blocks, but not what other extensions, macros or included files add. [Writing with terms](writing.md#plain-mentions) has the list.
 - **It mostly knows registered terms.** A new concept that nobody added to the [glossary](term:glossary) is invisible to most rules, however badly the page explains it. The preview rule V103 points out likely candidates.
 - **It misses everyday words.** A form that is a common English word counts only where a link marks it, unless a maintainer says otherwise. "4 channels" on a page about memory goes unnoticed if "channel" also means a tensor channel.
 - **It can't tell whether a definition is right or clear.** It checks that an explanation exists, comes in time, and isn't a stub. A long, confused paragraph passes.

@@ -159,25 +159,25 @@ def specificity(selector: str) -> int:
 
 
 def wrap_edit(m) -> Edit | None:
-    """Turn a plain mention into a term link, in the page's own syntax."""
+    """Turn a plain mention into a term link, in the syntax of the text around it."""
     s, e = m.block.source_span(m.start, m.end)
     if s < 0 or m.in_other_link or m.in_heading:
         return None
-    page = m.page.page
+    source = m.page.page.source
     if m.block.code[m.start]:
-        span = _code_span(m, page.source, s, e)
+        span = _code_span(m, source, s, e)
         if span is None:
             return None
         s, e = span
-    src = page.source[s:e]
-    if page.format == "html":
+    src = source[s:e]
+    if m.block.html:
         return Edit(s, e, f'<a href="term:{m.term}">{src}</a>')
     return Edit(s, e, f"[{src}](term:{m.term})")
 
 
 def _code_span(m, source: str, s: int, e: int) -> tuple[int, int] | None:
     """A link can't go inside inline code, so it wraps the whole code span, if the mention is all of it."""
-    if m.page.page.format == "html":
+    if m.block.html:
         open_ = source.rfind("<", 0, s)
         close = re.match(r"</code\s*>", source[e:], re.IGNORECASE)
         if open_ < 0 or not close or not re.fullmatch(r"<code\b[^>]*>", source[open_:s], re.IGNORECASE):

@@ -20,7 +20,7 @@ If `mkdocs.yml` had no `plugins` list before, keep `search` in it: MkDocs includ
 
 On the site, every definition and every [term link](term:term_link) then shows the term's summary as a tooltip, and a term link leads to the [definition site](term:definition_site). The plugin also adds a page that lists all terms. A term that no page defines yet links to its entry there.
 
-This happens after MkDocs has turned the pages into HTML. So it also works in places that `wutt check` doesn't read, such as admonitions and content tabs.
+This happens after MkDocs has turned the pages into HTML. So it also works in places that `wutt check` doesn't read, such as text from a macro or an included file.
 
 MkDocs copies a page written in HTML to the site without the theme. The plugin converts its term links as well, and points its links to Markdown pages at their address on the site.
 
@@ -63,4 +63,4 @@ This writes a copy of the docs in standard Markdown or HTML, with a glossary pag
 docs_dir: build/docs
 ```
 
-The [command reference](reference/cli.md) shows what each kind of link becomes. `wutt render` changes only the links that `wutt check` reads, so a term link inside an admonition or a content tab stays as it is. The same goes for a link from an HTML page to a Markdown page, which ends in `.md` and is broken on most sites.
+The [command reference](reference/cli.md) shows what each kind of link becomes. `wutt render` changes only the links that `wutt check` reads, so a term link in a file that a page includes, or in an extension wutt doesn't know, stays as it is. The same goes for a link from an HTML page to a Markdown page, which ends in `.md` and is broken on most sites.

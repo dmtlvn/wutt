@@ -176,3 +176,170 @@ def test_marker_comments(tmp_path):
 def test_meta_tag_without_content(tmp_path):
     page = _page(tmp_path, "a.html", '<meta name="wutt-requires">\n<meta name="wutt-ignore">\n<p>Text.</p>\n')
     assert page.requires == [] and page.ignore == []
+
+
+# -- text that only an extension, or HTML, turns into prose --------------------------------
+
+
+def lines_of(page):
+    return [(b.text, b.line, b.end_line, b.heading > 0) for b in page.blocks]
+
+
+def test_admonitions_and_tabs(tmp_path):
+    page = _page(tmp_path, "a.md", '''\
+Before.
+!!! note "The [tiler](term:tiler) again"
+    First paragraph,
+    two lines.
+
+    - an item
+
+        deeper
+
+        !!! warning
+            Nested.
+
+            ```
+            code
+            ```
+
+    <!-- wutt: ignore O101 -->
+
+    After the marker.
+
+??? tip
+
+    Collapsed.
+
+???+ "Only a title"
+    Open.
+
+=== "Tab one"
+
+        real code
+
+    Text.
+
+=== "Tab two"
+    More.
+Outside.
+''')
+    check_offsets(page)
+    assert lines_of(page) == [
+        ("Before.", 1, 1, False), ("The tiler again", 2, 2, True), ("First paragraph, two lines.", 3, 4, False),
+        ("an item", 6, 6, False), ("deeper", 8, 8, False), ("Nested.", 11, 11, False),
+        ("After the marker.", 19, 19, False), ("Collapsed.", 23, 23, False), ("Only a title", 25, 25, True),
+        ("Open.", 26, 26, False), ("Tab one", 28, 28, True), ("Text.", 32, 32, False), ("Tab two", 34, 34, True),
+        ("More.", 35, 35, False), ("Outside.", 36, 36, False)]
+    assert page.markers[0].next_lines == (19, 19)
+    link = page.blocks[1].links[0]
+    assert page.source[link.src_start:link.src_end] == "[tiler](term:tiler)"
+
+
+def test_what_only_looks_like_an_admonition(tmp_path):
+    page = _page(tmp_path, "a.md", """\
+Title
+===
+
+!!!
+
+    code
+
+Wow!!! note this.
+
+=== not a tab
+
+    code
+""")
+    assert [b.text for b in page.blocks] == ["Title", "!!!", "Wow!!! note this.", "=== not a tab"]
+
+
+def test_a_title_that_repeats_the_type_keeps_its_position(tmp_path):
+    page = _page(tmp_path, "a.md", '!!! tiler "tiler"\n    Text.\n')
+    assert page.blocks[0].offsets == list(range(11, 16))
+
+
+def test_html_blocks_in_markdown(tmp_path):
+    page = _page(tmp_path, "a.md", """\
+<details>
+<summary>The <a href="term:tiler">tiler</a> &amp; more</summary>
+
+Inside, with [a link](term:tiler).
+
+</details>
+
+> <div align="center">
+>   <h2>Centred</h2>
+>   <code>kind</code> text</div>
+
+<!-- wutt: ignore O101 -->
+<table>
+<tr><td>A cell</td></tr>
+</table>
+
+<script>
+var tiler = "skipped";
+</script>
+
+- <p>In a list</p>
+""")
+    check_offsets(page)
+    assert lines_of(page) == [("The tiler & more", 2, 2, False), ("Inside, with a link.", 4, 4, False),
+                              ("Centred", 9, 9, True), ("kind text", 10, 10, False), ("A cell", 14, 14, False),
+                              ("In a list", 21, 21, False)]
+    assert [b.html for b in page.blocks] == [True, False, True, True, True, True]
+    assert page.blocks[3].code[:4] == [True] * 4
+    assert page.markers[0].next_lines == (13, 15)
+
+
+def test_markdown_inside_html(tmp_path):
+    page = _page(tmp_path, "a.md", """\
+<details class="x" markdown>
+<summary>The tiler</summary>
+Text with [a link](term:tiler).
+<div markdown="1">
+More *text*.
+</div>
+</details>
+After, with `code`.
+
+<div markdown="0">
+Raw [x](term:tiler).
+</div>
+
+<div markdown>
+Never closed.
+""")
+    check_offsets(page)
+    assert [(b.text, b.line, b.html, len(b.links)) for b in page.blocks] == [
+        ("The tiler", 2, True, 0), ("Text with a link.", 3, False, 1), ("More text.", 5, False, 0),
+        ("After, with code.", 8, False, 0), ("Raw [x](term:tiler).", 11, True, 0), ("Never closed.", 15, False, 0)]
+
+
+def test_markdown_inside_an_element_on_one_line(tmp_path):
+    page = _page(tmp_path, "a.md", """\
+<details markdown>
+<summary markdown="span">The [tiler](term:tiler)</summary>
+Text.
+</details>
+
+<p class="markdown">Raw *text*.</p>
+""")
+    check_offsets(page)
+    assert [(b.text, b.html, len(b.links)) for b in page.blocks] == [
+        ("The tiler", False, 1), ("Text.", False, 0), ("Raw *text*.", True, 0)]
+
+
+def test_markers_inside_an_html_block(tmp_path):
+    page = _page(tmp_path, "a.md", """\
+<div>
+<!-- wutt: ignore O101 -->
+<p>One.</p>
+<p>Two <!-- wutt: ignore V101 --> three.</p>
+<!-- wutt: ignore D101 -->
+</div>
+
+Next.
+""")
+    assert [m.next_lines for m in page.markers] == [(3, 3), None, (8, 8)]
+    assert page.markers[1].block is page.blocks[1]

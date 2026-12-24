@@ -141,12 +141,31 @@ def test_parser_offsets_point_at_the_source(doc, fmt):
                     assert link.target in page.source[link.id_start:link.id_end]
 
 
+WRAPPED = {"admonition": ("!!! note\n\n", 4, ""), "tab": ('=== "Tab"\n\n', 4, ""), "html": ("<div markdown>\n\n", 0, "</div>\n")}
+
+
+@given(docs(max_pages=1), st.sampled_from(sorted(WRAPPED)))
+def test_wrapped_text_gets_the_same_diagnostics(doc, how):
+    before, indent, after = WRAPPED[how]
+    plain = files(doc)
+    wrapped = dict(plain)
+    body = "".join(" " * indent + ln if ln.strip() else ln for ln in plain["docs/p0.md"].splitlines(True))
+    wrapped["docs/p0.md"] = before + body + "\n" + after
+
+    def found(texts, down, right):
+        with scratch(texts) as r:
+            return {(d.code, d.term, d.line, d.col) if d.file != "docs/p0.md" or d.line <= down
+                    else (d.code, d.term, d.line - down, d.col - right) for d in check(r)}
+    assert found(wrapped, 2, indent) == found(plain, 0, 0)
+
+
 MARKUP = st.lists(st.sampled_from(
     list("[]()<>!`*_#-:=\"' \n\t&;") + ["def:", "term:", "fwd:", "dma_queue", "DMA queue", "IO queue", "kind",
                                         "<!-- wutt: ignore", " O101", ' "DMA queue"', "-->", "ignore-start",
                                         "ignore-end", '<a href="', "<dfn data-term=", "</a>", "</dfn>", "---\n",
                                         "wutt:\n  requires: [", "p0.md", "<p>", "</p>", "<h2>", "&amp;", "&lt;",
-                                        "<code>", "</code>", '<meta name="wutt-requires" content="']),
+                                        "<code>", "</code>", '<meta name="wutt-requires" content="', "!!! note",
+                                        '=== "Tab"', "\n    ", "<div markdown>\n", "</div>\n", "<details>\n"]),
     max_size=60).map("".join)
 
 

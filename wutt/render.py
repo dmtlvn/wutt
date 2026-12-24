@@ -35,7 +35,7 @@ def _replacement(facts: Facts, m: Mention, source: str, glossary: str) -> str | 
     if facts.config.term_style == "highlight":
         return f'<span class="term" title="{title}">{text}</span>'
     href = _href(facts, m.page.doc_rel, m.term, glossary)
-    if m.page.page.format == "html":
+    if m.block.html:
         return f'<a href="{html.escape(href)}" title="{title}">{text}</a>'
     md_title = _title(facts, m.term).replace("\\", "\\\\").replace('"', '\\"')
     return f'[{text}]({href} "{md_title}")'

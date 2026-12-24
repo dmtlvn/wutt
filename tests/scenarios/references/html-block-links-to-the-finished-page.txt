@@ -1,0 +1,15 @@
+title: HTML in a Markdown page may link to a page by its name on the finished site, but Markdown may not
+rules: [R104, O101]
+expect:
+  - R104 docs/a.md:3:59
+  - R104 docs/a.md:5:6
+--- docs/a.md ---
+<p>See <a href="sub/b.html#x">the tiler</a>.</p>
+
+<p>See <a href="sub/c.html">c</a> or <a href="sub/d.html">d</a>.</p>
+
+See [b](sub/b.html).
+--- docs/sub/b.md ---
+The [tiler](def:tiler) splits tensors.
+--- docs/sub/c.html ---
+<p>Text.</p>

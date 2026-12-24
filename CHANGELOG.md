@@ -10,6 +10,7 @@
 
 - An install takes about 20 MB instead of 91. wutt no longer needs `wordfreq` and `networkx`: it carries the English word list itself, under its own licence, CC BY-SA 4.0.
 - A reported cycle is now always the shortest one through the page or term it is reported at.
+- wutt reads the text in MkDocs admonitions, content tabs and HTML blocks, which it used to skip. Docs that use them may get new diagnostics. See [Writing with terms](docs/writing.md#plain-mentions).
 - wutt no longer reads `node_modules`, Python virtual environments or folders whose name starts with a dot. With `docs: .`, it used to check them, and `--fix` could rewrite files in installed packages. To read a folder such as `.github`, add `"!.github/"` to `exclude`.
 - The `strict` preset leaves O110 (distant-inheritance) off, because it reported nearly every mention on docs with a long reading order. To keep it, add `O110: error` under `rules`.
 - `wutt render`, `term-style: highlight` and the interface for a project's own rules are now marked as unstable. See [What may still change](docs/adopting.md#what-may-still-change).

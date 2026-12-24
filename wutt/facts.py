@@ -197,8 +197,11 @@ class Facts:
         self._resolve_forwards()
         self._build_concept_graph()
 
-    def _target(self, pf: PageFacts, href: str) -> tuple[str | None, bool]:
-        """The docs page an href points to, and whether it looks like a link to a docs page at all."""
+    def _target(self, pf: PageFacts, href: str, built: bool = False) -> tuple[str | None, bool]:
+        """The docs page an href points to, and whether it looks like a link to a docs page at all.
+
+        With `built`, the link may name the page as it is on the finished site: `a.html` for `a.md`.
+        """
         if re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*:", href) or href.startswith("//"):
             return None, False
         path = urllib.parse.unquote(href.split("#", 1)[0].split("?", 1)[0])
@@ -211,6 +214,8 @@ class Facts:
             options = [posixpath.join(cand, "index.md"), posixpath.join(cand, "index.html")]
         elif not posixpath.splitext(cand)[1]:
             options += [cand + ".md", cand + ".html", posixpath.join(cand, "index.md")]
+        elif built and cand.endswith(".html"):
+            options.append(cand.removesuffix(".html") + ".md")
         for o in options:
             if o in self.pages:
                 return o, True
@@ -229,7 +234,8 @@ class Facts:
                     if link.target not in self.terms:
                         pf.unknown.append((bi, link))
                     continue
-                target, internal = self._target(pf, link.target)
+                # Site generators convert the links in Markdown, but not those in the HTML around it.
+                target, internal = self._target(pf, link.target, built=block.html and pf.page.format == "md")
                 if target is not None:
                     pf.page_links.append((bi, link, target))
                     if target != pf.doc_rel:

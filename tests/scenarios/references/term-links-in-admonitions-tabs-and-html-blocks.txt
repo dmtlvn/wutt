@@ -1,0 +1,28 @@
+title: A term link is checked wherever the page shows it, and not in a code block inside an admonition
+rules: [R101]
+expect:
+  - R101 docs/a.md:2:10
+  - R101 docs/a.md:11:10
+  - R101 docs/a.md:14:34
+  - R101 docs/a.md:17:6
+--- docs/a.md ---
+!!! note
+    The [a](term:nope) runs.
+
+    ```
+    The [b](term:nope) runs.
+    ```
+
+        The [c](term:nope) runs.
+
+=== "Tab"
+    The [d](term:nope) runs.
+
+<details>
+<summary>The <a href="term:nope">e</a></summary>
+
+<div markdown>
+The [f](term:nope) runs.
+</div>
+
+</details>

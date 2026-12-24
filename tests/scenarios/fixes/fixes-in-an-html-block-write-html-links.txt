@@ -1,0 +1,15 @@
+title: In an HTML block of a Markdown page, a fix writes an HTML link; in an admonition, a Markdown link
+rules: [H101]
+expect:
+  - H101 docs/a.md:1:8 tiler
+  - H101 docs/a.md:4:9 dma_queue
+--- docs/a.md ---
+<p>The tiler runs.</p>
+
+!!! note
+    The DMA queue moves data.
+--- fixed docs/a.md ---
+<p>The <a href="term:tiler">tiler</a> runs.</p>
+
+!!! note
+    The [DMA queue](term:dma_queue) moves data.

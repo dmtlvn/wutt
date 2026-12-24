@@ -12,7 +12,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 from .. import files
-from .model import MARKER, Link, Marker, Page, TextBuilder, classify, line_starts, parse_marker, unknown_setting
+from .model import MARKER, Block, Link, Marker, Page, TextBuilder, classify, line_starts, parse_marker, unknown_setting
 
 BOUNDARY = {"p", "li", "td", "th", "dt", "dd", "figcaption", "caption", "blockquote", "div", "section",
             "article", "main", "header", "footer", "nav", "aside", "body", "html", "ul", "ol", "dl", "table",
@@ -23,11 +23,11 @@ AUTO_CLOSE = {"p", "li", "dt", "dd", "td", "th", "tr"}
 
 
 class _Parser(HTMLParser):
-    def __init__(self, source: str):
+    def __init__(self, source: str, starts: list[int] | None = None):
         super().__init__(convert_charrefs=False)
         self.src = source
-        self.starts = line_starts(source)
-        self.blocks = []
+        self.starts = line_starts(source) if starts is None else starts
+        self.blocks: list[Block] = []
         self.markers: list[Marker] = []
         self.requires: list[str] = []
         self.requires_line = 1
@@ -66,6 +66,7 @@ class _Parser(HTMLParser):
             first = self._pos_line(known[0]) if known else self._line()
             last = self._pos_line(known[-1]) if known else first
             block = tb.build(first, last, self._heading())
+            block.html = True
             self.blocks.append(block)
             for m in self.inline:
                 m.block = block
@@ -212,6 +213,20 @@ class _Parser(HTMLParser):
     def close(self) -> None:
         super().close()
         self._flush()
+
+
+def parse_fragment(source: str, starts: list[int], first: int, lines: list[str]) -> tuple[
+        list[Block], list[Marker], list[Marker]]:
+    """Read the HTML in some lines of a Markdown page, the first of which is number `first`, from 1.
+
+    The lines have to be as long as they are on the page. Also returns the markers that still wait for the
+    element after them.
+    """
+    p = _Parser(source, starts)
+    p.lineno = first
+    p.feed("\n".join(lines) + "\n")
+    p.close()
+    return p.blocks, p.markers, p.pending
 
 
 def parse_html(path: Path, rel: str) -> Page:

@@ -44,6 +44,7 @@ class Block:
     tagged: list[bool] = field(default_factory=list)    # inside a def/term/fwd link's text
     in_link: list[bool] = field(default_factory=list)   # inside an ordinary link's text
     code: list[bool] = field(default_factory=list)      # inline code
+    html: bool = False                                  # written in HTML, also when it is in a Markdown page
     _views: dict = field(default_factory=dict, repr=False)
 
     def view(self, code: Any = False, keep_tagged: bool = False) -> str:

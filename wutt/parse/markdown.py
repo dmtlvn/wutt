@@ -7,6 +7,7 @@ token's children are aligned against the block's raw source to recover columns.
 from __future__ import annotations
 
 import re
+from itertools import zip_longest
 from pathlib import Path
 
 from markdown_it import MarkdownIt
@@ -15,6 +16,8 @@ from ruamel.yaml import YAML
 
 from .. import files
 from ..diagnostics import yaml_problem
+from .containers import containers_plugin
+from .html import parse_fragment
 from .model import (
     MARKER,
     PAGE_SETTINGS,
@@ -29,7 +32,7 @@ from .model import (
 )
 
 _MARKUP = set("*_~ \t\n\\")
-_md = MarkdownIt("commonmark").enable("table").use(front_matter_plugin)
+_md = MarkdownIt("commonmark").enable("table").use(front_matter_plugin).use(containers_plugin)
 
 
 class _BlockBuilder:
@@ -193,6 +196,16 @@ class _BlockBuilder:
         return tb.build(self.line, self.end_line, self.heading)
 
 
+def _html_lines(tok, src_lines: list[str]) -> list[str]:
+    """The source lines of an HTML block, with spaces instead of the marks of a list or a quote around it."""
+    out = []
+    lines = src_lines[tok.map[0]:tok.map[1]]
+    for line, content in zip_longest(lines, tok.content.split("\n")[:len(lines)], fillvalue=""):
+        at = max(0, line.find(content))
+        out.append(" " * at + line[at:])
+    return out
+
+
 def _key_line(lines: list[str], key: str) -> int:
     """The line of a front-matter key, or the first line of the front matter."""
     return next((i for i, ln in enumerate(lines, 1) if re.search(rf"\b{re.escape(key)}\s*:", ln)), 1)
@@ -234,13 +247,15 @@ def parse_markdown(path: Path, rel: str) -> Page:
                                  []))
                 front = {}
         elif tok.type == "html_block" and tok.map:
-            base = starts[tok.map[0]]
-            for m in MARKER.finditer(tok.content):
-                at = source.find(m.group(0), base)
-                markers.append(parse_marker(m, at if at >= 0 else base, source, starts))
-                waiting.append(markers[-1])
+            html_blocks, html_markers, still_waiting = parse_fragment(source, starts, tok.map[0] + 1,
+                                                                      _html_lines(tok, src_lines))
+            blocks += html_blocks
+            markers += html_markers
+            waiting += still_waiting
         elif tok.type == "inline" and tok.map:
             heading = int(prev.tag[1]) if prev is not None and prev.type == "heading_open" else 0
+            if tok.meta:   # a title, or the text of an element, which starts inside its line
+                used[tok.map[0]] = tok.meta["column"]
             builder = _BlockBuilder(tok, heading, src_lines, starts, used)
             block = builder.build(tok.children or [])
             blocks.append(block)

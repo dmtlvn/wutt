@@ -1,0 +1,13 @@
+title: A marker before an admonition or a tab exempts everything in it, and nothing after it
+rules: [O101, I101]
+expect:
+  - O101 docs/a.md:8:5 dma_queue
+--- docs/a.md ---
+<!-- wutt: ignore O101 -->
+!!! note
+
+    The tiler runs.
+
+    The DMA queue is busy.
+
+The DMA queue moves data.
