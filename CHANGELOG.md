@@ -4,6 +4,14 @@
 
 The first release. Until now the tool was called docc and was never published. The changes below are for projects that used docc 0.3.0.
 
+### Removed
+
+- `wutt export vale`. Nobody used it, and its output was never tried in Vale. `wutt export json` stays.
+
+## 0.9.0
+
+The first release. Until now the tool was called docc and was never published. The changes below are for projects that used docc 0.3.0.
+
 ### Security
 
 - wutt no longer loads `pickle` files from `.wutt/cache`. A repository could carry one that ran code during an ordinary `wutt check`.

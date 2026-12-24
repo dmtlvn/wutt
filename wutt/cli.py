@@ -480,42 +480,25 @@ def render_cmd(out: Annotated[Path, typer.Option("--out", "-o", help="Output fol
 
 
 @app.command()
-def export(kind: Annotated[str, typer.Argument(help="vale or json")],
-           out: Annotated[Path, typer.Option("--out", "-o", help="Output folder (vale) or file (json)")] = Path("."),
+def export(kind: Annotated[str, typer.Argument(help="json")],
+           out: Annotated[Optional[Path], typer.Option("--out", "-o", help="Write to this file instead of the "
+                                                       "terminal")] = None,
            config: ConfigOpt = None):
-    """Export the glossary: a Vale style, or JSON."""
+    """Export the terms, the reading order and the links between pages as JSON."""
+    _one_of("export", kind, ("json",))
     facts = _load(config)
-    if kind == "json":
-        data = {"terms": {t.id: {"name": t.name, "summary": t.summary,
-                                 "forms": [f.source for f in t.forms], "reject": [f.source for f in t.rejects],
-                                 "deprecated": t.entry.deprecated,
-                                 "defined_at": facts.definitions[t.id][0].where if t.id in facts.definitions else None}
-                          for t in facts.terms.values()},
-                "spine": sorted([b, a] for a, b in facts.spine.edges),
-                "links": sorted([a, b] for a, b in facts.link_graph.edges)}
-        text = json.dumps(data, indent=2)
-        if out == Path("."):
-            typer.echo(text)
-        else:
-            out.write_text(text + "\n", encoding="utf-8")
-        return
-    if kind != "vale":
-        _fail("export takes vale or json")
-    style = out / "styles" / "Wutt"
-    vocab = out / "styles" / "config" / "vocabularies" / "Wutt"
-    style.mkdir(parents=True, exist_ok=True)
-    vocab.mkdir(parents=True, exist_ok=True)
-    swap = {}
-    for t in facts.terms.values():
-        for f in t.rejects:
-            swap[f.source if f.literal is None else f.literal] = t.name
-    y = _yaml()
-    with (style / "Rejected.yml").open("w", encoding="utf-8") as fh:
-        y.dump({"extends": "substitution", "message": "Use '%s' instead of '%s'.", "level": "warning",
-                "ignorecase": True, "swap": swap}, fh)
-    accept = sorted({f.literal for t in facts.terms.values() for f in t.forms if f.literal})
-    (vocab / "accept.txt").write_text("\n".join(accept) + "\n", encoding="utf-8")
-    typer.echo(f"Wrote {style / 'Rejected.yml'} and {vocab / 'accept.txt'}.")
+    data = {"terms": {t.id: {"name": t.name, "summary": t.summary,
+                             "forms": [f.source for f in t.forms], "reject": [f.source for f in t.rejects],
+                             "deprecated": t.entry.deprecated,
+                             "defined_at": facts.definitions[t.id][0].where if t.id in facts.definitions else None}
+                      for t in facts.terms.values()},
+            "spine": sorted([b, a] for a, b in facts.spine.edges),
+            "links": sorted([a, b] for a, b in facts.link_graph.edges)}
+    text = json.dumps(data, indent=2)
+    if out is None:
+        typer.echo(text)
+    else:
+        out.write_text(text + "\n", encoding="utf-8")
 
 
 # -- setup and hooks -------------------------------------------------------------------

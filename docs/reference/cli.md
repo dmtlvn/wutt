@@ -12,7 +12,7 @@ Every command looks for `wutt.yaml` in the current folder and its parents, or ta
 | [`wutt spine`](#wutt-spine) | Show the [reading order](term:spine) |
 | [`wutt term`](#wutt-term) | Show, add, rename or deprecate terms |
 | [`wutt render`](#wutt-render) | Write the docs as standard Markdown or HTML |
-| [`wutt export`](#wutt-export) | Export a Vale style, or JSON |
+| [`wutt export`](#wutt-export) | Export the terms and links as JSON |
 | [`wutt init`](#wutt-init) | Set up a project |
 | [`wutt skill`](#wutt-skill) | Show or install the agent skill |
 | [`wutt hook claude`](#wutt-hook-claude) | The Claude Code hook adapter |
@@ -116,7 +116,6 @@ It also writes a `glossary.md`, or `glossary.html` for docs written in HTML only
 ## wutt export
 
 ```sh
-wutt export vale [--out DIR]      # a Vale style: rejected forms as substitutions, forms as vocabulary
 wutt export json [--out FILE]     # terms, the reading order and the links between pages
 ```
 

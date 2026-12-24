@@ -96,8 +96,10 @@ def test_export(tmp_path):
     r = npu(tmp_path)
     data = json.loads(r.cli("export", "json").output)
     assert data["spine"] == [["hw/execution.html", "hw/memory.md"], ["hw/memory.md", "index.md"]]
-    r.cli("export", "vale", "--out", "vale")
-    assert "I/?O[- ]queues?: DMA queue" in (r.root / "vale/styles/Wutt/Rejected.yml").read_text()
+    assert r.cli("export", "json", "--out", "terms.json").exit_code == 0
+    assert json.loads((r.root / "terms.json").read_text()) == data
+    refused = r.cli("export", "vale")
+    assert refused.exit_code == 2 and "'vale' is not one of json" in refused.output
 
 
 def hook(r, event, **data):
