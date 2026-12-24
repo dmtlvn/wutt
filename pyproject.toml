@@ -8,8 +8,8 @@ dynamic = ["version"]             # from wutt/__init__.py
 description = "Lint documentation against its glossary: catch unexplained terms and invented names, in CI and while an agent writes"
 readme = "README.md"
 requires-python = ">=3.11"
-license = "MIT"
-license-files = ["LICENSE"]
+license = "MIT AND CC-BY-SA-4.0"   # the second is for the word list in wutt/data
+license-files = ["LICENSE", "wutt/data/README.md"]
 authors = [{name = "Dmytro Levin"}]
 keywords = ["documentation", "linter", "glossary", "terminology", "markdown", "ai-agents", "claude-code"]
 classifiers = [
@@ -32,9 +32,7 @@ dependencies = [
   "ruamel.yaml>=0.18",
   "markdown-it-py>=3.0",
   "mdit-py-plugins>=0.4",
-  "networkx>=3.2",
   "inflect>=7.0",
-  "wordfreq>=3.0",
   "regex>=2024.0",
   "pathspec>=0.12",
 ]
@@ -61,7 +59,7 @@ version = {attr = "wutt.__version__"}
 include = ["wutt*"]
 
 [tool.setuptools.package-data]
-wutt = ["presets/*.yaml", "skill.md"]
+wutt = ["presets/*.yaml", "skill.md", "data/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

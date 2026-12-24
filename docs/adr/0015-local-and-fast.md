@@ -9,7 +9,7 @@ wutt runs after every edit an agent makes in the docs, and in CI. A check that s
 ## Decision
 
 - wutt makes no network calls and uses no language model. The same docs always give the same result.
-- Slow libraries are imported only when needed. `inflect` and `wordfreq` take more than a second to load, so their answers are cached as JSON in `.wutt/cache/`.
+- Slow libraries are imported only when needed. `inflect` takes about a second to load, so its answers are cached as JSON in `.wutt/cache/`, together with the word frequencies.
 - The cache holds only JSON. wutt used to cache parsed pages with `pickle`, which runs code when it loads a file. A repository could carry such a file, and an ordinary `wutt check` would have run it.
 - Pages are parsed on every run. The page cache saved about a quarter of the time on 38 pages, and its cleanup made the first run on large docs very slow.
 

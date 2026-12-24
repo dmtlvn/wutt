@@ -28,7 +28,7 @@ Not every form is safe to look for in plain text. "Bank" in a hardware project m
 
 - it has two or more words, like "DMA queue";
 - it is an acronym, like "DMA";
-- or it is a rare word in English, like "tiler": its frequency is below 3.0 on the Zipf scale of the `wordfreq` library, about once per million words.
+- or it is a rare word in English, like "tiler": its frequency in the word list that comes with wutt is below 3.0 on the Zipf scale, which is about once per million words.
 
 Common words such as "bank", "row" and "kind" count only where a link marks them. A maintainer can change this for any single form, for example to make "bank" count everywhere in a project where it only ever means a memory bank.
 

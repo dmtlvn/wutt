@@ -38,17 +38,9 @@ class SpineCycle(Rule):
     """
 
     def check(self, facts):
-        if not facts.spine.has_cycle():
-            return
-        import networkx as nx
-        g = facts.spine.to_networkx()
-        for comp in nx.strongly_connected_components(g):
-            node = min(comp)
-            if len(comp) == 1 and not g.has_edge(node, node):
-                continue
-            cycle = [u for u, _ in nx.find_cycle(g.subgraph(comp), source=node)]
-            pf = facts.pages[node]
+        for group, cycle in facts.spine.cycles():
+            pf = facts.pages[cycle[0]]
             yield self.at_line(pf.rel, pf.page.requires_line, "Reading-order cycle: " +
                                " → ".join([*cycle, cycle[0]]) + " (each page requires the one before it).",
                                ways=["drop one `requires` edge: a page that needs a later page's content should "
-                                     "link to it instead"], context=",".join(sorted(comp)))
+                                     "link to it instead"], context=",".join(group))
