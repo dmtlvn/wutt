@@ -1,8 +1,6 @@
 # Changelog
 
-## 0.9.0
-
-The first release. Until now the tool was called docc and was never published. The changes below are for projects that used docc 0.3.0.
+## Unreleased
 
 ### Added
 
