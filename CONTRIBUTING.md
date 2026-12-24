@@ -8,7 +8,7 @@ python3 -m venv .venv                      # Python 3.11 or later
 .venv/bin/python tools/check.py            # everything CI checks, in about 10 seconds
 ```
 
-`tools/check.py` runs ruff, pyright, wutt on its own docs, and the tests in parallel, and prints only what failed. While working, run the part you need, such as `.venv/bin/python -m pytest tests/test_hooks.py`.
+`tools/check.py` runs ruff, pyright, wutt on its own docs, a check of the release notes, and the tests in parallel, and prints only what failed. While working, run the part you need, such as `.venv/bin/python -m pytest tests/test_hooks.py`.
 
 ## Where things are
 
@@ -38,7 +38,30 @@ python3 -m venv .venv                      # Python 3.11 or later
 
 **A decision.** A choice that someone could reasonably have made differently gets a record in `docs/adr/`.
 
-**Anything a user notices** gets a line in `CHANGELOG.md` and an update to the docs.
+**Anything a user notices** gets a line under `## Unreleased` at the top of `CHANGELOG.md`, and an update to the docs.
+
+## Pull requests
+
+`main` changes only through a pull request. The "CI passed" check has to be green and the maintainer has to approve. CI runs `tools/check.py` on Linux with every supported Python, and on macOS and Windows with one, and tests the built package. The pull request is then squashed into one commit, with its title and description as the commit message, so write them for someone who reads the history later.
+
+## Releases
+
+Only the maintainer releases. wutt isn't on PyPI yet, so a release is a tag on `main` and a page on GitHub with the wheel and the source archive.
+
+1. In a pull request, set the version in `wutt/__init__.py`, rename `## Unreleased` in `CHANGELOG.md` to that version, and refresh the installed skill, which carries the version too:
+
+   ```sh
+   .venv/bin/wutt skill install --command .venv/bin/wutt
+   ```
+
+2. After the merge, tag `main`:
+
+   ```sh
+   git switch main && git pull
+   git tag v0.9.0 && git push origin v0.9.0
+   ```
+
+The Release workflow then checks that the tag is on `main`, matches the version and has notes in the changelog. It runs all of CI, and publishes the package that CI tested. If it stops before publishing, delete the tag, fix the problem and tag again.
 
 ## Rules of the house
 

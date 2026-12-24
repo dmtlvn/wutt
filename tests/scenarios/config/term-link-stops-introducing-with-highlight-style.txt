@@ -3,7 +3,7 @@ rules: [O101]
 expect:
   - O101 docs/index.md:1 dma_queue
 --- wutt.yaml ---
-version: 2
+version: 1
 term-style: highlight
 --- docs/index.md ---
 The [DMA queue](term:dma_queue) moves data. The DMA queue is busy.

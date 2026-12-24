@@ -1,7 +1,7 @@
 title: With the default section scope, highlights spread over two sections stay under a per-section limit
 rules: [H104]
 --- wutt.yaml ---
-version: 2
+version: 1
 rules:
   H104: {max: 2}
 --- docs/index.md ---

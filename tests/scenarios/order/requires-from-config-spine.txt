@@ -1,7 +1,7 @@
 title: The spine setting in wutt.yaml adds reading-order edges for a page without front matter
 rules: [O101]
 --- wutt.yaml ---
-version: 2
+version: 1
 spine:
   b.md: [a.md]
 --- docs/a.md ---

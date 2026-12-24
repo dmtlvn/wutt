@@ -75,7 +75,7 @@ def test_blank_forms_names_and_summaries_are_invalid(repo):
 
 
 def test_regex_that_hits_the_time_limit_is_reported_once(repo):
-    repo.write("wutt.yaml", "version: 2\nmatching:\n  regex-timeout-ms: 1\n")
+    repo.write("wutt.yaml", "version: 1\nmatching:\n  regex-timeout-ms: 1\n")
     repo.write("docs/glossary/slow.yaml", "name: slow thing\nsummary: A pattern that backtracks badly.\n"
                                           "forms:\n  - {regex: '(x|xx)+y', detect: always, examples: [xxy]}\n")
     repo.write("docs/a.md", "x" * 40 + "\n\n" + "x" * 40 + "\n")

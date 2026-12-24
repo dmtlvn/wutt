@@ -24,7 +24,7 @@ def hook(repo, capsys):
 
 
 def test_an_error_on_another_page_is_reported_in_a_clean_project(repo, hook):
-    """wutt 0.3.0 reported it only when the project already had errors."""
+    """An earlier version reported it only when the project already had errors."""
     repo.write("docs/a.md", "Nothing.\n")
     repo.write("docs/b.md", DEFINITION)
     assert hook("post-edit", "docs/a.md")[0] == 0
@@ -47,7 +47,7 @@ def test_an_edit_outside_the_docs_runs_no_check(repo, hook, monkeypatch):
 
 
 def test_a_glossary_outside_the_docs_folder_counts(repo, hook):
-    repo.write("wutt.yaml", "version: 2\nglossary: terms\n")
+    repo.write("wutt.yaml", "version: 1\nglossary: terms\n")
     repo.write("terms/tiler.yaml", "name: tiler\n")
     code, err, _ = hook("post-edit", "terms/tiler.yaml")
     assert code == 2 and "G101" in err
@@ -73,11 +73,11 @@ def test_the_user_hears_when_wutt_lets_the_agent_stop(repo, hook):
 def test_a_broken_config_is_reported(repo, hook):
     repo.write("docs/a.md", "Text.\n")
     hook("post-edit", "docs/a.md")
-    repo.write("wutt.yaml", "version: 2\nrules:\n  X999: error\n")
+    repo.write("wutt.yaml", "version: 1\nrules:\n  X999: error\n")
     for page in ("wutt.yaml", "docs/a.md"):
         code, err, _ = hook("post-edit", page)
         assert code == 2 and "wutt.yaml:3: 'X999' is not a rule" in err
-    repo.write("wutt.yaml", "version: 2\nrules: [\n")
+    repo.write("wutt.yaml", "version: 1\nrules: [\n")
     assert hook("post-edit", "wutt.yaml")[0] == 2
     assert hook("post-edit", "src/main.py")[0] == 0       # not this edit's fault
     code, _, told = hook("stop")
@@ -86,7 +86,7 @@ def test_a_broken_config_is_reported(repo, hook):
 
 def test_an_edit_in_a_worktree_is_checked_there(repo, hook):
     tree = ".claude/worktrees/w1"
-    repo.write(f"{tree}/wutt.yaml", "version: 2\n")
+    repo.write(f"{tree}/wutt.yaml", "version: 1\n")
     repo.write(f"{tree}/docs/a.md", "The [x](term:nope).\n")
     assert hook("post-edit", f"{tree}/docs/a.md")[0] == 2
     code, err, _ = hook("stop")                           # the session still runs in the main checkout

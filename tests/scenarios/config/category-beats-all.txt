@@ -2,7 +2,7 @@ title: A category level beats all, so turning everything off and one category on
 expect:
   - V101 docs/index.md:1:22 dma_queue [error]
 --- wutt.yaml ---
-version: 2
+version: 1
 rules:
   all: off
   V: error

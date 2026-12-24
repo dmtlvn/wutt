@@ -72,7 +72,7 @@ def write_project(root: Path, files: dict[str, str]) -> None:
     if not any(p.startswith("docs/glossary/") for p in files):
         for term_id, text in EXAMPLE_GLOSSARY.items():
             files[f"docs/glossary/{term_id}.yaml"] = text
-    files.setdefault("wutt.yaml", "version: 2\n")
+    files.setdefault("wutt.yaml", "version: 1\n")
     for rel, text in files.items():
         path = root / rel
         path.parent.mkdir(parents=True, exist_ok=True)

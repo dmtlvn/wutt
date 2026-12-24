@@ -4,7 +4,7 @@ expect:
   - O106 wutt.yaml:3
   - O106 wutt.yaml:4
 --- wutt.yaml ---
-version: 2
+version: 1
 spine:
   missing.md: [a.md]
   b.md: [gone.md]

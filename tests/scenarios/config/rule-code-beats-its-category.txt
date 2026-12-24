@@ -4,7 +4,7 @@ expect:
   - O101 docs/index.md:1:5 dma_queue [warn]
   - O102 docs/index.md:1 compute_queue [error]
 --- wutt.yaml ---
-version: 2
+version: 1
 rules:
   O101: warn
   O: error

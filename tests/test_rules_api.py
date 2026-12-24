@@ -19,7 +19,7 @@ def test_rule_registration_errors():
 def test_plugin_that_is_not_python_is_a_clean_error(tmp_path):
     r = Repo(tmp_path)
     (tmp_path / "docs").mkdir()
-    r.write("wutt.yaml", "version: 2\nplugins: [tools/plugin.txt]\n")
+    r.write("wutt.yaml", "version: 1\nplugins: [tools/plugin.txt]\n")
     r.write("tools/plugin.txt", "not python")
     res = r.cli("check")
     assert res.exit_code == 2 and "can't load plugin" in res.output
@@ -45,7 +45,7 @@ def test_plurals_include_classical_forms():
 def test_plugin_with_an_error_is_a_clean_error(tmp_path):
     r = Repo(tmp_path)
     (tmp_path / "docs").mkdir()
-    r.write("wutt.yaml", "version: 2\nplugins: [tools/plugin.py]\n")
+    r.write("wutt.yaml", "version: 1\nplugins: [tools/plugin.py]\n")
     r.write("tools/plugin.py", "def broken(:\n")
     res = r.cli("check")
     assert res.exit_code == 2 and "plugins: SyntaxError" in res.output

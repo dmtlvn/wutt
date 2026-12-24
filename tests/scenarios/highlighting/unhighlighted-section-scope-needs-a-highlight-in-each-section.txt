@@ -3,7 +3,7 @@ rules: [H101]
 expect:
   - H101 docs/index.md:9:5 tiler
 --- wutt.yaml ---
-version: 2
+version: 1
 rules:
   H101: {scope: section}
 --- docs/index.md ---

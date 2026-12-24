@@ -2,7 +2,7 @@ title: A preview rule set to warn runs when preview is on
 expect:
   - V103 docs/index.md:1 [warn]
 --- wutt.yaml ---
-version: 2
+version: 1
 preview: true
 rules:
   all: off

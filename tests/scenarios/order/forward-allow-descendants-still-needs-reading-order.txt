@@ -3,7 +3,7 @@ rules: [O102, O108]
 expect:
   - O102 docs/a.md:1:6 tiler
 --- wutt.yaml ---
-version: 2
+version: 1
 rules:
   forward-off-page: {allow-descendants: true}
 --- docs/a.md ---

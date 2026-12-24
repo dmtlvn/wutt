@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.9.0
+
+The first release. Until now the tool was called docc and was never published. The changes below are for projects that used docc 0.3.0.
 
 ### Security
 
@@ -9,6 +11,7 @@
 ### Changed
 
 - **docc is now called wutt.** The name on PyPI belongs to another tool. The command, the package, `wutt.yaml`, the `wutt:` page settings, the `wutt-` meta tags, the `<!-- wutt: ignore -->` markers and the `wutt.rules` entry point all follow. Old names are not read.
+- The format number in `wutt.yaml` starts again: write `version: 1`. The format itself is the same.
 - `wutt render` refuses to replace a folder it didn't write, or one that contains or overlaps the docs. Delete an output folder written by an earlier version once by hand.
 - Paths given to `wutt check` now limit `--fix`, `--diff` and `--statistics` as well as the report.
 - A `docs` or `glossary` folder that doesn't exist, and a path argument that doesn't exist, are errors with exit code 2. They used to pass as "0 errors".
@@ -18,6 +21,7 @@
 
 ### Added
 
+- A licence, MIT.
 - `wutt --version`.
 - `--command` for `wutt init` and `wutt skill`, and a sensible default when wutt is installed inside the project.
 - `.wutt/` keeps itself out of Git.

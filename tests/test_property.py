@@ -62,7 +62,7 @@ def dags(draw):
 
 def build(root: Path, n: int, edges: dict, drop: tuple | None = None) -> Repo:
     r = Repo(root)
-    r.write("wutt.yaml", "version: 2\n")
+    r.write("wutt.yaml", "version: 1\n")
     for i in range(n):
         r.write(f"docs/glossary/{WORDS[i]}.yaml", f"name: {WORDS[i]} widget\nsummary: A part of the example.\n")
         reqs = [f"p{j}.md" for j in edges[i] if (j, i) != drop]

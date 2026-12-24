@@ -701,7 +701,7 @@ Not reported:
 
 ```text
 --- wutt.yaml ---
-version: 2
+version: 1
 rules:
   forward-off-page: {allow-descendants: true}
 --- docs/a.md ---
@@ -1090,7 +1090,7 @@ Reported:
 
 ```text
 --- wutt.yaml ---
-version: 2
+version: 1
 rules:
   highlight-density: {max: 2}
 --- docs/index.md ---
@@ -1337,7 +1337,7 @@ Reported:
 
 ```text
 --- wutt.yaml ---
-version: 2
+version: 1
 rules:
   O101: warn
 --- docs/index.md ---
@@ -1349,7 +1349,7 @@ Not reported:
 
 ```text
 --- wutt.yaml ---
-version: 2
+version: 1
 rules:
   O101: warn
 --- docs/index.md ---

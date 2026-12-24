@@ -1,4 +1,7 @@
-"""Everything CI checks, in parallel: ruff, pyright, wutt on its own docs, and the tests. Prints only failures."""
+"""Everything CI checks, in parallel: ruff, pyright, wutt on its own docs, the release notes and the tests.
+
+Prints only what failed.
+"""
 
 from __future__ import annotations
 
@@ -16,6 +19,7 @@ STEPS = {
     "lint": ["ruff", "check", "wutt", "tests", "tools", ".claude/hooks"],
     "types": ["pyright", "--pythonpath", sys.executable],
     "docs": ["wutt", "check"],
+    "release notes": ["tools.release"],
     "tests: rules": [*PYTEST, *RULES],
     "tests: properties": [*PYTEST, *PROPERTIES],
     "tests: the rest": [*PYTEST, "tests", *(f"--ignore={p}" for p in RULES + PROPERTIES)],

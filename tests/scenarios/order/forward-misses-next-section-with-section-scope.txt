@@ -3,7 +3,7 @@ rules: [O109]
 expect:
   - O109 docs/index.md:7 tiler
 --- wutt.yaml ---
-version: 2
+version: 1
 rules:
   forward-coverage: {scope: section}
 --- docs/index.md ---

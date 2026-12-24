@@ -2,7 +2,7 @@ title: A marker for a rule that per-file-rules turn off on its page isn't judged
 expect:
   - I101 docs/guide.md:1
 --- wutt.yaml ---
-version: 2
+version: 1
 rules:
   D102: off
 per-file-rules:

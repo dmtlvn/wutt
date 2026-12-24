@@ -1,7 +1,7 @@
 title: With max-depth 1, a page link whose target links on to the definition is accepted
 rules: [O101, O104]
 --- wutt.yaml ---
-version: 2
+version: 1
 rules:
   indirect-introduction: {max-depth: 1}
 --- docs/index.md ---

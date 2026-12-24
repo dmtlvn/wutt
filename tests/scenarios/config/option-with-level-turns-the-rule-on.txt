@@ -2,7 +2,7 @@ title: A rule mapping with a level and options turns the rule on with those opti
 expect:
   - H103 docs/index.md:2 dma_queue [warn]
 --- wutt.yaml ---
-version: 2
+version: 1
 rules:
   H103: {level: warn, max: 2}
 --- docs/glossary/dma_queue.yaml ---

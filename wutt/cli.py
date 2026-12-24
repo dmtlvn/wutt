@@ -84,7 +84,7 @@ def _keep(facts: Facts, paths: list[Path] | None):
     rels = []
     for p in paths:
         if not p.exists():
-            _fail(f"there is no file or folder '{p}'")
+            _fail(f"there is no file or folder '{p.as_posix()}'")
         for q in (_lexical(p), p.resolve()):   # a symlinked page goes by its place in the docs
             if q.is_relative_to(facts.root):
                 rels.append(q.relative_to(facts.root).as_posix())
@@ -545,7 +545,7 @@ def init(agent: Annotated[Optional[str], typer.Option(help="Also set up this age
             _fail(f"{CONFIG_NAME} exists and its docs folder is '{config.docs}'; change it there")
     else:
         config = Config.model_validate({"docs": docs or "docs"})
-        cfg.write_text(f"version: 2\ndocs: {config.docs}\n", encoding="utf-8")
+        cfg.write_text(f"version: 1\ndocs: {config.docs}\n", encoding="utf-8")
         typer.echo(f"Created {CONFIG_NAME}.")
     (root / (config.glossary or f"{config.docs}/glossary")).mkdir(parents=True, exist_ok=True)
     if agent:

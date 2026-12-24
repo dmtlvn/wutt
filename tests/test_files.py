@@ -1,7 +1,9 @@
 """Reading and writing the user's files: encodings, line endings, links on disk, and what wutt must never touch."""
 
 import json
+import os
 import pickle
+from pathlib import Path
 
 import pytest
 from conftest import LONG
@@ -45,7 +47,7 @@ def test_front_matter_is_read_after_a_byte_order_mark(repo):
 
 def test_a_symlinked_page_is_checked_at_its_place_in_the_docs(repo):
     repo.write("README.md", "The IO queue.\n")
-    (repo.root / "docs/index.md").symlink_to("../README.md")
+    (repo.root / "docs/index.md").symlink_to(Path("../README.md"))   # a Path, because Windows needs its own slashes here
     assert [(d.code, d.file) for d in repo.check(select=["V101"])] == [("V101", "docs/index.md")]
     assert "V101" in repo.cli("check", "docs/index.md").output
     assert repo.cli("scope", "docs/index.md").output.startswith("docs/index.md  requires: nothing")
@@ -53,7 +55,7 @@ def test_a_symlinked_page_is_checked_at_its_place_in_the_docs(repo):
 
 
 def test_links_to_files_that_are_not_pages(repo):
-    repo.write("wutt.yaml", "version: 2\nexclude: [drafts/**]\n")
+    repo.write("wutt.yaml", "version: 1\nexclude: [drafts/**]\n")
     repo.write("README.md", "Hello.\n")
     repo.write("docs/drafts/d.md", "Draft.\n")
     repo.write("docs/sub/a.md", "[Readme](../../README.md), [draft](/drafts/d.md#x), [gone](../gone.md).\n")
@@ -78,7 +80,7 @@ class _Payload:
 
 
 def test_a_planted_cache_never_runs_code(repo, monkeypatch):
-    """.wutt/cache can arrive with a cloned repo. wutt 0.3.0 loaded pickles from it."""
+    """.wutt/cache can arrive with a cloned repo. An earlier version loaded pickles from it."""
     monkeypatch.chdir(repo.root)
     repo.write("docs/a.md", "The tiler.\n")
     repo.check()
@@ -86,7 +88,7 @@ def test_a_planted_cache_never_runs_code(repo, monkeypatch):
         path = repo.root / ".wutt/cache" / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(pickle.dumps(_Payload()))
-    repo.write("docs/a.md", "The tiler, changed.\n")   # 0.3.0 went through the stale entries when a page changed
+    repo.write("docs/a.md", "The tiler, changed.\n")   # that version went through the stale entries when a page changed
     repo.check()
     assert not (repo.root / "code-ran").exists()
 
@@ -101,8 +103,8 @@ def test_the_cache_ignores_itself_in_git(repo):
 
 
 @pytest.mark.parametrize("text,message", [
-    ("version: 2\ndocs: documentation\n", "wutt.yaml:2: docs: there is no folder 'documentation'"),
-    ("version: 2\nglossary: docs/glosary\n", "wutt.yaml:2: glossary: there is no folder 'docs/glosary'"),
+    ("version: 1\ndocs: documentation\n", "wutt.yaml:2: docs: there is no folder 'documentation'"),
+    ("version: 1\nglossary: docs/glosary\n", "wutt.yaml:2: glossary: there is no folder 'docs/glosary'"),
     ("- docs\n", "wutt.yaml:1: expected settings such as `docs: docs`, not a list or a single value"),
 ])
 def test_a_misconfigured_project_does_not_pass(repo, text, message):
@@ -116,7 +118,7 @@ def test_a_misconfigured_project_does_not_pass(repo, text, message):
 def test_an_empty_glossary_is_visible_in_the_summary(tmp_path):
     from conftest import Repo
     r = Repo(tmp_path)   # git doesn't keep empty folders, so a missing default glossary is an empty one
-    r.write("wutt.yaml", "version: 2\n")
+    r.write("wutt.yaml", "version: 1\n")
     r.write("docs/a.md", "Text.\n")
     res = r.cli("check")
     assert res.exit_code == 0 and res.output == "0 errors, 0 warnings (1 page, 0 terms)\n"
@@ -166,7 +168,7 @@ def test_render_refuses_to_replace_anything_it_did_not_write(repo, monkeypatch):
 def test_init_keeps_an_existing_setup(tmp_path):
     from conftest import Repo
     r = Repo(tmp_path)
-    r.write("wutt.yaml", "version: 2\ndocs: site-src\n")
+    r.write("wutt.yaml", "version: 1\ndocs: site-src\n")
     assert r.cli("init").exit_code == 0
     assert (tmp_path / "site-src/glossary").is_dir() and not (tmp_path / "docs").exists()
     assert r.cli("init", "--docs", "other").exit_code == 2
@@ -193,12 +195,12 @@ def test_init_can_name_the_command(tmp_path):
 
 def test_the_default_command_is_a_path_only_inside_the_project(tmp_path, monkeypatch):
     from wutt import skill
-    exe = tmp_path / ".venv/bin/wutt"
+    exe = tmp_path / (".venv/Scripts/wutt.exe" if os.name == "nt" else ".venv/bin/wutt")
     exe.parent.mkdir(parents=True)
     exe.write_text("#!/bin/sh\n")
     exe.chmod(0o755)
-    monkeypatch.setattr(skill.sys, "executable", str(tmp_path.resolve() / ".venv/bin/python"))
-    assert skill.default_command(tmp_path) == ".venv/bin/wutt"
+    monkeypatch.setattr(skill.sys, "executable", str(exe.resolve().with_name("python")))
+    assert Path(skill.default_command(tmp_path)) == exe.relative_to(tmp_path)
     assert skill.default_command(tmp_path / "elsewhere") == "wutt"
 
 

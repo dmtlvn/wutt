@@ -36,7 +36,7 @@ class FixConfig(_Model):
 
 
 class Config(_Model):
-    version: Literal[2] = 2
+    version: Literal[1] = 1
     docs: str = "docs"
     include: list[str] = ["**/*.md", "**/*.html"]
     exclude: list[str] = []

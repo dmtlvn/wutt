@@ -3,7 +3,7 @@ rules: [O101]
 expect:
   - O101 docs/index.md:3 tiler
 --- wutt.yaml ---
-version: 2
+version: 1
 term-style: highlight
 --- docs/index.md ---
 The [tiler](term:tiler) splits tensors.

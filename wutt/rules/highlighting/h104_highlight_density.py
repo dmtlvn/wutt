@@ -15,7 +15,7 @@ class HighlightDensity(Rule):
     ## Examples
     ```files fail
     --- wutt.yaml ---
-    version: 2
+    version: 1
     rules:
       highlight-density: {max: 2}
     --- docs/index.md ---
