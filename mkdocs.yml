@@ -1,0 +1,39 @@
+# wutt's own docs as a site, with wutt's own plugin. `mkdocs serve` shows it while you write.
+# .github/workflows/docs.yml publishes it from `main`, once the repository is public.
+site_name: wutt
+site_description: A linter that catches unexplained terms and invented names in documentation.
+site_url: https://dmtlvn.github.io/wutt/
+repo_url: https://github.com/dmtlvn/wutt
+edit_uri: edit/main/docs/
+site_dir: build/site
+
+theme: readthedocs   # it comes with MkDocs, so the site needs no other package
+extra_css: [assets/site.css]
+plugins: [search, wutt]
+
+nav:
+  - Overview: index.md
+  - Guide:
+      - Getting started: getting-started.md
+      - Writing with terms: writing.md
+      - Reading order: reading-order.md
+      - Managing the glossary: managing-the-glossary.md
+      - Rules and configuration: rules.md
+      - Working with agents: working-with-agents.md
+      - Adopting wutt: adopting.md
+      - Publishing the docs: publishing.md
+      - Writing rules: writing-rules.md
+  - Reference:
+      - Rules: reference/rules.md
+      - Commands: reference/cli.md
+      - Configuration: reference/configuration.md
+      - HTML pages: reference/html.html
+      - Glossary: glossary.md
+  - Decisions: adr/README.md
+not_in_nav: /adr/0*.md   # the page above lists them
+
+validation:   # tools/check.py builds with --strict, so each of these fails it
+  omitted_files: warn
+  absolute_links: warn
+  unrecognized_links: warn
+  anchors: warn

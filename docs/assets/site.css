@@ -1,0 +1,3 @@
+/* Term links look different from other links, because they show a tooltip. */
+a[data-term] { text-decoration: underline dotted; }
+dfn { font-weight: bold; }

@@ -80,7 +80,7 @@ The model records what is there, and the rules judge it. So a new question usual
 
 The examples in the docstring are executable. A block marked `fail` must make the rule fire, and a block marked `pass` must not. `wutt rule LOCAL101 --test` runs them:
 
-```
+```text
 $ wutt rule LOCAL101 --test
 LOCAL101 title-term-elsewhere: 2 examples ok
 ```

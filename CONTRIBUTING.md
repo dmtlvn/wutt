@@ -8,7 +8,7 @@ python3 -m venv .venv                      # Python 3.11 or later
 .venv/bin/python tools/check.py            # everything CI checks, in about 10 seconds
 ```
 
-`tools/check.py` runs ruff, pyright, wutt on its own docs, a check of the release notes, and the tests in parallel, and prints only what failed. While working, run the part you need, such as `.venv/bin/python -m pytest tests/test_hooks.py`.
+`tools/check.py` runs ruff, pyright, wutt on its own docs, a build of the docs site, a check of the release notes, and the tests in parallel, and prints only what failed. While working, run the part you need, such as `.venv/bin/python -m pytest tests/test_hooks.py`.
 
 ## Where things are
 
@@ -22,6 +22,7 @@ python3 -m venv .venv                      # Python 3.11 or later
 | `wutt/files.py` | Every read and write of a user's file, and the cache |
 | `wutt/hooks.py`, `wutt/skill.py`, `wutt/skill.md` | What Claude Code runs and reads |
 | `docs/` | The user docs, checked by wutt itself |
+| `mkdocs.yml` | The docs site. `.venv/bin/mkdocs serve` shows it while you write. A new page goes into its `nav`. |
 | `docs/adr/` | Why wutt works this way. Read the matching record before changing a behaviour. |
 | `tests/scenarios/` | Small doc sets with the exact diagnostics expected; its README describes the format |
 
