@@ -23,6 +23,7 @@ These records explain why wutt works the way it does. Each one covers a single d
 | [0017](0017-mkdocs-plugin.md) | Resolve term links in the HTML that MkDocs makes |
 | [0018](0018-word-list.md) | Carry the word list, not the library |
 | [0019](0019-skipped-folders.md) | Skip folders that never hold docs |
+| [0020](0020-docs-site.md) | Build wutt's own docs with MkDocs and its built-in theme |
 
 ## Adding a record
 

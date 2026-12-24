@@ -2,7 +2,7 @@
 
 ## Files
 
-```
+```text
 wutt.yaml                     project configuration
 docs/
   index.md ...                pages, in Markdown or HTML

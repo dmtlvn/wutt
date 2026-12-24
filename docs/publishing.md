@@ -22,6 +22,8 @@ On the site, every definition and every [term link](term:term_link) then shows t
 
 This happens after MkDocs has turned the pages into HTML. So it also works in places that `wutt check` doesn't read, such as admonitions and content tabs.
 
+MkDocs copies a page written in HTML to the site without the theme. The plugin converts its term links as well, and points its links to Markdown pages at their address on the site.
+
 | Option | Default | Meaning |
 |---|---|---|
 | `glossary_page` | `glossary.md` | The name of the generated page. If your docs already have a page with this name, choose another one. |
@@ -61,4 +63,4 @@ This writes a copy of the docs in standard Markdown or HTML, with a glossary pag
 docs_dir: build/docs
 ```
 
-The [command reference](reference/cli.md) shows what each kind of link becomes. `wutt render` changes only the links that `wutt check` reads, so a term link inside an admonition or a content tab stays as it is.
+The [command reference](reference/cli.md) shows what each kind of link becomes. `wutt render` changes only the links that `wutt check` reads, so a term link inside an admonition or a content tab stays as it is. The same goes for a link from an HTML page to a Markdown page, which ends in `.md` and is broken on most sites.

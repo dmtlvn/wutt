@@ -7,8 +7,10 @@ such as admonitions, tabs and included snippets.
 from __future__ import annotations
 
 import html
+import posixpath
 import re
 from pathlib import Path
+from urllib.parse import unquote
 
 from mkdocs.config import base
 from mkdocs.config import config_options as option
@@ -28,6 +30,8 @@ LINK = re.compile(r"""<a(?P<before>(?:\s[^>]*?)?)\shref=(?P<q>["'])(?P<kind>def|
                   r"""(?P<after>[^>]*)>(?P<text>.*?)</a>""", re.S)
 DFN = re.compile(r"""<dfn(?P<before>(?:\s[^>]*?)?)\sdata-term=(?P<q>["'])(?P<id>[^"'>]*)(?P=q)"""
                  r"""(?P<after>[^>]*)>(?P<text>.*?)</dfn>""", re.S)
+PAGE_LINK = re.compile(r"""(?P<before><a\b[^>]*?\shref=(?P<q>["']))(?P<path>[^"'>?#:]+\.(?:md|markdown))"""
+                       r"""(?P<after>(?:[?#][^"'>]*)?(?P=q))""", re.I)
 
 
 def _inline(text: str) -> str:
@@ -93,8 +97,8 @@ class WuttPlugin(BasePlugin[WuttConfig]):
         for file in sorted(files, key=lambda f: f.src_uri):
             if file.inclusion.is_excluded():
                 continue
-            if file.page is not None:
-                text = file.page.content or ""
+            if file.is_documentation_page():
+                text = (file.page.content if file.page else None) or ""
             elif file.src_uri.lower().endswith(HTML):
                 try:
                     text = static[file] = file.content_bytes.decode("utf-8")
@@ -106,7 +110,7 @@ class WuttPlugin(BasePlugin[WuttConfig]):
                 if m.groupdict().get("kind", "def") == "def":
                     self.homes.setdefault(m["id"], file)
         for file, text in static.items():
-            converted = self._convert(text, file)
+            converted = self._page_links(self._convert(text, file), file, files)
             if converted != text:
                 file.content_bytes = converted.encode("utf-8")
         return env
@@ -119,6 +123,17 @@ class WuttPlugin(BasePlugin[WuttConfig]):
         for path in self.watched:
             server.watch(str(path))
         return server
+
+    def _page_links(self, text: str, here: File, files) -> str:
+        """Point an HTML page's links to Markdown pages at their URLs, which MkDocs does only for Markdown pages."""
+
+        def link(m: re.Match) -> str:
+            path = unquote(m["path"])
+            folder = "" if path.startswith("/") else posixpath.dirname(here.src_uri)
+            target = files.get_file_from_path(posixpath.normpath(posixpath.join(folder, path.lstrip("/"))))
+            return m[0] if target is None else m["before"] + target.url_relative_to(here) + m["after"]
+
+        return PAGE_LINK.sub(link, text)
 
     def _convert(self, text: str, here: File) -> str:
         anchored: set[str] = set()

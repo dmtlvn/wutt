@@ -53,7 +53,7 @@ Then run the check:
 wutt check
 ```
 
-```
+```text
 docs/execution.md:3:19: warn D103 missing-definition: 'dma_queue' has no definition site anywhere in the docs.
     Way out: define it where it belongs: [DMA queue](def:dma_queue), followed by an explanation
 docs/execution.md:3:19: warn O101 undefined-term: "DMA queue" (dma_queue) is not introduced at this point.
@@ -94,7 +94,7 @@ Create `docs/memory.md`, which mentions the DMA queue without explaining it:
 Each load waits in the DMA queue.
 ```
 
-```
+```text
 docs/memory.md:3:24: warn O101 undefined-term: "DMA queue" (dma_queue) is not introduced at this point.
     Summary: The instruction queue that holds data-movement instructions such as load, store and move.
     Ways out:
@@ -118,7 +118,7 @@ Each load waits in the DMA queue.
 
 Now the memory page inherits every term the execution page defines. [Reading order](reading-order.md) covers this in detail. `wutt scope` shows what a reader knows at any point of a page, and why:
 
-```
+```text
 $ wutt scope docs/memory.md
 docs/memory.md  requires: execution.md
 
@@ -138,7 +138,7 @@ reject: [IO queue]
 
 A wording listed under `reject` is a [rejected form](def:rejected_form). Every use of it in the docs is reported. If a page says "Stores also go through the IO queue.", the check reports:
 
-```
+```text
 docs/execution.md:7:28: warn V101 rejected-form: Rejected form "IO queue". Use "DMA queue" (dma_queue). [unsafe fix]
     Way out: replace it with "DMA queue"
 ```

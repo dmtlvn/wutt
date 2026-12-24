@@ -65,7 +65,7 @@ A rule that judges justifications fires only when none of a mention's justificat
 
 `wutt scope PAGE:LINE` shows what a reader knows at a line, and how:
 
-```
+```text
 $ wutt scope docs/hw/execution.html
 docs/hw/execution.html  requires: hw/memory.md
 

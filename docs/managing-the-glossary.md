@@ -103,7 +103,7 @@ It rewrites every `def:`, `term:` and `fwd:` link, renames the file, and updates
 
 That is a policy for the project, not something wutt enforces. In GitHub, a `CODEOWNERS` file can require a maintainer's review for every change to the glossary:
 
-```
+```text
 /docs/glossary/  @docs-maintainers
 ```
 

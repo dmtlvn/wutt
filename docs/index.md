@@ -31,7 +31,7 @@ Tiles are loaded through the IO queue, so bank conflicts stall the IO queue.
 
 wutt reports, in the compact format it uses for agents:
 
-```
+```text
 docs/hw/memory.md:7:31 warn O101 "banks" (mem_bank) is not introduced at this point.
   Summary: A storage array inside a memory channel that serves one access at a time.
   2 more mentions on this page.

@@ -1,4 +1,4 @@
-"""Everything CI checks, in parallel: ruff, pyright, wutt on its own docs, the release notes and the tests.
+"""Everything CI checks, in parallel: ruff, pyright, wutt on its own docs, the docs site, the release notes, the tests.
 
 Prints only what failed.
 """
@@ -19,6 +19,7 @@ STEPS = {
     "lint": ["ruff", "check", "wutt", "tests", "tools", ".claude/hooks"],
     "types": ["pyright", "--pythonpath", sys.executable],
     "docs": ["wutt", "check"],
+    "docs site": ["mkdocs", "build", "--strict"],   # not with -q, which would also hide the warnings from --strict
     "release notes": ["tools.release"],
     "tests: rules": [*PYTEST, *RULES],
     "tests: properties": [*PYTEST, *PROPERTIES],
