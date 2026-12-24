@@ -70,6 +70,47 @@ def test_two_entries_for_one_id(repo):
     assert repo.facts().terms["tiler"].name == "tiler"
 
 
+# -- folders that never hold docs ----------------------------------------------------------
+
+
+def _root_as_docs(repo, extra="") -> None:
+    """A project whose docs folder is its root, with a page in every kind of folder that wutt should skip."""
+    repo.write("wutt.yaml", f"version: 1\ndocs: .\nglossary: docs/glossary\n{extra}")
+    for rel in ("README.md", "guide/build/a.md", "node_modules/x/README.md", "guide/node_modules/y/b.md",
+                ".venv/lib/c.md", "env/lib/d.md", ".git/e.md", ".github/CONTRIBUTING.md", ".vitepress/theme/f.md"):
+        repo.write(rel, "The IO queue.\n")
+    for venv in (".venv", "env"):
+        repo.write(f"{venv}/pyvenv.cfg", "home = /usr/bin\n")
+    repo.write(".vitepress/config.js", "export default {}\n")
+
+
+def test_folders_that_never_hold_docs_are_skipped(repo):
+    _root_as_docs(repo)
+    assert sorted(repo.facts().pages) == ["README.md", "guide/build/a.md"]
+    repo.cli("check", "--fix", "--unsafe-fixes", "--select", "V101")
+    assert repo.read("README.md") == "The DMA queue.\n" and repo.read("node_modules/x/README.md") == "The IO queue.\n"
+
+
+def test_a_hidden_folder_can_be_read_on_request(repo):
+    _root_as_docs(repo, 'exclude: [guide/, "!.github/"]\n')
+    assert sorted(repo.facts().pages) == [".github/CONTRIBUTING.md", "README.md"]
+
+
+def test_a_docs_folder_may_itself_be_in_a_skipped_place(repo):
+    repo.write("node_modules/.docs/a.md", "The IO queue.\n")
+    repo.write("wutt.yaml", "version: 1\ndocs: node_modules/.docs\nglossary: docs/glossary\n")
+    assert sorted(repo.facts().pages) == ["a.md"]
+
+
+def test_render_leaves_dependencies_behind_but_copies_hidden_folders(repo, tmp_path_factory):
+    _root_as_docs(repo)
+    out = tmp_path_factory.mktemp("site") / "out"   # inside the docs folder, wutt would refuse it
+    assert repo.cli("render", "--out", str(out)).exit_code == 0
+    copied = {p.relative_to(out).as_posix() for p in out.rglob("*") if p.is_file()}
+    assert ".vitepress/config.js" in copied and "guide/build/a.md" in copied   # site generators keep settings there
+    assert not [p for p in copied if p.startswith((".git/", ".venv/", "env/")) or "node_modules" in p]
+
+
 # -- the cache ------------------------------------------------------------------------
 
 

@@ -468,7 +468,7 @@ def term_deprecate(term_id: Annotated[str, typer.Argument(help="The term to reti
 def render_cmd(out: Annotated[Path, typer.Option("--out", "-o", help="Output folder. wutt replaces only a folder "
                                                  "it wrote.")] = Path("build/docs"),
                config: ConfigOpt = None):
-    """Write the docs as standard Markdown or HTML, with a generated glossary page."""
+    """Write the docs as standard Markdown or HTML, with a glossary page. Unstable: any release may change it."""
     facts = _load(config)
     problem = unsafe_target(facts, out.resolve())
     if problem:

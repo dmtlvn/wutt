@@ -1,7 +1,7 @@
 from .. import Rule, rule
 
 
-@rule("O102", "unresolved-forward", "warn")
+@rule("O102", "unresolved-forward", "warn", since="0.9.0")
 class UnresolvedForward(Rule):
     """A forward mention is never resolved later in reading order.
 

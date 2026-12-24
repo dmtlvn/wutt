@@ -55,7 +55,7 @@ The plugin needs MkDocs 1.6 or later, and also works with its forks MkDocs NG an
 wutt render --out build/docs
 ```
 
-This writes a copy of the docs in standard Markdown or HTML, with a glossary page, and replaces the copy from the last run. Point the generator at `build/docs` instead of `docs`. For Zensical, that is one line in `mkdocs.yml`:
+This writes a copy of the docs in standard Markdown or HTML, with a glossary page, and replaces the copy from the last run. The command is unstable: any release may change what it writes, so check your site after an upgrade. Point the generator at `build/docs` instead of `docs`. For Zensical, that is one line in `mkdocs.yml`:
 
 ```yaml
 docs_dir: build/docs

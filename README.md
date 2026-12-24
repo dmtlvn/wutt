@@ -72,7 +72,7 @@ It makes no network calls and uses no language model, so the same docs always gi
 
 ## Status
 
-wutt is young and has been used on one large set of docs so far. Expect changes to the configuration and the plugin interface before 1.0.
+wutt is young and has been used on one large set of docs so far. Any release may still change `wutt render`, the `highlight` link style and the interface for your own rules. [Adopting wutt](docs/adopting.md#what-may-still-change) says what to expect from the rest.
 
 The [documentation](docs/index.md) covers everything else, the [decision records](docs/adr/README.md) explain the design, and [CONTRIBUTING.md](CONTRIBUTING.md) explains how to work on wutt.
 

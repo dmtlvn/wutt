@@ -105,6 +105,8 @@ wutt render [--out DIR]
 
 Copies the docs folder to `DIR`, by default `build/docs`, without the glossary, and rewrites the term markup. Each run replaces `DIR`, but only if wutt wrote it: wutt refuses a folder that already holds something else, and any folder that contains or overlaps the docs.
 
+This command is unstable: any release may change what it writes.
+
 | Source | Output |
 |---|---|
 | `def:` link | `<dfn id="term-ID" title="summary">text</dfn>` |

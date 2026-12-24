@@ -44,7 +44,7 @@ A [preset](def:preset) is a ready-made set of levels that a project starts from,
 |---|---|
 | `minimal` | data integrity only: glossary errors, unknown term IDs, duplicate definitions, a broken reading order |
 | `recommended` | each rule's default level; this is what a project gets without `extends` |
-| `strict` | every rule at `warn` or above, with the glossary, reference and order rules at `error` |
+| `strict` | every rule at `warn` or above, with the glossary, reference and order rules at `error`; only O110 stays off, because it reports nearly every mention on docs with a long reading order |
 
 A preset is just a file of rule levels, so a team can write its own and list its path. The project's own settings override its presets.
 

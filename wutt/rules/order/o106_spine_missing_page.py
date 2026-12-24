@@ -1,7 +1,7 @@
 from .. import Rule, rule
 
 
-@rule("O106", "spine-missing-page", "error")
+@rule("O106", "spine-missing-page", "error", since="0.9.0")
 class SpineMissingPage(Rule):
     """`requires`, or the `spine` setting, names a page that doesn't exist.
 

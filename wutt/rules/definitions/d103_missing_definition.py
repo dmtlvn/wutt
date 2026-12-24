@@ -1,7 +1,7 @@
 from .. import Rule, rule
 
 
-@rule("D103", "missing-definition", "warn")
+@rule("D103", "missing-definition", "warn", since="0.9.0")
 class MissingDefinition(Rule):
     """A term is mentioned but has no definition site anywhere.
 

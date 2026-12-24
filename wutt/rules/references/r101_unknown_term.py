@@ -2,7 +2,7 @@ from ...diagnostics import closest
 from .. import Rule, rule
 
 
-@rule("R101", "unknown-term", "error")
+@rule("R101", "unknown-term", "error", since="0.9.0")
 class UnknownTerm(Rule):
     """A `def:`, `term:` or `fwd:` link names a term ID that isn't in the glossary.
 

@@ -1,7 +1,7 @@
 from .. import Rule, rule
 
 
-@rule("R104", "broken-page-link", "warn")
+@rule("R104", "broken-page-link", "warn", since="0.9.0")
 class BrokenPageLink(Rule):
     """A link points to a docs page that doesn't exist.
 

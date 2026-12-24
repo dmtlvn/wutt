@@ -44,8 +44,8 @@ class RuleOptions(BaseModel):
 
 
 def rule(code: str, name: str, default: str, fix: str | None = None, status: str = "stable",
-         since: str = "0.3"):
-    """Register a rule class under its code and name."""
+         since: str | None = None):
+    """Register a rule class under its code and name. `since` is the first version of wutt that has the rule."""
 
     def register(cls: type[Rule]) -> type[Rule]:
         if not re.fullmatch(r"[A-Z]+\d+", code):
@@ -67,7 +67,7 @@ class Rule:
     default: ClassVar[str]
     fix: ClassVar[str | None]
     status: ClassVar[str]
-    since: ClassVar[str]
+    since: ClassVar[str | None]
     Options: ClassVar[type[RuleOptions]] = RuleOptions
     post: ClassVar[bool] = False   # runs after ignore markers are applied
     opts: Any                      # an instance of the rule's own `Options`

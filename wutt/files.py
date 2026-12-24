@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import codecs
 import json
+import os
 from pathlib import Path
 from typing import Any
 
 CACHE = ".wutt/cache"
+NEVER_DOCS = {".git", ".wutt", "node_modules"}
 
 
 def read(path: Path) -> str:
@@ -21,6 +23,19 @@ def write(path: Path, text: str) -> None:
     if old.count(b"\r\n") * 2 > old.count(b"\n"):
         text = text.replace("\n", "\r\n")
     path.write_bytes((codecs.BOM_UTF8 if old.startswith(codecs.BOM_UTF8) else b"") + text.encode("utf-8"))
+
+
+def docs_files(docs: Path) -> list[Path]:
+    """Every file in the docs folder, apart from Git's data, wutt's cache and installed packages (ADR 0019).
+
+    The docs folder may be the whole project, and wutt must neither check nor fix what others wrote there.
+    """
+    out: list[Path] = []
+    for folder, subfolders, names in os.walk(docs):
+        subfolders[:] = [s for s in subfolders
+                         if s not in NEVER_DOCS and not Path(folder, s, "pyvenv.cfg").is_file()]
+        out += [Path(folder, name) for name in names]
+    return sorted(p for p in out if p.is_file())
 
 
 def read_cache(root: Path, name: str) -> Any:

@@ -15,7 +15,7 @@ TRAIL = STOP | {"because", "which", "who", "when", "where", "while", "since", "s
                 "here", "there", "now", "then"}
 
 
-@rule("V103", "candidate-term", "off", status="preview")
+@rule("V103", "candidate-term", "off", status="preview", since="0.9.0")
 class CandidateTerm(Rule):
     """An unregistered phrase looks like a term.
 

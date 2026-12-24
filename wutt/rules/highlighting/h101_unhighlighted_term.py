@@ -4,7 +4,7 @@ from typing import Literal
 from .. import Rule, RuleOptions, rule, scope_key, wrap_edit
 
 
-@rule("H101", "unhighlighted-term", "off", fix="safe")
+@rule("H101", "unhighlighted-term", "off", fix="safe", since="0.9.0")
 class UnhighlightedTerm(Rule):
     """A term is mentioned in a scope (a page or a section) but never highlighted there.
 

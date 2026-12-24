@@ -1,7 +1,7 @@
 from .. import Rule, rule
 
 
-@rule("O105", "spine-cycle", "error")
+@rule("O105", "spine-cycle", "error", since="0.9.0")
 class SpineCycle(Rule):
     """The reading order has a cycle.
 

@@ -3,7 +3,7 @@ import posixpath
 from .. import Rule, RuleOptions, rule
 
 
-@rule("O101", "undefined-term", "warn")
+@rule("O101", "undefined-term", "warn", since="0.9.0")
 class UndefinedTerm(Rule):
     """A plain mention of a term that the reader has no way of knowing at that point.
 

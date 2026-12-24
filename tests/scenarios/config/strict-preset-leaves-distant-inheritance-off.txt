@@ -1,0 +1,19 @@
+title: The strict preset lets a page rely on a definition several requires steps back
+--- wutt.yaml ---
+version: 1
+extends: [strict]
+rules: {H: off, D: off}
+--- docs/a.md ---
+The [tiler](def:tiler) is the compiler pass that splits each tensor into tiles for the hardware.
+--- docs/b.md ---
+---
+wutt:
+  requires: [a.md]
+---
+The tiler runs first.
+--- docs/c.md ---
+---
+wutt:
+  requires: [b.md]
+---
+The tiler runs again.

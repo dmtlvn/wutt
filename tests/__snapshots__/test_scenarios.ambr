@@ -261,6 +261,10 @@
     }),
   ])
 # ---
+# name: test_scenario[config/strict-preset-leaves-distant-inheritance-off]
+  list([
+  ])
+# ---
 # name: test_scenario[config/strict-preset-makes-order-rules-errors]
   list([
     dict({
@@ -301,6 +305,27 @@
       'term': 'dma_queue',
       'ways': list([
         'replace it with "DMA queue"',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[config/strict-preset-with-distant-inheritance-turned-on]
+  list([
+    dict({
+      'at': 'docs/c.md:5:5',
+      'code': 'O110',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '87a302c26c6c68e8',
+      'fix': None,
+      'level': 'warn',
+      'message': "'tiler' is defined on a.md, 2 `requires` steps away.",
+      'term': 'tiler',
+      'ways': list([
+        'link it: [tiler](term:tiler)',
+        'or add a.md to `requires`',
       ]),
     }),
   ])

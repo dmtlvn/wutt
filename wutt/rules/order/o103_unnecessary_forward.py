@@ -2,7 +2,7 @@ from ...diagnostics import Edit
 from .. import Rule, rule
 
 
-@rule("O103", "unnecessary-forward", "warn", fix="safe")
+@rule("O103", "unnecessary-forward", "warn", fix="safe", since="0.9.0")
 class UnnecessaryForward(Rule):
     """A forward mention of a term the reader already knows.
 

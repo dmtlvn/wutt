@@ -1,7 +1,7 @@
 from .. import Rule, rule
 
 
-@rule("R103", "link-text-not-a-form", "warn")
+@rule("R103", "link-text-not-a-form", "warn", since="0.9.0")
 class LinkTextNotAForm(Rule):
     """A term link's text contains none of the term's forms.
 
