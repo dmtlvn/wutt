@@ -182,6 +182,7 @@ class CForm:
     counterexamples: list[str] = field(default_factory=list)
     line: int = 1
     error: str | None = None
+    undetected: str = ""          # why `detect` is false
 
     @property
     def is_regex(self) -> bool:
@@ -322,6 +323,11 @@ class Term:
         d = self.entry.deprecated
         return d if isinstance(d, str) else None
 
+    @property
+    def detected(self) -> bool:
+        """Whether wutt looks for the term in plain text, by at least one of its forms."""
+        return any(f.detect for f in self.forms)
+
     def line(self, key: str) -> int:
         return self.key_lines.get(key, 1)
 
@@ -354,16 +360,20 @@ def _compile(term_id: str, spec: FormSpec, index: int, reject: bool, line: int, 
         text = normalise(spec.text)
         exact = (spec.case or ("exact" if is_acronym(text) else "ignore")) == "exact"
         detect = spec.detect or ("always" if reject else "auto")
+        why = "has `detect: never`"
         if detect == "auto":  # inline code is deliberate, so a code-only form is always looked for
             detected = (spec.code == "only" or len(text.split()) > 1 or (exact and is_acronym(text))
                         or zipf(text) < threshold)
+            why = f"is a common English word: {zipf(text):.1f} on the Zipf scale, and the limit is {threshold}"
         else:
             detected = detect == "always"
         return CForm(term_id, reject, index, spec.text, text, None, detected,
-                     exact, spec.plural if spec.plural is not None else True, spec.code, line=line)
+                     exact, spec.plural if spec.plural is not None else True, spec.code, line=line,
+                     undetected="" if detected else why)
     exact, written = spec.case == "exact", spec.pattern or ""
     form = CForm(term_id, reject, index, written, None, None, (spec.detect or "always") != "never",
-                 exact, False, spec.code, list(spec.examples), list(spec.counterexamples), line=line)
+                 exact, False, spec.code, list(spec.examples), list(spec.counterexamples), line=line,
+                 undetected="has `detect: never`" if spec.detect == "never" else "")
     body = written if spec.raw else f"{BEFORE}(?:{written}){AFTER}"
     try:
         form.pattern = regex.compile(body, 0 if exact else regex.IGNORECASE)

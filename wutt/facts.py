@@ -298,6 +298,17 @@ class Facts:
             pf.mentions = [m for m in pf.mentions if not overlaps(m)] + added
         pf.mentions.sort(key=lambda m: (m.block_index, m.start))
 
+    def unlooked_for(self) -> dict[str, list[str]]:
+        """The terms that wutt doesn't look for in plain text, each with the page of every use it passes over."""
+        out: dict[str, list[str]] = {t.id: [] for t in self.terms.values() if not t.detected}
+        if out:
+            for pf in self.pages.values():
+                for block in pf.page.blocks:
+                    for h in self.glossary.forms.find(block.views(), detected_only=False, where=pf.rel):
+                        if h.form.term in out:
+                            out[h.form.term].append(pf.rel)
+        return out
+
     def ancestors(self, doc_rel: str) -> dict[str, int]:
         dist = self.spine.distances(doc_rel, reverse=True)
         dist.pop(doc_rel, None)

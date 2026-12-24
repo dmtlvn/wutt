@@ -89,13 +89,14 @@ Prints one order in which the pages can be read, a Mermaid diagram of the readin
 ## wutt term
 
 ```sh
+wutt term list [--undetected]
 wutt term show ID-OR-FORM
 wutt term new ID --name TEXT --summary TEXT [--form TEXT]... [--reject TEXT]...
 wutt term rename OLD NEW
 wutt term deprecate ID [--by NEW]
 ```
 
-`show` finds a term by its ID, a form or a [rejected form](term:rejected_form), and prints its entry, its [definition site](term:definition_site), and how often each page mentions and highlights it. `new` validates and writes a [term entry](term:term_entry). `rename` changes a [term ID](term:term_id) in the [glossary](term:glossary) and in every `def:`, `term:` and `fwd:` link. `deprecate` sets the entry's `deprecated` field.
+`list` prints every term. With `--undetected`, it prints only the terms that wutt doesn't look for in plain text, with the reason and the number of uses without a link. `show` finds a term by its ID, a form or a [rejected form](term:rejected_form), and prints its entry, its [definition site](term:definition_site), and how often each page mentions and highlights it. `new` validates and writes a [term entry](term:term_entry). `rename` changes a [term ID](term:term_id) in the [glossary](term:glossary) and in every `def:`, `term:` and `fwd:` link. `deprecate` sets the entry's `deprecated` field.
 
 ## wutt render
 

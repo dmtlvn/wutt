@@ -5,6 +5,7 @@
 ### Added
 
 - A MkDocs plugin, `wutt`. Definitions and term links get tooltips, term links lead to the definition, and a glossary page lists every term. It also converts pages written in HTML, with their links to Markdown pages. See [Publishing the docs](docs/publishing.md).
+- `wutt term list` prints every term. With `--undetected`, it prints the terms that wutt doesn't look for in plain text because their names are common words, and how often the docs use those words. See [Managing the glossary](docs/managing-the-glossary.md#forms).
 
 ### Changed
 
