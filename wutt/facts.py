@@ -432,7 +432,8 @@ def discover(root: Path, config: Config) -> dict[str, Path]:
     return out
 
 
-def load(config_path: Path | None = None, start: Path | None = None) -> Facts:
+def locate(config_path: Path | None = None, start: Path | None = None) -> tuple[Path, Config, dict[str, int]]:
+    """Find and read `wutt.yaml`, and make sure that the folders it names exist."""
     path = config_path or find_config((start or Path.cwd()).resolve())
     if path is None:
         raise ConfigError(f"No {CONFIG_NAME} found in this folder or its parents. Run `wutt init`.")
@@ -442,6 +443,12 @@ def load(config_path: Path | None = None, start: Path | None = None) -> Facts:
     for key, folder in (("docs", config.docs), ("glossary", config.glossary)):   # a typo must not pass as clean docs
         if folder is not None and not (root / folder).is_dir():
             raise ConfigError(f"{path.name}:{lines.get(key, 1)}: {key}: there is no folder '{folder}'")
+    return path, config, lines
+
+
+def load(config_path: Path | None = None, start: Path | None = None) -> Facts:
+    path, config, lines = locate(config_path, start)
+    root = path.parent
     from . import rules
     rules.load_builtin()
     if config.plugins:

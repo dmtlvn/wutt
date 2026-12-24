@@ -113,6 +113,8 @@ Copies the docs folder to `DIR`, by default `build/docs`, without the glossary, 
 
 It also writes a `glossary.md`, or `glossary.html` for docs written in HTML only, with every term, its summary and where it is defined.
 
+A MkDocs site doesn't need this command: a [plugin](../publishing.md) does the same during the build.
+
 ## wutt export
 
 ```sh

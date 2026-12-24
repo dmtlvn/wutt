@@ -163,6 +163,8 @@ wutt render --out build/docs
 
 In the copy, definitions become `<dfn>` elements with the summary as a tooltip, and term links become ordinary links to the definition. A generated `glossary.md` lists every term.
 
+If you build a site with MkDocs, the wutt plugin does the same without a copy. [Publishing the docs](publishing.md) covers both.
+
 ## Next
 
 [Writing with terms](writing.md) explains how wutt finds terms in a page, and how to mark them.
