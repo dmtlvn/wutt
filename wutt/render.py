@@ -7,7 +7,7 @@ import posixpath
 import shutil
 from pathlib import Path
 
-from .facts import Facts, Mention
+from .facts import Facts, Mention, folders
 from .files import docs_files
 
 MARK = ".wutt-render"   # marks a folder that wutt wrote, and so may replace
@@ -58,7 +58,7 @@ def unsafe_target(facts: Facts, out: Path) -> str | None:
 def render(facts: Facts, out: Path) -> list[Path]:
     """Copy the docs folder to `out`, rewriting term markup, and add a generated glossary page."""
     docs = (facts.root / facts.config.docs).resolve()
-    glossary_dir = (facts.root / (facts.config.glossary or f"{facts.config.docs}/glossary")).resolve()
+    glossary_dir = folders(facts.root, facts.config)[1]
     html_only = bool(facts.pages) and all(pf.page.format == "html" for pf in facts.pages.values())
     glossary = "glossary.html" if html_only else "glossary.md"
     if glossary in facts.pages:

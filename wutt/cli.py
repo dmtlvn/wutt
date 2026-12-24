@@ -133,6 +133,8 @@ def check(paths: Annotated[Optional[list[Path]], typer.Argument(help="Only repor
     _one_of("--output-format", output_format, tuple(FORMATTERS))
     facts = _load(config)
     settings = _settings(facts, select, extend_select, ignore)
+    for problem in settings.not_run():   # a check that skipped a rule must not look like one that passed it
+        typer.echo(f"wutt: {problem}", err=True)
     keep = _keep(facts, paths)
     result = _only(run(facts, settings), keep)
     if diff:

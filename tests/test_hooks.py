@@ -46,6 +46,25 @@ def test_an_edit_outside_the_docs_runs_no_check(repo, hook, monkeypatch):
     assert hook("stop") == (0, "", "")        # and this session has nothing to answer for
 
 
+def test_only_pages_and_terms_count_when_the_docs_folder_is_the_project(repo, hook, monkeypatch):
+    """An earlier version checked everything after an edit of any file, and then held a session that only wrote code."""
+    repo.write("wutt.yaml", "version: 1\ndocs: .\nglossary: terms\nexclude: [drafts/]\n")
+    repo.write("terms/tiler.yaml", "name: tiler\nsummary: The part that cuts a layer into tiles.\n")
+    repo.write("terms/README.md", "How we name things.\n")
+    repo.write("a.md", "The [x](term:nope).\n")
+    repo.write("venv/pyvenv.cfg", "")
+    with monkeypatch.context() as m:
+        m.setattr(hooks, "_check", lambda config: pytest.fail("a full check ran"))
+        for other in ("src/main.py", "data.yaml", "terms/README.md", "drafts/b.md", ".github/c.md",
+                      "node_modules/pkg/README.md", "venv/lib/README.md"):
+            assert hook("post-edit", other) == (0, "", ""), other
+        assert hook("stop") == (0, "", "")
+    code, err, _ = hook("post-edit", "terms/tiler.yaml")
+    assert code == 2 and "D102" in err and "R101" not in err    # the old error on the page isn't news
+    assert hook("stop")[0] == 2
+    assert hook("post-edit", "a.md")[0] == 2
+
+
 def test_a_glossary_outside_the_docs_folder_counts(repo, hook):
     repo.write("wutt.yaml", "version: 1\nglossary: terms\n")
     repo.write("terms/tiler.yaml", "name: tiler\n")

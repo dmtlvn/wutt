@@ -37,7 +37,7 @@ Both the hooks and the skill run wutt. If wutt is installed inside the project, 
 
 | Hook | What it does |
 |---|---|
-| `post-edit` | After the agent edits a page, a [term entry](term:term_entry) or `wutt.yaml`, wutt checks the docs. An edit of any other file costs almost nothing, because wutt only looks at its path. It passes back the errors on that page, the warnings that are new since that page's last check, and any new errors the edit caused on other pages. The agent sees each reminder once, not after every edit. |
+| `post-edit` | After the agent edits a page, a [term entry](term:term_entry) or `wutt.yaml`, wutt checks the docs. An edit of any other file costs almost nothing, because wutt only looks at its path, and it doesn't count as working on the docs, even if the docs folder is the whole project. It passes back the errors on that page, the warnings that are new since that page's last check, and any new errors the edit caused on other pages. The agent sees each reminder once, not after every edit. |
 | `stop` | When the agent tries to finish, wutt blocks only while errors remain: only rules the project made mandatory. Warnings never block, and neither does a session that didn't edit the docs. If the agent tries again with exactly the same errors, wutt lets it stop and shows you the report, so a stuck agent doesn't loop forever. |
 
 wutt finds the project from the edited file, so an edit in a Git worktree is checked by that worktree's docs. If `wutt.yaml` itself is broken, the agent hears about it when it edits that file or a page.

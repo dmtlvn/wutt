@@ -188,7 +188,22 @@ class Settings:
         for sel in [*self.select, *self.extend_select, *self.ignore]:
             if not registry.resolve(sel):
                 raise ConfigError(f"command line: '{sel}' is not a rule, rule name, category or 'all'")
+        for sel in [*self.select, *self.extend_select]:
+            if problem := self._preview_problem(sel):
+                raise ConfigError(f"command line: {problem}")
         self._options: dict[str, Any] = {}
+
+    def _preview_problem(self, selector: str) -> str | None:
+        """Why a rule that someone asked for by its code or name doesn't run, if it doesn't."""
+        if self.config.preview or registry.specificity(selector) < 2:
+            return None
+        return next((f"{r.code} {r.name} is a preview rule, so it doesn't run. Set `preview: true` in {CONFIG_NAME} "
+                     "to use it." for r in registry.resolve(selector) if r.status == "preview"), None)
+
+    def not_run(self) -> list[str]:
+        """The rules that the configuration turns on by their code or name and that don't run all the same."""
+        asked = [e for layer in self.layers for e in layer.entries if e.level not in (None, OFF)]
+        return [f"{e.source}: {problem}" for e in asked if (problem := self._preview_problem(e.selector))]
 
     def _base_level(self, rule: type[registry.Rule], doc_rel: str | None) -> tuple[str, str]:
         level, source = rule.default, "default"

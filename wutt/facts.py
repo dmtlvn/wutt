@@ -10,6 +10,7 @@ import posixpath
 import re
 import urllib.parse
 from collections import defaultdict
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -18,7 +19,7 @@ import pathspec
 from . import files
 from .config import CONFIG_NAME, Config, ConfigError, find_config, load_config
 from .diagnostics import plural
-from .glossary import CForm, Glossary, Term, load_glossary
+from .glossary import ENTRY_FILES, CForm, Glossary, Term, load_glossary
 from .graph import Graph
 from .parse import HTML, MARKDOWN, TAGGED, Block, Link, Page, parse_page
 
@@ -419,21 +420,38 @@ class Facts:
 HIDDEN = ".*/"   # folders such as .github and .claude: rarely docs, but a project may want them
 
 
+def folders(root: Path, config: Config) -> tuple[Path, Path]:
+    """The docs folder and the glossary folder."""
+    return (root / config.docs).resolve(), (root / (config.glossary or f"{config.docs}/glossary")).resolve()
+
+
 def discover(root: Path, config: Config) -> dict[str, Path]:
-    docs = (root / config.docs).resolve()
-    glossary = (root / (config.glossary or f"{config.docs}/glossary")).resolve()
+    docs, _ = folders(root, config)
+    is_page = _page_test(root, config)
+    # A symlinked page keeps the place it has in the docs.
+    return {p.relative_to(docs).as_posix(): p for p in files.docs_files(docs) if is_page(p)}
+
+
+def concerns_docs(path: Path, root: Path, config: Config) -> bool:
+    """Whether a file is a page or a term entry. The hook asks after every edit, so this reads no other file."""
+    docs, glossary = folders(root, config)
+    if path.parent == glossary:
+        return path.suffix in ENTRY_FILES
+    return files.in_docs(path, docs) and _page_test(root, config)(path)
+
+
+def _page_test(root: Path, config: Config) -> Callable[[Path], bool]:
+    """A test for files in the docs folder: is this one a page?"""
+    docs, glossary = folders(root, config)
     include = pathspec.GitIgnoreSpec.from_lines(config.include)
     exclude = pathspec.GitIgnoreSpec.from_lines([HIDDEN, *config.exclude])   # so `!.github/` brings one back
-    out = {}
-    for p in files.docs_files(docs):
-        if p.suffix.lower() not in (*MARKDOWN, *HTML):
-            continue
-        if glossary in p.resolve().parents:
-            continue
-        doc_rel = p.relative_to(docs).as_posix()   # a symlinked page keeps the place it has in the docs
-        if include.match_file(doc_rel) and not exclude.match_file(doc_rel):
-            out[doc_rel] = p
-    return out
+
+    def is_page(path: Path) -> bool:
+        if path.suffix.lower() not in (*MARKDOWN, *HTML) or glossary in path.resolve().parents:
+            return False
+        doc_rel = path.relative_to(docs).as_posix()
+        return include.match_file(doc_rel) and not exclude.match_file(doc_rel)
+    return is_page
 
 
 def locate(config_path: Path | None = None, start: Path | None = None) -> tuple[Path, Config, dict[str, int]]:
@@ -460,7 +478,7 @@ def load(config_path: Path | None = None, start: Path | None = None) -> Facts:
             rules.load_plugins([(root / p).resolve() for p in config.plugins])
         except Exception as e:
             raise ConfigError(f"plugins: {type(e).__name__}: {e}") from None
-    glossary = load_glossary((root / (config.glossary or f"{config.docs}/glossary")).resolve(), root,
+    glossary = load_glossary(folders(root, config)[1], root,
                              config.matching.common_word_zipf, config.matching.regex_timeout_ms / 1000)
     pages = {d: _parse(p, _norm(posixpath.join(config.docs, d))) for d, p in discover(root, config).items()}
     return Facts(root, config, path, lines, glossary, pages)

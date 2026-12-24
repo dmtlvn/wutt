@@ -13,7 +13,7 @@ from pathlib import Path
 from .config import CONFIG_NAME, ConfigError, Settings, find_config, load_config
 from .diagnostics import ERROR, Diagnostic, format_agent, plural
 from .engine import run
-from .facts import load
+from .facts import concerns_docs, load
 from .files import read_cache, write_cache
 from .parse import HTML, MARKDOWN
 
@@ -62,7 +62,7 @@ def _post_edit(data: dict) -> int:
         return 0  # not a wutt project
     root = config.parent
     try:
-        if not _concerns_docs(path, config):
+        if path != config and not concerns_docs(path, root, load_config(config)[0]):
             return 0
         _remember(data, root)
         diags = _check(config)
@@ -86,15 +86,6 @@ def _post_edit(data: dict) -> int:
         return 0
     print(_skill_hint(root, data) + format_agent(report), file=sys.stderr)
     return 2
-
-
-def _concerns_docs(path: Path, config: Path) -> bool:
-    """Whether an edited file is a page, a term entry or wutt.yaml. This runs after every edit, so it is cheap."""
-    if path == config:
-        return True
-    cfg, _ = load_config(config)
-    folders = [cfg.docs, *([cfg.glossary] if cfg.glossary else [])]
-    return any((config.parent / f).resolve() in path.parents for f in folders)
 
 
 def _skill_hint(root: Path, data: dict) -> str:
