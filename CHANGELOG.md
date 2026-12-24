@@ -4,6 +4,7 @@
 
 ### Added
 
+- Support for Codex. `wutt init --agent codex` installs the hooks and the skill. See [Working with agents](docs/working-with-agents.md).
 - A MkDocs plugin, `wutt`. Definitions and term links get tooltips, term links lead to the definition, and a glossary page lists every term. It also converts pages written in HTML, with their links to Markdown pages. See [Publishing the docs](docs/publishing.md).
 - `wutt term list` prints every term. With `--undetected`, it prints the terms that wutt doesn't look for in plain text because their names are common words, and how often the docs use those words. See [Managing the glossary](docs/managing-the-glossary.md#forms).
 
@@ -15,6 +16,7 @@
 - wutt no longer reads `node_modules`, Python virtual environments or folders whose name starts with a dot. With `docs: .`, it used to check them, and `--fix` could rewrite files in installed packages. To read a folder such as `.github`, add `"!.github/"` to `exclude`.
 - The `strict` preset leaves O110 (distant-inheritance) off, because it reported nearly every mention on docs with a long reading order. To keep it, add `O110: error` under `rules`.
 - `wutt render`, `term-style: highlight` and the interface for a project's own rules are now marked as unstable. See [What may still change](docs/adopting.md#what-may-still-change).
+- `wutt skill install` without `--dir` updates every copy of the skill in the project, in `.claude/skills` and `.agents/skills`.
 
 ### Fixed
 

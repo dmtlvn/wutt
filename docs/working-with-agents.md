@@ -33,12 +33,28 @@ This adds two hooks and one permission to `.claude/settings.json`, and writes th
 
 Both the hooks and the skill run wutt. If wutt is installed inside the project, for example in `.venv`, `wutt init` writes that path instead of the bare name. Otherwise `wutt` has to be on the `PATH` of the shell Claude Code starts. `--command` sets it by hand, as in `wutt init --agent claude --command tools/venv/bin/wutt`.
 
+## Setting up Codex
+
+To set up Codex, run:
+
+```sh
+wutt init --agent codex
+```
+
+This adds the same two hooks to `.codex/hooks.json`, and writes the skill to `.agents/skills/wutt/SKILL.md`. Codex doesn't run a project's hooks until a person has agreed. Trust the project when Codex asks, then type `/hooks` in Codex and approve the two hooks. After a change to a hook, Codex asks again.
+
+If you use both agents, run `wutt init` once for each.
+
 ## The hooks
+
+Both agents get the same two hooks:
 
 | Hook | What it does |
 |---|---|
 | `post-edit` | After the agent edits a page, a [term entry](term:term_entry) or `wutt.yaml`, wutt checks the docs. An edit of any other file costs almost nothing, because wutt only looks at its path, and it doesn't count as working on the docs, even if the docs folder is the whole project. It passes back the errors on that page, the warnings that are new since that page's last check, and any new errors the edit caused on other pages. The agent sees each reminder once, not after every edit. |
 | `stop` | When the agent tries to finish, wutt blocks only while errors remain: only rules the project made mandatory. Warnings never block, and neither does a session that didn't edit the docs. If the agent tries again with exactly the same errors, wutt lets it stop and shows you the report, so a stuck agent doesn't loop forever. |
+
+In Codex, one edit can change several files. wutt then reports on all of them together.
 
 wutt finds the project from the edited file, so an edit in a Git worktree is checked by that worktree's docs. If `wutt.yaml` itself is broken, the agent hears about it when it edits that file or a page.
 
@@ -46,7 +62,7 @@ The hooks report in a compact format meant for agents: errors first, then warnin
 
 ## The skill
 
-A Claude Code skill is a set of instructions that the agent loads when a task calls for them. The agent always sees the skill's one-line description, which tells it to load the skill before working on the docs, and reads the rest only then.
+A skill is a set of instructions that the agent loads when a task calls for them. The agent always sees the skill's one-line description, which tells it to load the skill before working on the docs, and reads the rest only then.
 
 The wutt skill has two parts:
 
@@ -72,9 +88,10 @@ The term list is there so that the agent uses the project's names from the start
 
 Some details:
 
-- **What the skill may run.** While the skill is active, the agent may run the wutt commands that only read without asking: `wutt scope`, `wutt term show`, `wutt rule`, `wutt config show`, `wutt ignores` and `wutt spine`. Commands that change files still ask. Because the skill grants this, Claude Code asks before the agent loads it, unless `Skill(wutt)` is allowed, which `wutt init` does.
-- **When it loads.** The agent decides from the description. For a small edit, it may skip the skill; the hooks still catch the problems, and their first report points to the skill. You can load it yourself by typing `/wutt`, or add a line to `CLAUDE.md` such as "Load the wutt skill before working in docs/".
-- **Updating it.** The skill file records the wutt version that wrote it. After an upgrade, the project part tells the agent to suggest `wutt skill install`, which rewrites the file. `wutt init` never replaces an existing skill, so you can edit yours; `wutt skill install` would then overwrite your changes.
+- **How the project part gets there.** Claude Code runs `wutt skill context` when it loads the skill, so the agent sees the result at once. Codex shows the agent the command, and the skill tells the agent to run it.
+- **What the skill may run.** In Claude Code, while the skill is active, the agent may run the wutt commands that only read without asking: `wutt scope`, `wutt term show`, `wutt rule`, `wutt config show`, `wutt ignores` and `wutt spine`. Commands that change files still ask. Because the skill grants this, it asks before the agent loads it, unless `Skill(wutt)` is allowed, which `wutt init` does.
+- **When it loads.** The agent decides from the description. For a small edit, it may skip the skill; the hooks still catch the problems, and their first report points to the skill. In Claude Code, you can load it yourself by typing `/wutt`. You can also add a line to `CLAUDE.md` or `AGENTS.md` such as "Load the wutt skill before working in docs/".
+- **Updating it.** The skill file records the wutt version that wrote it. After an upgrade, the project part tells the agent to suggest `wutt skill install`, which rewrites every copy in the project. `wutt init` never replaces an existing skill, so you can edit yours; `wutt skill install` would then overwrite your changes.
 
 ## The writing loop
 
@@ -92,6 +109,14 @@ The skill ends its advice on diagnostics with one instruction that matters more 
 ## Other agents
 
 The skill uses the open Agent Skills format, which other agents read too. `wutt skill install --dir PATH` writes it to `PATH/wutt/SKILL.md`, wherever the agent looks for skills. An agent that doesn't run the command in the skill sees the command instead of the project part, and the skill tells it to run that command.
+
+Antigravity looks in `.agents/skills`, the same folder as Codex:
+
+```sh
+wutt skill install --dir .agents/skills
+```
+
+It may ask before it runs a wutt command. wutt has no hooks for Antigravity yet, so the agent checks the docs only when it follows the skill or you ask it to.
 
 For an agent without skills, add the conventions to its instructions, such as `AGENTS.md`:
 

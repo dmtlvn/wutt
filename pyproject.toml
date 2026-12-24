@@ -11,7 +11,7 @@ requires-python = ">=3.11"
 license = "MIT AND CC-BY-SA-4.0"   # the second is for the word list in wutt/data
 license-files = ["LICENSE", "wutt/data/README.md"]
 authors = [{name = "Dmytro Levin"}]
-keywords = ["documentation", "linter", "glossary", "terminology", "markdown", "ai-agents", "claude-code"]
+keywords = ["documentation", "linter", "glossary", "terminology", "markdown", "ai-agents", "claude-code", "codex"]
 classifiers = [
   "Development Status :: 4 - Beta",
   "Environment :: Console",

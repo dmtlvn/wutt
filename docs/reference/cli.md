@@ -15,7 +15,7 @@ Every command looks for `wutt.yaml` in the current folder and its parents, or ta
 | [`wutt export`](#wutt-export) | Export the terms and links as JSON |
 | [`wutt init`](#wutt-init) | Set up a project |
 | [`wutt skill`](#wutt-skill) | Show or install the agent skill |
-| [`wutt hook claude`](#wutt-hook-claude) | The Claude Code hook adapter |
+| [`wutt hook`](#wutt-hook) | The hook adapters for Claude Code and Codex |
 
 ## wutt check
 
@@ -127,26 +127,27 @@ wutt export json [--out FILE]     # terms, the reading order and the links betwe
 ## wutt init
 
 ```sh
-wutt init [--docs DIR] [--agent claude] [--command CMD]
+wutt init [--docs DIR] [--agent claude|codex] [--command CMD]
 ```
 
-Creates `wutt.yaml` and the glossary folder, leaving existing files alone. With `--agent claude`, it also adds the wutt hooks to `.claude/settings.json`, allows the agent to load the skill, and installs the skill unless `.claude/skills/wutt/SKILL.md` exists. `--command` says how the agent runs wutt, relative to the project; by default that is the wutt running now if it is installed inside the project, and `wutt` otherwise.
+Creates `wutt.yaml` and the glossary folder, leaving existing files alone. With `--agent claude`, it also adds the wutt hooks to `.claude/settings.json`, allows the agent to load the skill, and installs the skill unless `.claude/skills/wutt/SKILL.md` exists. With `--agent codex`, it adds the hooks to `.codex/hooks.json` and installs the skill in `.agents/skills`. `--command` says how the agent runs wutt, relative to the project; by default that is the wutt running now if it is installed inside the project, and `wutt` otherwise.
 
 ## wutt skill
 
 ```sh
 wutt skill show [--command CMD]      # the skill for this project
 wutt skill install [--dir DIR] [--command CMD]
-                                     # write it to DIR/wutt/SKILL.md; DIR is .claude/skills by default
+                                     # write it to DIR/wutt/SKILL.md
 wutt skill context [--skill-version VERSION]
 ```
 
-`install` replaces an existing file. `context` prints the part of the skill that describes this project: the errors and warnings now, the mandatory rules, and every term with the names to avoid. The skill runs it each time it loads. It always exits with 0, because a failing command would stop the skill from loading at all; with `--skill-version`, it also says when the skill was written by another version of wutt.
+`install` replaces an existing file. Without `--dir`, it updates each copy in `.claude/skills` and `.agents/skills`, and writes a first one to `.claude/skills`. `context` prints the part of the skill that describes this project: the errors and warnings now, the mandatory rules, and every term with the names to avoid. The skill runs it each time it loads. It always exits with 0, because a failing command would stop the skill from loading at all; with `--skill-version`, it also says when the skill was written by another version of wutt.
 
-## wutt hook claude
+## wutt hook
 
 ```sh
 wutt hook claude --event post-edit|stop
+wutt hook codex --event post-edit|stop
 ```
 
-Reads Claude Code's hook input as JSON on standard input. It answers with exit code 0 to let the step proceed, or 2 to send the report on standard error back to the agent. A message for the user goes to standard output, as Claude Code's `systemMessage`. In a folder without `wutt.yaml`, it always lets the step proceed. [Working with agents](../working-with-agents.md) explains what each event does.
+Reads the hook input of Claude Code or Codex as JSON on standard input. It answers with exit code 0 to let the step proceed, or 2 to send the report on standard error back to the agent. A message for the user goes to standard output, as `systemMessage` in JSON. After an edit in Codex, the exit code is always 0 and the report goes to standard output as `additionalContext`, because Codex would otherwise show the report instead of the result of the edit. In a folder without `wutt.yaml`, it always lets the step proceed. [Working with agents](../working-with-agents.md) explains what each event does.

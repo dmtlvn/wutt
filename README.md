@@ -47,10 +47,10 @@ wutt check
 ## With an agent
 
 ```sh
-wutt init --agent claude
+wutt init --agent claude      # or codex
 ```
 
-This sets up Claude Code with a hook that reports problems after each edit, a hook that holds the agent while errors remain, and a skill that teaches it your terms before it writes. Other agents can use the skill and the command line, but have no hooks yet. [Working with agents](docs/working-with-agents.md) has the details.
+This sets up Claude Code or Codex with a hook that reports problems after each edit, a hook that holds the agent while errors remain, and a skill that teaches it your terms before it writes. Other agents, such as Antigravity, can use the skill and the command line, but have no hooks yet. [Working with agents](docs/working-with-agents.md) has the details.
 
 ## What it checks
 

@@ -34,6 +34,8 @@ app.add_typer(hook_app, name="hook")
 app.add_typer(skill_app, name="skill")
 
 FIX_ROUNDS = 10
+HOOK_FILES = {"claude": ".claude/settings.json", "codex": ".codex/hooks.json"}
+EDIT_TOOLS = {"claude": "Edit|Write", "codex": "apply_patch"}
 ConfigOpt = Annotated[Optional[Path], typer.Option("--config", "-c", help=f"Path to {CONFIG_NAME}.")]
 
 
@@ -551,14 +553,14 @@ CommandOpt = Annotated[Optional[str], typer.Option("--command", help="How the ag
 
 
 @app.command()
-def init(agent: Annotated[Optional[str], typer.Option(help="Also set up this agent: claude")] = None,
+def init(agent: Annotated[Optional[str], typer.Option(help="Also set up this agent: claude or codex")] = None,
          docs: Annotated[Optional[str], typer.Option(help="The docs folder; docs by default")] = None,
          command: CommandOpt = None):
     """Create wutt.yaml and the glossary folder in the current folder."""
     if agent is not None:
-        _one_of("--agent", agent, ("claude",))
+        _one_of("--agent", agent, tuple(HOOK_FILES))
     root = Path.cwd()
-    settings = _claude_settings(root) if agent else {}   # read first: a problem here must not leave a half-made setup
+    settings = _hook_settings(root / HOOK_FILES[agent]) if agent else {}   # first: a problem here must change nothing
     cfg = root / CONFIG_NAME
     if cfg.exists():
         try:
@@ -573,53 +575,73 @@ def init(agent: Annotated[Optional[str], typer.Option(help="Also set up this age
         typer.echo(f"Created {CONFIG_NAME}.")
     (root / (config.glossary or f"{config.docs}/glossary")).mkdir(parents=True, exist_ok=True)
     if agent:
-        _init_claude(root, settings, command or skill.default_command(root))
+        _init_agent(root, agent, settings, command or skill.default_command(root))
 
 
-def _claude_settings(root: Path) -> dict:
-    path = root / ".claude" / "settings.json"
+def _hook_settings(path: Path) -> dict:
     if not path.is_file():
         return {}
+    name = f"{path.parent.name}/{path.name}"
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except ValueError as e:
-        _fail(f".claude/settings.json isn't plain JSON, so wutt can't add its hooks: {e}")
+        _fail(f"{name} isn't plain JSON, so wutt can't add its hooks: {e}")
     if not isinstance(data, dict):
-        _fail(".claude/settings.json isn't a JSON object, so wutt can't add its hooks")
+        _fail(f"{name} isn't a JSON object, so wutt can't add its hooks")
     return data
 
 
-def _init_claude(root: Path, data: dict, command: str) -> None:
-    run_wutt = f'"$CLAUDE_PROJECT_DIR"/{command}' if "/" in command and not command.startswith(("/", "~")) else command
+def _init_agent(root: Path, agent: str, data: dict, command: str) -> None:
     hooks_cfg = data.setdefault("hooks", {})
-    for event, name, matcher in (("PostToolUse", "post-edit", "Edit|Write"), ("Stop", "stop", None)):
-        entry: dict = {"hooks": [{"type": "command", "command": f"{run_wutt} hook claude --event {name}"}]}
+    for event, name, matcher in (("PostToolUse", "post-edit", EDIT_TOOLS[agent]), ("Stop", "stop", None)):
+        run = f"wutt hook {agent} --event {name}"
+        entry: dict = {"hooks": [{"type": "command", "command": _from_project(root, agent, command) + run[4:]}]}
         if matcher:
             entry = {"matcher": matcher, **entry}
         existing = hooks_cfg.setdefault(event, [])
-        if not any(f"wutt hook claude --event {name}" in h.get("command", "") for e in existing
-                   for h in e.get("hooks", [])):
+        if not any(run in h.get("command", "") for e in existing for h in e.get("hooks", [])):
             existing.append(entry)
-    # The skill pre-approves read-only wutt commands, so Claude Code asks before the agent loads it.
-    allow = data.setdefault("permissions", {}).setdefault("allow", [])
-    if "Skill(wutt)" not in allow:
-        allow.append("Skill(wutt)")
-    settings = root / ".claude" / "settings.json"
+    if agent == "claude":
+        # The skill pre-approves read-only wutt commands, so Claude Code asks before the agent loads it.
+        allow = data.setdefault("permissions", {}).setdefault("allow", [])
+        if "Skill(wutt)" not in allow:
+            allow.append("Skill(wutt)")
+    settings = root / HOOK_FILES[agent]
     settings.parent.mkdir(exist_ok=True)
     settings.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    typer.echo("Installed Claude Code hooks in .claude/settings.json, and allowed the agent to load the skill.")
-    path = root / ".claude" / "skills" / "wutt" / "SKILL.md"
-    if path.exists():
-        typer.echo("Kept .claude/skills/wutt/SKILL.md; `wutt skill install` replaces it.")
+    typer.echo(f"Installed hooks in {HOOK_FILES[agent]}" + (
+        ", and allowed the agent to load the skill." if agent == "claude" else
+        ". Codex runs them after you trust the project and approve them with /hooks in Codex."))
+    folder = skill.FOLDERS[agent]
+    if (root / folder / "wutt" / "SKILL.md").exists():
+        typer.echo(f"Kept {folder}/wutt/SKILL.md; `wutt skill install` replaces it.")
     else:
-        skill.install(_load(root / CONFIG_NAME), path.parent.parent, command)
-        typer.echo("Installed the wutt skill in .claude/skills/wutt/SKILL.md.")
+        skill.install(_load(root / CONFIG_NAME), root / folder, command)
+        typer.echo(f"Installed the wutt skill in {folder}/wutt/SKILL.md.")
+
+
+def _from_project(root: Path, agent: str, command: str) -> str:
+    """The command for a hook, which may start in any folder of the project."""
+    if "/" not in command or command.startswith(("/", "~")):
+        return command
+    if agent == "claude":
+        return f'"$CLAUDE_PROJECT_DIR"/{command}'
+    top = next((d for d in [root, *root.parents] if (d / ".git").exists()), None)
+    if top is None or os.name == "nt":   # without Git, Codex reads the hooks only when it starts in this folder
+        return command
+    return "/".join(['"$(git rev-parse --show-toplevel)"', *root.relative_to(top).parts, command])
 
 
 @hook_app.command("claude")
 def hook_claude(event: Annotated[str, typer.Option(help="post-edit or stop")]):
     """Claude Code hook: reads the hook JSON on stdin."""
     raise typer.Exit(hooks.claude(event, sys.stdin.read()))
+
+
+@hook_app.command("codex")
+def hook_codex(event: Annotated[str, typer.Option(help="post-edit or stop")]):
+    """Codex hook: reads the hook JSON on stdin."""
+    raise typer.Exit(hooks.codex(event, sys.stdin.read()))
 
 
 @skill_app.command("show")
@@ -631,13 +653,14 @@ def skill_show(command: CommandOpt = None, config: ConfigOpt = None):
 
 @skill_app.command("install")
 def skill_install(folder: Annotated[Optional[Path], typer.Option("--dir", help="The skills folder; by default "
-                                                                  ".claude/skills next to wutt.yaml")] = None,
+                                                                  "each one in the project with a copy, or "
+                                                                  ".claude/skills")] = None,
                   command: CommandOpt = None, config: ConfigOpt = None):
     """Write the skill to DIR/wutt/SKILL.md, replacing an earlier copy."""
     facts = _load(config)
-    path = skill.install(facts, folder or facts.root / ".claude" / "skills",
-                         command or skill.default_command(facts.root))
-    typer.echo(f"Wrote {path}.")
+    for target in [folder] if folder else skill.installed(facts.root):
+        path = skill.install(facts, target, command or skill.default_command(facts.root))
+        typer.echo(f"Wrote {path}.")
 
 
 @skill_app.command("context")

@@ -17,6 +17,7 @@ from .facts import Facts, load
 from .glossary import Term
 from .ruledocs import _order
 
+FOLDERS = {"claude": ".claude/skills", "codex": ".agents/skills"}   # where each agent looks, from the project
 SUMMARY_LIMIT = 100   # above this many terms, the term list leaves out summaries, forms and definition sites
 
 
@@ -41,6 +42,12 @@ def install(facts: Facts, folder: Path, command: str = "wutt") -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(render(facts, command), encoding="utf-8")
     return path
+
+
+def installed(root: Path) -> list[Path]:
+    """The skill folders of this project that have a copy, or the one for Claude Code if none has."""
+    folders = [root / f for f in FOLDERS.values()]
+    return [f for f in folders if (f / "wutt" / "SKILL.md").is_file()] or [root / FOLDERS["claude"]]
 
 
 def context(config_path: Path | None = None, skill_version: str | None = None) -> str:

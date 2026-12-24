@@ -1,4 +1,5 @@
 import json
+import os
 import re
 from itertools import takewhile
 
@@ -77,6 +78,46 @@ def test_install(tmp_path):
     assert r.read(".claude/skills/wutt/SKILL.md").startswith("---\nname: wutt\n")
     r.cli("skill", "install", "--dir", "elsewhere")
     assert (r.root / "elsewhere/wutt/SKILL.md").is_file()
+
+
+def test_install_for_codex(tmp_path):
+    r = Repo(tmp_path)
+    (r.root / ".git").mkdir()
+    r.write(".codex/hooks.json", '{"hooks": {"Stop": [{"hooks": [{"type": "command", "command": "mine"}]}]}}\n')
+    out = r.cli("init", "--agent", "codex", "--command", "tools/wutt").output
+    assert "/hooks" in out                                         # Codex runs them only after a person approves them
+    found = json.loads(r.read(".codex/hooks.json"))["hooks"]
+    assert [h["command"] for e in found["Stop"] for h in e["hooks"]][0] == "mine" and len(found["Stop"]) == 2
+    assert found["PostToolUse"][0]["matcher"] == "apply_patch"
+    command = found["PostToolUse"][0]["hooks"][0]["command"]
+    assert command.endswith("tools/wutt hook codex --event post-edit")
+    assert r.read(".agents/skills/wutt/SKILL.md").startswith("---\nname: wutt\n")
+    assert not (r.root / ".claude").exists()
+    before = r.read(".codex/hooks.json")
+    assert "Kept .agents/skills/wutt/SKILL.md" in r.cli("init", "--agent", "codex").output
+    assert r.read(".codex/hooks.json") == before                   # a second run adds nothing
+
+
+def test_the_codex_hook_finds_wutt_from_any_folder(tmp_path):
+    """Codex runs a hook in the folder where the session started, which may be below the project."""
+    r = Repo(tmp_path)
+    (r.root / ".git").mkdir()
+    project = Repo(r.root / "sub")
+    project.write("x.txt", "")
+    project.cli("init", "--agent", "codex", "--command", ".venv/bin/wutt")
+    command = json.loads(project.read(".codex/hooks.json"))["hooks"]["Stop"][0]["hooks"][0]["command"]
+    prefix = "" if os.name == "nt" else '"$(git rev-parse --show-toplevel)"/sub/'
+    assert command == f"{prefix}.venv/bin/wutt hook codex --event stop"
+
+
+def test_install_updates_every_copy_of_the_skill(tmp_path):
+    r = Repo(tmp_path)
+    for agent in ("claude", "codex"):
+        r.cli("init", "--agent", agent)
+        r.write(f"{skill.FOLDERS[agent]}/wutt/SKILL.md", "old\n")
+    r.cli("skill", "install")
+    for agent in ("claude", "codex"):
+        assert r.read(f"{skill.FOLDERS[agent]}/wutt/SKILL.md").startswith("---\nname: wutt\n")
 
 
 def test_hook_names_the_skill_once_per_session(tmp_path, capsys):
