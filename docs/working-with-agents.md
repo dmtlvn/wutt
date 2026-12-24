@@ -14,13 +14,17 @@ To set up Claude Code in a project, run:
 wutt init --agent claude
 ```
 
-This adds two hooks and one permission to `.claude/settings.json`, and writes the skill to `.claude/skills/wutt/SKILL.md`:
+This adds hooks for three events and one permission to `.claude/settings.json`, and writes the skill to `.claude/skills/wutt/SKILL.md`:
 
 ```json
 {
   "hooks": {
     "PostToolUse": [
-      { "matcher": "Edit|Write",
+      { "matcher": "Edit|Write|Bash|PowerShell",
+        "hooks": [{ "type": "command", "command": "wutt hook claude --event post-edit" }] }
+    ],
+    "PostToolUseFailure": [
+      { "matcher": "Bash|PowerShell",
         "hooks": [{ "type": "command", "command": "wutt hook claude --event post-edit" }] }
     ],
     "Stop": [
@@ -41,20 +45,27 @@ To set up Codex, run:
 wutt init --agent codex
 ```
 
-This adds the same two hooks to `.codex/hooks.json`, and writes the skill to `.agents/skills/wutt/SKILL.md`. Codex doesn't run a project's hooks until a person has agreed. Trust the project when Codex asks, then type `/hooks` in Codex and approve the two hooks. After a change to a hook, Codex asks again.
+This adds the hooks to `.codex/hooks.json`, and writes the skill to `.agents/skills/wutt/SKILL.md`. Codex doesn't run a project's hooks until a person has agreed. Trust the project when Codex asks, then type `/hooks` in Codex and approve the three hooks. After a change to a hook, Codex asks again.
 
-If you use both agents, run `wutt init` once for each.
+If you use both agents, run `wutt init` once for each. After an upgrade of wutt, run it again: it updates the hooks it wrote, and leaves everything else in the file alone.
 
 ## The hooks
 
-Both agents get the same two hooks:
+Both agents get the same hooks:
 
 | Hook | What it does |
 |---|---|
-| `post-edit` | After the agent edits a page, a [term entry](term:term_entry) or `wutt.yaml`, wutt checks the docs. An edit of any other file costs almost nothing, because wutt only looks at its path, and it doesn't count as working on the docs, even if the docs folder is the whole project. It passes back the errors on that page, the warnings that are new since that page's last check, and any new errors the edit caused on other pages. The agent sees each reminder once, not after every edit. |
+| `post-edit` | After the agent edits a page, a [term entry](term:term_entry) or `wutt.yaml`, wutt checks the docs. An edit of any other file costs almost nothing, because wutt only looks at its path, and it doesn't count as working on the docs, even if the docs folder is the whole project. After a shell command, wutt looks for pages, entries and settings that changed while the command ran. It passes back the errors on that page, the warnings that are new since that page's last check, and any new errors the edit caused on other pages. The agent sees each reminder once, not after every edit. |
 | `stop` | When the agent tries to finish, wutt blocks only while errors remain: only rules the project made mandatory. Warnings never block, and neither does a session that didn't edit the docs. If the agent tries again with exactly the same errors, wutt lets it stop and shows you the report, so a stuck agent doesn't loop forever. |
 
-In Codex, one edit can change several files. wutt then reports on all of them together.
+One edit or command can change several files. wutt then reports on all of them together. Codex gets a third hook, `pre-shell`, which only notes when a shell command starts, because Codex doesn't say how long the command ran.
+
+After a shell command, wutt has to work out who changed a page:
+
+- **A page that you save** counts as the agent's only if you save it while a command of the agent runs.
+- **An edit by another session** counts for that session, not for this one.
+- **Pages that Git brings in,** as `git pull` and `git switch` do, don't count, as long as they are the same as in the last commit.
+- **A command that keeps running in the background** goes unnoticed: the hook runs when it starts, and no hook runs when it ends.
 
 wutt finds the project from the edited file, so an edit in a Git worktree is checked by that worktree's docs. If `wutt.yaml` itself is broken, the agent hears about it when it edits that file or a page.
 
@@ -145,4 +156,4 @@ Without hooks, the agent has to run `wutt check -f agent` itself, after each pag
 | Mark every mention as a forward mention | O102 and O108 need a definition on the same page, and O109 limits each forward mention to its paragraph |
 | Rephrase around a rejected form | Nothing deterministic; review, and V103 for repeated new phrases |
 
-The hooks make the right path the easy one, but they aren't a security boundary: an agent can still write files from a shell, and the hooks don't see those edits. The real gate is CI and code review, described in [Adopting wutt](adopting.md).
+The hooks make the right path the easy one, but they aren't a security boundary: an agent can still write a page in a way they don't see, such as with a command in the background. The real gate is CI and code review, described in [Adopting wutt](adopting.md).

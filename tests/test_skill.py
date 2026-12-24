@@ -3,6 +3,7 @@ import os
 import re
 from itertools import takewhile
 
+import pytest
 from conftest import Repo
 from ruamel.yaml import YAML
 from test_cli import hook, npu
@@ -88,7 +89,7 @@ def test_install_for_codex(tmp_path):
     assert "/hooks" in out                                         # Codex runs them only after a person approves them
     found = json.loads(r.read(".codex/hooks.json"))["hooks"]
     assert [h["command"] for e in found["Stop"] for h in e["hooks"]][0] == "mine" and len(found["Stop"]) == 2
-    assert found["PostToolUse"][0]["matcher"] == "apply_patch"
+    assert found["PostToolUse"][0]["matcher"] == "apply_patch|Bash" and found["PreToolUse"][0]["matcher"] == "Bash"
     command = found["PostToolUse"][0]["hooks"][0]["command"]
     assert command.endswith("tools/wutt hook codex --event post-edit")
     assert r.read(".agents/skills/wutt/SKILL.md").startswith("---\nname: wutt\n")
@@ -96,6 +97,35 @@ def test_install_for_codex(tmp_path):
     before = r.read(".codex/hooks.json")
     assert "Kept .agents/skills/wutt/SKILL.md" in r.cli("init", "--agent", "codex").output
     assert r.read(".codex/hooks.json") == before                   # a second run adds nothing
+
+
+@pytest.mark.parametrize("agent, file, old", [("claude", ".claude/settings.json", "Edit|Write"),
+                                              ("codex", ".codex/hooks.json", "apply_patch")])
+def test_init_updates_the_hooks_of_an_older_version(tmp_path, agent, file, old):
+    """They ran only after edits, not after shell commands."""
+    r = Repo(tmp_path)
+    ours = {"type": "command", "command": f"tools/wutt hook {agent} --event post-edit", "timeout": 30}
+    mine = {"type": "command", "command": "mine"}
+    stop = {"hooks": [{"type": "command", "command": f"tools/wutt hook {agent} --event stop"}]}
+    empty = {"matcher": "Read", "hooks": []}
+    entries = [{"matcher": old, "hooks": [mine, ours]}, empty]
+    r.write(file, json.dumps({"hooks": {"PostToolUse": entries, "Stop": [stop]}}))
+    r.cli("init", "--agent", agent)
+    found = json.loads(r.read(file))["hooks"]
+    assert found["PostToolUse"][:-1] == [{"matcher": old, "hooks": [mine]}, empty]
+    assert found["PostToolUse"][-1]["hooks"] == [ours] and "Bash" in found["PostToolUse"][-1]["matcher"]
+    assert found["Stop"] == [stop]
+    before = r.read(file)
+    r.cli("init", "--agent", agent)
+    assert r.read(file) == before
+
+
+def test_init_keeps_a_matcher_that_somebody_chose(tmp_path):
+    r = Repo(tmp_path)
+    entry = {"matcher": "Write", "hooks": [{"type": "command", "command": "wutt hook claude --event post-edit"}]}
+    r.write(".claude/settings.json", json.dumps({"hooks": {"PostToolUse": [entry]}}))
+    r.cli("init", "--agent", "claude")
+    assert json.loads(r.read(".claude/settings.json"))["hooks"]["PostToolUse"] == [entry]
 
 
 def test_the_codex_hook_finds_wutt_from_any_folder(tmp_path):

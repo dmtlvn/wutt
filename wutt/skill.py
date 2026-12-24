@@ -55,7 +55,8 @@ def context(config_path: Path | None = None, skill_version: str | None = None) -
     out = []
     if skill_version and skill_version != __version__:
         out += [(f"This skill was written by wutt {skill_version}, and wutt {__version__} is installed. Tell the "
-                 "user that `wutt skill install` updates the skill."), ""]
+                 "user that `wutt skill install` updates the skill, and `wutt init --agent claude` or `--agent codex` "
+                 "updates the hooks."), ""]
     facts = load(config_path)
     settings = Settings(facts.config, facts.config_path, facts.config_lines)
     cfg = facts.config

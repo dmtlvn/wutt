@@ -1,4 +1,5 @@
 import os
+import subprocess
 import textwrap
 from pathlib import Path
 
@@ -56,6 +57,18 @@ def repo(tmp_path) -> Repo:
     for term_id, text in EXAMPLE_GLOSSARY.items():
         r.write(f"docs/glossary/{term_id}.yaml", text)
     return r
+
+
+@pytest.fixture
+def git(repo):
+    """Git in the scratch project, on a branch `main` without commits, and without the settings of whoever runs this."""
+    env = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
+
+    def run_git(*args):
+        who = ("-c", "user.name=a", "-c", "user.email=a@example.com")
+        subprocess.run(["git", *who, *args], cwd=repo.root, env=env, check=True, capture_output=True)
+    run_git("init", "-q", "-b", "main")
+    return run_git
 
 
 settings.register_profile("default", max_examples=25, deadline=None)

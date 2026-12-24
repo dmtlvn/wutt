@@ -35,7 +35,14 @@ app.add_typer(skill_app, name="skill")
 
 FIX_ROUNDS = 10
 HOOK_FILES = {"claude": ".claude/settings.json", "codex": ".codex/hooks.json"}
-EDIT_TOOLS = {"claude": "Edit|Write", "codex": "apply_patch"}
+HOOKS = {   # the agent's event, wutt's name for it, and the tools it is for
+    "claude": [("PostToolUse", "post-edit", "Edit|Write|Bash|PowerShell"),
+               ("PostToolUseFailure", "post-edit", "Bash|PowerShell"),    # a failing command may have changed a page
+               ("Stop", "stop", None)],
+    "codex": [("PreToolUse", "pre-shell", "Bash"),                        # Codex doesn't say how long a command ran
+              ("PostToolUse", "post-edit", "apply_patch|Bash"),
+              ("Stop", "stop", None)]}
+OLD_MATCHERS = ("Edit|Write", "apply_patch")   # what wutt 0.9 wrote, before the hooks saw shell commands
 ConfigOpt = Annotated[Optional[Path], typer.Option("--config", "-c", help=f"Path to {CONFIG_NAME}.")]
 
 
@@ -593,14 +600,20 @@ def _hook_settings(path: Path) -> dict:
 
 def _init_agent(root: Path, agent: str, data: dict, command: str) -> None:
     hooks_cfg = data.setdefault("hooks", {})
-    for event, name, matcher in (("PostToolUse", "post-edit", EDIT_TOOLS[agent]), ("Stop", "stop", None)):
+    for event, name, matcher in HOOKS[agent]:
         run = f"wutt hook {agent} --event {name}"
-        entry: dict = {"hooks": [{"type": "command", "command": _from_project(root, agent, command) + run[4:]}]}
-        if matcher:
-            entry = {"matcher": matcher, **entry}
+        hook = {"type": "command", "command": _from_project(root, agent, command) + run[4:]}
         existing = hooks_cfg.setdefault(event, [])
-        if not any(run in h.get("command", "") for e in existing for h in e.get("hooks", [])):
-            existing.append(entry)
+        found = [(e, h) for e in existing for h in e.get("hooks", []) if run in h.get("command", "")]
+        for old, ours in found:
+            if old.get("matcher") in OLD_MATCHERS:   # the user may have other hooks in this entry, so take ours out
+                hook = ours
+                old["hooks"].remove(ours)
+                if not old["hooks"]:
+                    existing.remove(old)
+                found = []
+        if not found:
+            existing.append({"matcher": matcher, "hooks": [hook]} if matcher else {"hooks": [hook]})
     if agent == "claude":
         # The skill pre-approves read-only wutt commands, so Claude Code asks before the agent loads it.
         allow = data.setdefault("permissions", {}).setdefault("allow", [])
@@ -639,7 +652,7 @@ def hook_claude(event: Annotated[str, typer.Option(help="post-edit or stop")]):
 
 
 @hook_app.command("codex")
-def hook_codex(event: Annotated[str, typer.Option(help="post-edit or stop")]):
+def hook_codex(event: Annotated[str, typer.Option(help="pre-shell, post-edit or stop")]):
     """Codex hook: reads the hook JSON on stdin."""
     raise typer.Exit(hooks.codex(event, sys.stdin.read()))
 

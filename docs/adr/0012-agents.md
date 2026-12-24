@@ -27,6 +27,6 @@ Details that were easy to get wrong:
 
 ## Consequences
 
-- The hooks see edits made with the editing tools, not files written from a shell. CI remains the gate.
+- The hooks saw only edits made with the editing tools, not files written from a shell. Since [ADR 0023](0023-shell-edits.md) they see both. CI remains the gate.
 - Whether to load the skill is the agent's choice. In tests, a small edit didn't trigger it, so the first report of a session names it.
 - Other agents can use the skill, the command line, and an instruction snippet from the docs. Codex has the same hooks since [ADR 0021](0021-codex.md).

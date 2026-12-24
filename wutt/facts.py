@@ -446,7 +446,7 @@ def discover(root: Path, config: Config) -> dict[str, Path]:
     docs, _ = folders(root, config)
     is_page = _page_test(root, config)
     # A symlinked page keeps the place it has in the docs.
-    return {p.relative_to(docs).as_posix(): p for p in files.docs_files(docs) if is_page(p)}
+    return {p.relative_to(docs).as_posix(): p for p in files.docs_files(docs, (*MARKDOWN, *HTML)) if is_page(p)}
 
 
 def concerns_docs(path: Path, root: Path, config: Config) -> bool:
