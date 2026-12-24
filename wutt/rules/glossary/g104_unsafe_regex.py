@@ -1,7 +1,7 @@
 from .. import Rule, rule
 
 
-@rule("G104", "unsafe-regex", "error")
+@rule("G104", "unsafe-regex", "error", since="0.9.0")
 class UnsafeRegex(Rule):
     """A regex form doesn't compile, matches the empty string, or hit the time limit.
 

@@ -4,7 +4,7 @@ from typing import Literal
 from .. import Rule, RuleOptions, rule, scope_key
 
 
-@rule("H104", "highlight-density", "off")
+@rule("H104", "highlight-density", "off", since="0.9.0")
 class HighlightDensity(Rule):
     """A scope has more than `max` highlights in total.
 

@@ -1,7 +1,7 @@
 from .. import Rule, rule
 
 
-@rule("G101", "invalid-entry", "error")
+@rule("G101", "invalid-entry", "error", since="0.9.0")
 class InvalidEntry(Rule):
     """A glossary entry fails the schema, or its file name isn't a valid term ID.
 

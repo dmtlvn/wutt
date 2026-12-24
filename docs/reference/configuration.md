@@ -52,7 +52,7 @@ fix:
 | `include`, `exclude` | all `.md` and `.html` files; nothing | Which pages to read, as gitignore-style patterns |
 | `glossary` | `<docs>/glossary` | The [glossary](term:glossary) folder. Its entries end in `.yaml` or `.yml`. |
 | `section-level` | `2` | A heading at this level or above starts a new [section](term:section) |
-| `term-style` | `link` | How `wutt render` and the MkDocs plugin write [term links](term:term_link). With `highlight`, a term link is only a visual mark, so it no longer introduces the term. |
+| `term-style` | `link` | How `wutt render` and the MkDocs plugin write [term links](term:term_link). With `highlight`, a term link is only a visual mark, so it no longer introduces the term. `highlight` is unstable: any release may change it. |
 | `matching.common-word-zipf` | `3.0` | A single word below this English frequency, on the Zipf scale, counts in plain text by default |
 | `matching.regex-timeout-ms` | `50` | The time limit for one regular expression on one paragraph |
 | `spine` | `{}` | Extra `requires` lists, for pages that can't carry front matter |
@@ -60,10 +60,20 @@ fix:
 | `preview` | `false` | Also run preview rules |
 | `rules` | `{}` | Levels and options, by rule code, rule name, category or `all` |
 | `per-file-rules` | `{}` | Levels for the pages that match a pattern |
-| `plugins` | `[]` | Python files that define more rules |
+| `plugins` | `[]` | Python files that define more rules. Their interface is unstable: any release may change it. |
 | `fix.unfixable` | `[]` | Rules whose fixes never run |
 
 Unknown keys, unknown rules, unknown options, invalid values, and a `docs` or `glossary` folder that doesn't exist are errors, reported with their line, and `wutt` exits with 2.
+
+### Folders that wutt skips
+
+Some folders inside the docs folder never hold docs, which matters most with `docs: .`, where the docs folder is the whole project. wutt never reads `node_modules`, Python virtual environments, `.git` or `.wutt`. It also skips every other folder whose name starts with a dot. To read one of those, bring it back in `exclude`:
+
+```yaml
+exclude: ["!.github/"]
+```
+
+Folders with generated files, such as `site` or `build`, are read like any other. List them under `exclude` if they are inside the docs folder.
 
 ### Rule settings
 

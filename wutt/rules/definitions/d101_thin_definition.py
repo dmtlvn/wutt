@@ -1,7 +1,7 @@
 from .. import Rule, RuleOptions, rule
 
 
-@rule("D101", "thin-definition", "warn")
+@rule("D101", "thin-definition", "warn", since="0.9.0")
 class ThinDefinition(Rule):
     """A definition block has fewer than `min-words` words besides the term.
 

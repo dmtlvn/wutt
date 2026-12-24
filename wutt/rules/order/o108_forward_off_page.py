@@ -1,7 +1,7 @@
 from .. import Rule, RuleOptions, rule
 
 
-@rule("O108", "forward-off-page", "warn")
+@rule("O108", "forward-off-page", "warn", since="0.9.0")
 class ForwardOffPage(Rule):
     """A forward mention is resolved only on a later page, not on this one.
 

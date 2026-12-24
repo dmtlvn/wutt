@@ -1,7 +1,7 @@
 from .. import Rule, RuleOptions, rule
 
 
-@rule("O110", "distant-inheritance", "off")
+@rule("O110", "distant-inheritance", "off", since="0.9.0")
 class DistantInheritance(Rule):
     """A plain mention relies on a definition more than `max-distance` `requires` steps away.
 

@@ -4,7 +4,7 @@ from typing import Literal
 from .. import Rule, RuleOptions, rule, scope_key, unwrap_edit, wrap_edit
 
 
-@rule("H102", "late-highlight", "off", fix="safe")
+@rule("H102", "late-highlight", "off", fix="safe", since="0.9.0")
 class LateHighlight(Rule):
     """A term's first highlight in a scope comes after a plain mention of it.
 

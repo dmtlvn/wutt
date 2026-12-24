@@ -2,7 +2,7 @@ from ...diagnostics import closest
 from .. import BY_NAME, REGISTRY, Rule, resolve, rule
 
 
-@rule("I103", "unknown-ignore-selector", "warn")
+@rule("I103", "unknown-ignore-selector", "warn", since="0.9.0")
 class UnknownIgnoreSelector(Rule):
     """An ignore marker, or a page's `ignore` list, names something that is not a rule.
 

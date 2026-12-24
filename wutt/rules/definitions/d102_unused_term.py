@@ -1,7 +1,7 @@
 from .. import Rule, rule
 
 
-@rule("D102", "unused-term", "warn")
+@rule("D102", "unused-term", "warn", since="0.9.0")
 class UnusedTerm(Rule):
     """A glossary term is never mentioned in the docs.
 

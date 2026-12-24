@@ -15,6 +15,7 @@ from pathlib import Path
 
 import pathspec
 
+from . import files
 from .config import CONFIG_NAME, Config, ConfigError, find_config, load_config
 from .diagnostics import plural
 from .glossary import CForm, Glossary, Term, load_glossary
@@ -415,14 +416,17 @@ class Facts:
 # -- loading ---------------------------------------------------------------------
 
 
+HIDDEN = ".*/"   # folders such as .github and .claude: rarely docs, but a project may want them
+
+
 def discover(root: Path, config: Config) -> dict[str, Path]:
     docs = (root / config.docs).resolve()
     glossary = (root / (config.glossary or f"{config.docs}/glossary")).resolve()
     include = pathspec.GitIgnoreSpec.from_lines(config.include)
-    exclude = pathspec.GitIgnoreSpec.from_lines(config.exclude)
+    exclude = pathspec.GitIgnoreSpec.from_lines([HIDDEN, *config.exclude])   # so `!.github/` brings one back
     out = {}
-    for p in sorted(docs.rglob("*")):
-        if not p.is_file() or p.suffix.lower() not in (*MARKDOWN, *HTML):
+    for p in files.docs_files(docs):
+        if p.suffix.lower() not in (*MARKDOWN, *HTML):
             continue
         if glossary in p.resolve().parents:
             continue

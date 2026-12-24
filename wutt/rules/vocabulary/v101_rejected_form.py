@@ -2,7 +2,7 @@ from ...diagnostics import Edit
 from .. import Rule, rule
 
 
-@rule("V101", "rejected-form", "warn", fix="unsafe")
+@rule("V101", "rejected-form", "warn", fix="unsafe", since="0.9.0")
 class RejectedForm(Rule):
     """Text matches a rejected form of a term.
 

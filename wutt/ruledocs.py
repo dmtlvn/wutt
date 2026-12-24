@@ -40,8 +40,9 @@ def _body(cls, heading_level: int) -> str:
 
 def rule_text(cls, settings: Settings | None = None, doc_rel: str | None = None) -> str:
     fix = cls.fix or "none"
+    since = f"   Since: {cls.since}" if cls.since else ""   # a project's own rule has none
     lines = [f"{cls.code} {cls.name}", "", cls.summary(), "",
-             f"Default: {cls.default}   Fix: {fix}   Status: {cls.status}   Since: {cls.since}"]
+             f"Default: {cls.default}   Fix: {fix}   Status: {cls.status}{since}"]
     if settings is not None:
         level, source = settings.explain(cls, doc_rel)
         lines.append(f"In this project: {level} ({source})")

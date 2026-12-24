@@ -22,6 +22,7 @@ These records explain why wutt works the way it does. Each one covers a single d
 | [0016](0016-testing.md) | Test in layers, and pin the wording |
 | [0017](0017-mkdocs-plugin.md) | Resolve term links in the HTML that MkDocs makes |
 | [0018](0018-word-list.md) | Carry the word list, not the library |
+| [0019](0019-skipped-folders.md) | Skip folders that never hold docs |
 
 ## Adding a record
 

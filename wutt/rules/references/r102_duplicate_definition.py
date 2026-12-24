@@ -1,7 +1,7 @@
 from .. import Rule, rule
 
 
-@rule("R102", "duplicate-definition", "error")
+@rule("R102", "duplicate-definition", "error", since="0.9.0")
 class DuplicateDefinition(Rule):
     """A term has more than one definition site.
 

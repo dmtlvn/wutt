@@ -4,7 +4,7 @@ wutt:
 ---
 # Adopting wutt
 
-A new project can follow [Getting started](getting-started.md) and stay clean from its first page. This page covers an existing doc set, CI, pre-commit, and the limits to keep in mind.
+A new project can follow [Getting started](getting-started.md) and stay clean from its first page. This page covers an existing doc set, CI, pre-commit, what may still change, and the limits to keep in mind.
 
 ## On an existing doc set
 
@@ -58,6 +58,16 @@ repos:
         pass_filenames: false
         files: ^(docs/|wutt\.yaml)
 ```
+
+## What may still change
+
+wutt hasn't reached version 1.0. Three parts of it are unstable, which means that any release may change them:
+
+- `wutt render`, which writes a standard copy of the docs;
+- the setting `term-style: highlight`;
+- the Python interface for a project's own rules.
+
+If you rely on one of them, install a fixed version of wutt and read the changelog before you upgrade. Your docs themselves depend on the other parts: `wutt.yaml`, the term entries, the links and the ignore markers. Those may change before 1.0 too, but the changelog will then say what to do.
 
 ## What wutt can't do
 

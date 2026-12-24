@@ -1,7 +1,7 @@
 from .. import Rule, rule
 
 
-@rule("G102", "bad-deprecation", "error")
+@rule("G102", "bad-deprecation", "error", since="0.9.0")
 class BadDeprecation(Rule):
     """`deprecated` names a term that doesn't exist, or one that is deprecated itself.
 

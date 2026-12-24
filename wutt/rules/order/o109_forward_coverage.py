@@ -5,7 +5,7 @@ from .. import Rule, RuleOptions, rule
 RANK = {"block": 0, "section": 1, "page": 2}
 
 
-@rule("O109", "forward-coverage", "warn")
+@rule("O109", "forward-coverage", "warn", since="0.9.0")
 class ForwardCoverage(Rule):
     """A plain mention relies on a forward mention outside the allowed `scope`.
 

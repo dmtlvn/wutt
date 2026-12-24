@@ -2,7 +2,7 @@ from ...diagnostics import Edit
 from .. import Rule, resolve, rule
 
 
-@rule("I101", "unused-ignore", "warn", fix="safe")
+@rule("I101", "unused-ignore", "warn", fix="safe", since="0.9.0")
 class UnusedIgnore(Rule):
     """An ignore marker silences nothing.
 

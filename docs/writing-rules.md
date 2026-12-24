@@ -6,6 +6,8 @@ wutt:
 
 Every project eventually has a question about its docs that no built-in rule asks. In wutt, the answer is another rule. This page shows how to write one, as a local plugin or as a contribution to wutt.
 
+The interface for rules is unstable: any release of wutt may change it. A project with rules of its own should therefore install a fixed version of wutt, and run `wutt rule --test` after each upgrade.
+
 ## A rule is one module
 
 Here is a complete rule that a project could keep in `tools/wutt_local.py`:
@@ -55,7 +57,7 @@ A Python package can register rules the same way, through the `wutt.rules` entry
 
 | Part | Purpose |
 |---|---|
-| `@rule(code, name, default, fix=None, status="stable")` | The code, which starts with a prefix of capital letters that becomes the rule's category; the kebab-case name; and the default level. `fix` declares a `safe` or `unsafe` fix, and `status="preview"` keeps a new rule off until a project opts in. |
+| `@rule(code, name, default, fix=None, status="stable", since=None)` | The code, which starts with a prefix of capital letters that becomes the rule's category; the kebab-case name; and the default level. `fix` declares a `safe` or `unsafe` fix, and `status="preview"` keeps a new rule off until a project opts in. `since` is for rules that come with wutt, and names the first version that has the rule. |
 | The docstring | A one-line summary, a "Why" section and examples. It is the rule's documentation: `wutt rule LOCAL101` prints it. |
 | `Options` | Optional. A nested class with typed fields and defaults, which `wutt.yaml` sets under the rule's name and wutt validates. |
 | `check(facts)` | Yields one diagnostic per problem, built with helpers such as `self.at(mention, message, ways=[...])`. A fix is a list of edits on the diagnostic. |

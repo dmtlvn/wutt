@@ -1,7 +1,7 @@
 from .. import Rule, rule
 
 
-@rule("O107", "unused-requirement", "off")
+@rule("O107", "unused-requirement", "off", since="0.9.0")
 class UnusedRequirement(Rule):
     """A required page passes on no term that this page, or any page after it, uses.
 

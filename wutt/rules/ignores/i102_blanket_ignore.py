@@ -1,7 +1,7 @@
 from .. import Rule, rule
 
 
-@rule("I102", "blanket-ignore", "off")
+@rule("I102", "blanket-ignore", "off", since="0.9.0")
 class BlanketIgnore(Rule):
     """An ignore marker names no rules and no phrases.
 

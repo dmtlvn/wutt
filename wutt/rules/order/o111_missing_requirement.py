@@ -3,7 +3,7 @@ from collections import defaultdict
 from .. import Rule, RuleOptions, rule
 
 
-@rule("O111", "missing-requirement", "off", status="preview")
+@rule("O111", "missing-requirement", "off", status="preview", since="0.9.0")
 class MissingRequirement(Rule):
     """A page introduces `min-terms` or more terms through links to the same page.
 

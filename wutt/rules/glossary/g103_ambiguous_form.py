@@ -2,7 +2,7 @@ from ...glossary import variants
 from .. import Rule, rule
 
 
-@rule("G103", "ambiguous-form", "error")
+@rule("G103", "ambiguous-form", "error", since="0.9.0")
 class AmbiguousForm(Rule):
     """Two terms share a form, or one term's regex matches another term's form.
 

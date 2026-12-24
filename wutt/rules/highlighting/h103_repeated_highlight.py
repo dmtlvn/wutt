@@ -4,7 +4,7 @@ from typing import Literal
 from .. import Rule, RuleOptions, rule, scope_key, unwrap_edit
 
 
-@rule("H103", "repeated-highlight", "off", fix="safe")
+@rule("H103", "repeated-highlight", "off", fix="safe", since="0.9.0")
 class RepeatedHighlight(Rule):
     """A term is highlighted more than `max` times in a scope.
 

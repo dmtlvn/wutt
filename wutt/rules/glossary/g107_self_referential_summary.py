@@ -1,7 +1,7 @@
 from .. import Rule, rule
 
 
-@rule("G107", "self-referential-summary", "warn")
+@rule("G107", "self-referential-summary", "warn", since="0.9.0")
 class SelfReferentialSummary(Rule):
     """A summary uses one of the term's own forms.
 

@@ -1,7 +1,7 @@
 from .. import Rule, rule
 
 
-@rule("G105", "regex-example-failed", "error")
+@rule("G105", "regex-example-failed", "error", since="0.9.0")
 class RegexExampleFailed(Rule):
     """A regex form misses one of its `examples`, or matches one of its `counterexamples`.
 

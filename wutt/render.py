@@ -8,6 +8,7 @@ import shutil
 from pathlib import Path
 
 from .facts import Facts, Mention
+from .files import docs_files
 
 MARK = ".wutt-render"   # marks a folder that wutt wrote, and so may replace
 
@@ -69,8 +70,8 @@ def render(facts: Facts, out: Path) -> list[Path]:
     out.mkdir(parents=True)
     (out / MARK).write_text("Written by `wutt render`, which replaces this folder on its next run.\n", encoding="utf-8")
     written = []
-    for src in sorted(docs.rglob("*")):
-        if not src.is_file() or glossary_dir in src.resolve().parents:
+    for src in docs_files(docs):
+        if glossary_dir in src.resolve().parents:
             continue
         doc_rel = src.relative_to(docs).as_posix()
         dest = out / doc_rel

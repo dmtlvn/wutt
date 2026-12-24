@@ -1,7 +1,7 @@
 from .. import Rule, rule
 
 
-@rule("D104", "definition-cycle", "warn")
+@rule("D104", "definition-cycle", "warn", since="0.9.0")
 class DefinitionCycle(Rule):
     """Definitions refer to each other in a cycle.
 

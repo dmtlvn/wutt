@@ -1,7 +1,7 @@
 from .. import Rule, rule
 
 
-@rule("O112", "invalid-page-settings", "error")
+@rule("O112", "invalid-page-settings", "error", since="0.9.0")
 class InvalidPageSettings(Rule):
     """wutt can't read a page's settings: the front matter isn't valid YAML, or a key is unknown.
 

@@ -3,7 +3,7 @@ import posixpath
 from .. import Rule, RuleOptions, rule
 
 
-@rule("O104", "indirect-introduction", "warn")
+@rule("O104", "indirect-introduction", "warn", since="0.9.0")
 class IndirectIntroduction(Rule):
     """A page link names a term, but the definition is further than `max-depth` hops beyond the link's target.
 

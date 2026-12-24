@@ -2,7 +2,7 @@ from ...diagnostics import Edit
 from .. import Rule, rule
 
 
-@rule("V102", "deprecated-term", "warn", fix="unsafe")
+@rule("V102", "deprecated-term", "warn", fix="unsafe", since="0.9.0")
 class DeprecatedTerm(Rule):
     """A deprecated term is mentioned.
 

@@ -2,7 +2,7 @@ from ...glossary import variants
 from .. import Rule, rule
 
 
-@rule("G106", "reject-conflict", "error")
+@rule("G106", "reject-conflict", "error", since="0.9.0")
 class RejectConflict(Rule):
     """A rejected form matches a form of some term.
 
