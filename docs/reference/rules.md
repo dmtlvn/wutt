@@ -1110,7 +1110,6 @@ The [tiler](term:tiler) feeds two queues.
 |---|---|---|---|---|
 | [V101](#v101-rejected-form) | rejected-form | warn | unsafe | Text matches a rejected form of a term. |
 | [V102](#v102-deprecated-term) | deprecated-term | warn | unsafe | A deprecated term is mentioned. |
-| [V103](#v103-candidate-term) | candidate-term | off | — | An unregistered phrase looks like a term. |
 
 ### V101 rejected-form
 
@@ -1157,42 +1156,6 @@ Not reported:
 
 ```markdown
 Arithmetic goes to the compute queue.
-```
-
-### V103 candidate-term
-
-An unregistered phrase looks like a term.
-
-Default: `off`. Fix: none, preview.
-
-| Option | Default | Meaning |
-|---|---|---|
-| `min-count` | `2` | repetitions needed for acronyms and head-noun phrases |
-| `ignore` | `[]` | phrases that are not terms, e.g. CPU, GPU |
-| `heads` | `HEADS` |  |
-
-wutt only checks terms in the glossary, so a name an agent invents is invisible until someone
-registers it. This rule looks for likely terms: repeated acronyms, repeated phrases that end in
-a head noun such as "queue" or "unit", and naming cues such as "we call X".
-
-#### Examples
-
-Reported:
-
-```markdown
-Tiles stream through the tile engine. The tile engine is fast.
-```
-
-Not reported:
-
-```markdown
-Tiles stream through the DMA queue. The DMA queue is fast.
-```
-
-Not reported:
-
-```markdown
-Rule G101 checks entries, and G101 runs first.
 ```
 
 ## Definitions (D)

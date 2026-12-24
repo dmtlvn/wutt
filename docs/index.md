@@ -50,7 +50,7 @@ The agent writes the missing explanation of memory banks and replaces the reject
 ## What wutt doesn't do
 
 - **It doesn't judge definitions.** It checks that an explanation exists and comes first, not that it is correct or clear. That is still a job for review.
-- **It only knows registered terms.** A concept that nobody put in the glossary is invisible to most rules. One preview rule looks for likely candidates.
+- **It only knows registered terms.** A concept that nobody put in the glossary is invisible to `wutt check`. An agent's [hooks](term:hook) make up for it: they ask the agent to look for new names in what it wrote before it finishes.
 - **It isn't a site generator.** A plugin makes the links work on a MkDocs site, and `wutt render` turns the markup into standard Markdown or HTML for any other generator, or for a plain viewer.
 - **It makes no network calls and uses no language model.** The same docs always produce the same result.
 

@@ -4,7 +4,11 @@ wutt:
 ---
 # Working with agents
 
-A reminder is most useful while the writer is still writing. If wutt only runs in CI, the agent has finished, and its context is gone, by the time anyone learns that a page used a term before explaining it. This page covers the three pieces that bring wutt into an agent's working loop: hooks that run wutt after each edit, a skill that teaches the agent the conventions, and instructions for agents that have neither.
+A reminder is most useful while the writer is still writing. If wutt only runs in CI, the agent has finished, and its context is gone, by the time anyone learns that a page used a term before explaining it. This page covers the three pieces that bring wutt into an agent's working loop:
+
+- **Hooks.** A [hook](def:hook) is a command that an agent's program runs by itself at a set moment, such as after each edit. wutt's hooks check the docs and tell the agent what they found.
+- **A skill.** A [skill](def:skill) is a set of instructions that the agent loads when a task calls for them. wutt's skill teaches the agent the conventions.
+- **Instructions** for agents that have neither.
 
 ## Setting up Claude Code
 
@@ -56,7 +60,7 @@ Both agents get the same hooks:
 | Hook | What it does |
 |---|---|
 | `post-edit` | After the agent edits a page, a [term entry](term:term_entry) or `wutt.yaml`, wutt checks the docs. An edit of any other file costs almost nothing, because wutt only looks at its path, and it doesn't count as working on the docs, even if the docs folder is the whole project. After a shell command, wutt looks for pages, entries and settings that changed while the command ran. It passes back the errors on that page, the warnings that are new since that page's last check, and any new errors the edit caused on other pages. The agent sees each reminder once, not after every edit. |
-| `stop` | When the agent tries to finish, wutt blocks only while errors remain: only rules the project made mandatory. Warnings never block, and neither does a session that didn't edit the docs. If the agent tries again with exactly the same errors, wutt lets it stop and shows you the report, so a stuck agent doesn't loop forever. |
+| `stop` | When the agent tries to finish, wutt blocks only while errors remain: only rules the project made mandatory. Warnings never block, and neither does a session that didn't edit the docs. Once no errors remain, it asks the agent to look for new terms in what it wrote, as described below. If the agent tries again with exactly the same errors, wutt lets it stop and shows you the report, so a stuck agent doesn't loop forever. |
 
 One edit or command can change several files. wutt then reports on all of them together. Codex gets a third hook, `pre-shell`, which only notes when a shell command starts, because Codex doesn't say how long the command ran.
 
@@ -69,15 +73,30 @@ After a shell command, wutt has to work out who changed a page:
 
 wutt finds the project from the edited file, so an edit in a Git worktree is checked by that worktree's docs. If `wutt.yaml` itself is broken, the agent hears about it when it edits that file or a page.
 
+### Looking for new terms
+
+wutt only knows the terms in the glossary. A name that the agent made up while writing, or took from the code without explaining it, isn't there, so no rule can report it. Finding such names takes a reader, and the agent is one.
+
+When a session has written about a sentence or more of new text, the stop hook therefore holds the agent once and asks it to read the text as a newcomer would. For each name that a newcomer wouldn't know, the agent decides what helps the reader most: plain words instead of the name, the name the glossary already has, a short explanation on the spot, or a new term entry with a definition. It ends by telling you what it registered and reworded.
+
+- **It costs one more round.** In tests, that took between 6 and 28 seconds. An agent that loaded the skill has usually settled most names by then.
+- **Only new text counts.** wutt compares the words on the page with the last commit before the session changed it. Corrected typos, moved text, code and markup don't lead to a question. Without Git, all the text on a page counts as new the first time.
+- **Each text is asked about once.** If you go on in the same session and the agent writes more, wutt asks about the new text.
+- **wutt can't tell how carefully the agent looked.** Read the new entries when you review its work, as before.
+
+To turn it off, add `--no-review` to the stop hook's command, as in `wutt hook claude --event stop --no-review`.
+
+### The reports
+
 The hooks report in a compact format meant for agents: errors first, then warnings, each with its ways out, at most 20 at a time. `wutt check -f agent` prints the same format for other agents and scripts. The first report in a session also tells the agent to load the skill.
 
 ## The skill
 
-A skill is a set of instructions that the agent loads when a task calls for them. The agent always sees the skill's one-line description, which tells it to load the skill before working on the docs, and reads the rest only then.
+The agent always sees the skill's one-line description, which tells it to load the skill before working on the docs. It reads the rest only then.
 
 The wutt skill has two parts:
 
-- **The conventions,** which are the same in every project: how to mark a definition, a [term link](term:term_link) and a [forward mention](term:forward_mention), how `requires` works, how to add a term entry, and what to do with a [diagnostic](term:diagnostic).
+- **The conventions,** which are the same in every project: how to mark a definition, a [term link](term:term_link) and a [forward mention](term:forward_mention), how `requires` works, how to find and add new terms, and what to do with a [diagnostic](term:diagnostic).
 - **This project,** which wutt writes each time the skill loads, by running `wutt skill context`. It says how many errors and warnings the docs have now, which rules are mandatory, and lists every term with its summary, its other forms, the names to avoid, and where it is defined.
 
 For a small set of NPU docs, like the one in [Getting started](getting-started.md), the second part starts like this. The rule lists are cut short here:
@@ -100,7 +119,7 @@ The term list is there so that the agent uses the project's names from the start
 Some details:
 
 - **How the project part gets there.** Claude Code runs `wutt skill context` when it loads the skill, so the agent sees the result at once. Codex shows the agent the command, and the skill tells the agent to run it.
-- **What the skill may run.** In Claude Code, while the skill is active, the agent may run the wutt commands that only read without asking: `wutt scope`, `wutt term show`, `wutt rule`, `wutt config show`, `wutt ignores` and `wutt spine`. Commands that change files still ask. Because the skill grants this, it asks before the agent loads it, unless `Skill(wutt)` is allowed, which `wutt init` does.
+- **What the skill may run.** In Claude Code, while the skill is active, the agent may run these commands without asking: `wutt scope`, `wutt term list`, `wutt term show`, `wutt rule`, `wutt config show`, `wutt ignores` and `wutt spine`, which only read, and `wutt term new`, which adds a term entry but never replaces one. Other commands that change files still ask. Because the skill grants this, it asks before the agent loads it, unless `Skill(wutt)` is allowed, which `wutt init` does.
 - **When it loads.** The agent decides from the description. For a small edit, it may skip the skill; the hooks still catch the problems, and their first report points to the skill. In Claude Code, you can load it yourself by typing `/wutt`. You can also add a line to `CLAUDE.md` or `AGENTS.md` such as "Load the wutt skill before working in docs/".
 - **Updating it.** The skill file records the wutt version that wrote it. After an upgrade, the project part tells the agent to suggest `wutt skill install`, which rewrites every copy in the project. `wutt init` never replaces an existing skill, so you can edit yours; `wutt skill install` would then overwrite your changes.
 
@@ -112,7 +131,7 @@ With the hooks and the skill in place, a documentation task goes like this:
 2. **Before writing a section,** it runs `wutt scope page.md:LINE` to see which terms the reader already knows there.
 3. **While writing,** it marks each new concept's explanation with `def:`, and adds a term entry with `wutt term new`. A regular expression goes into the entry's file by hand, with `examples`.
 4. **After each edit,** the post-edit hook reports problems. The agent applies the safe fixes and fixes the rest by hand.
-5. **At the end,** the stop hook holds the agent until no errors remain.
+5. **At the end,** the stop hook holds the agent until no errors remain, and then asks it once to look for names that a newcomer wouldn't know.
 6. **In review,** a person reads the new term entries and the new [ignore markers](term:ignore_marker), which `wutt ignores` lists.
 
 The skill ends its advice on diagnostics with one instruction that matters more than the rest: if a rule can't be satisfied without making the docs worse, stop and say why instead of working around it. An agent that has to make a check pass will find a way around it: a vague definition, an ignore marker, a new name for a [rejected form](term:rejected_form). Telling it to stop and explain gives it a legitimate way out.
@@ -139,12 +158,14 @@ For an agent without skills, add the conventions to its instructions, such as `A
   Elsewhere, link a term where the reader might not know it: [DMA queue](term:dma_queue).
 - If a term is explained right after its first mention, mark that mention: [DMA queue](fwd:dma_queue).
 - Before writing a section, run `wutt scope <page>:<line>` to see what the reader knows there.
+- Before you finish, look for names in your text that a newcomer wouldn't know, above all names you made up.
+  Use plain words instead, use the glossary's name, or explain and register the name.
 - Add terms with `wutt term new`. Write a regex in the term's YAML file, with `examples` and `counterexamples`.
 - Use ignore markers only for real false alarms. If a rule can't be satisfied without making
   the docs worse, stop and say why instead of working around it.
 ```
 
-Without hooks, the agent has to run `wutt check -f agent` itself, after each page and before it finishes.
+Without hooks, the agent has to run `wutt check -f agent` itself, after each page and before it finishes, and nothing asks it to look for new terms.
 
 ## Where agents cut corners
 
@@ -154,6 +175,7 @@ Without hooks, the agent has to run `wutt check -f agent` itself, after each pag
 | Register a vague term to silence an unknown ID | Review of new entries; G107 catches summaries that use the term itself |
 | Write a stub definition | D101 catches short ones; only review catches long, empty ones |
 | Mark every mention as a forward mention | O102 and O108 need a definition on the same page, and O109 limits each forward mention to its paragraph |
-| Rephrase around a rejected form | Nothing deterministic; review, and V103 for repeated new phrases |
+| Rephrase around a rejected form | No rule; the agent may notice when it looks for new terms, and you in code review |
+| Look for new terms carelessly, or not at all | Nothing; its last line says what it registered and reworded |
 
 The hooks make the right path the easy one, but they aren't a security boundary: an agent can still write a page in a way they don't see, such as with a command in the background. The real gate is CI and code review, described in [Adopting wutt](adopting.md).

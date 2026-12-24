@@ -8,13 +8,12 @@ from __future__ import annotations
 
 import os
 import re
-import subprocess
 import time
 from pathlib import Path
 
 from .config import CONFIG_NAME, ConfigError, load_config
 from .facts import discover, folders
-from .files import read_cache, write_cache
+from .files import git, read_cache, write_cache
 from .glossary import ENTRY_FILES
 
 STATE = "files.json"
@@ -115,13 +114,9 @@ def _folder_changed_at(path: Path) -> float:
 
 def _written_here(root: Path, paths: list[Path]) -> list[Path]:
     """Leave out the files that are now as in the last commit: `git pull` brought them, and nobody here wrote them."""
-    def git(*args: str) -> str:
-        return subprocess.run(["git", "-C", str(root), *args], capture_output=True,  # noqa: S603, S607
-                              encoding="utf-8", timeout=10, check=True).stdout
-    try:
-        top = Path(git("rev-parse", "--show-toplevel").strip()).resolve()
-        status = git("status", "--porcelain", "-z", "--no-renames", "--untracked-files=all")
-    except (OSError, subprocess.SubprocessError, UnicodeDecodeError):
+    top = git(root, "rev-parse", "--show-toplevel")
+    status = git(root, "status", "--porcelain", "-z", "--no-renames", "--untracked-files=all")
+    if top is None or status is None:
         return paths
-    differ = {top / line[3:] for line in status.split("\0") if line}
+    differ = {Path(top.strip()).resolve() / line[3:] for line in status.split("\0") if line}
     return [p for p in paths if p.parent.resolve() / p.name in differ]

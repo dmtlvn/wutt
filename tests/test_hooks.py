@@ -281,6 +281,16 @@ def test_commands_that_bring_in_files(command, brings):
     assert bool(watch.BRINGS_FILES.search(command)) == brings
 
 
+def test_a_glossary_outside_the_project_folder_is_left_alone(repo, shell):
+    """As after an edit, where wutt finds the project from the file."""
+    project = repo.root / "project"
+    repo.write("project/wutt.yaml", "version: 1\nglossary: ../terms\n")
+    repo.write("project/docs/a.md", "Text.\n")
+    shell.write("terms/tiler.yaml", "name: tiler\nsummary: The part that cuts a layer into tiles.\n")
+    code, said = shell("echo", {"terms/tiler.yaml": "name: tiler\n", "project/docs/a.md": BAD}, cwd=str(project))
+    assert code == 2 and "docs/a.md:1" in said
+
+
 def test_with_the_real_clock(repo, hook):
     """The other tests set the time. This one reads it from the files, which are a moment old, or moved here."""
     ran = {"tool_name": "Bash", "duration_ms": 50, "tool_input": {"command": "echo ... > docs/a.md"}}
@@ -385,3 +395,116 @@ def test_each_agent_hears_of_its_own_copy_of_the_skill(repo, codex, hook):
     assert "the wutt skill" in codex("post-edit", "*** Update File: docs/a.md")[1]
     assert "the wutt skill" not in codex("post-edit", "*** Update File: docs/a.md")[1]
     assert "the wutt skill" not in hook("post-edit", "docs/a.md", session_id="claude")[1]
+
+
+# -- the review before the agent stops (ADR 0024) -----------------------------------------
+
+PROSE = "The compiler cuts every layer into pieces, sends each piece through the outer envelope, and collects the "\
+        "results in the staging shelf before the next layer starts its own round.\n"
+
+
+def test_an_agent_that_wrote_text_is_asked_once_to_review_it(repo, hook):
+    repo.write("docs/a.md", PROSE)
+    assert hook("post-edit", "docs/a.md")[0] == 0
+    code, err, _ = hook("stop", stop_hook_active=False)
+    assert code == 2 and "docs/a.md" in err and "wutt term new" in err and "[name](def:ID)" in err
+    repo.write("docs/a.md", PROSE + PROSE.replace("outer envelope", "first and last line"))   # it does as asked
+    hook("post-edit", "docs/a.md")
+    assert hook("stop", stop_hook_active=True) == (0, "", "")
+    assert hook("stop", stop_hook_active=False) == (0, "", "")      # the next turn didn't touch the docs
+
+
+def test_later_text_in_the_same_session_is_reviewed_too(repo, hook):
+    repo.write("docs/a.md", PROSE)
+    hook("post-edit", "docs/a.md")
+    assert hook("stop")[0] == 2 and hook("stop", stop_hook_active=True)[0] == 0
+    repo.write("docs/a.md", PROSE + "One more line.\n")
+    hook("post-edit", "docs/a.md")
+    assert hook("stop")[0] == 0
+    repo.write("docs/b.md", PROSE)
+    hook("post-edit", "docs/b.md")
+    code, err, _ = hook("stop")
+    assert code == 2 and "docs/b.md" in err and "docs/a.md" not in err
+
+
+def test_errors_come_before_the_review(repo, hook):
+    repo.write("docs/a.md", PROSE + BAD)
+    hook("post-edit", "docs/a.md")
+    code, err, _ = hook("stop")
+    assert code == 2 and "R101" in err and "newcomer" not in err
+    assert "1 error remains" in hook("stop", stop_hook_active=True)[2]     # it gives up, and isn't asked on top
+    repo.write("docs/a.md", PROSE)
+    hook("post-edit", "docs/a.md")
+    assert "newcomer" in hook("stop", stop_hook_active=True)[1]            # asked, although an error held it before
+    assert hook("stop", stop_hook_active=True) == (0, "", "")
+
+
+def test_an_interrupted_review_is_asked_again(repo, hook):
+    repo.write("docs/a.md", PROSE)
+    hook("post-edit", "docs/a.md")
+    assert hook("stop")[0] == 2
+    assert hook("stop", stop_hook_active=False)[0] == 2      # the user broke in, so this is another turn
+
+
+@pytest.mark.parametrize("before, after", [
+    (PROSE, PROSE.replace("cuts", "splits")),                                                      # a typo
+    (PROSE + "\nThe shelf.\n", "The shelf.\n\n" + PROSE),                                          # moved text
+    (PROSE, PROSE.replace("compiler", "[compiler](https://example.com/a/very/long/link/to/some/other/page)")),
+    (PROSE, PROSE + "\n```sh\n" + "run the tool with many options and then some more\n" * 5 + "```\n"),
+    (PROSE, "---\nwutt:\n  requires: [b.md]\n---\n" + PROSE),
+    (PROSE, PROSE + "\n<!-- " + "a note that no reader sees " * 6 + "-->\n"),
+])
+def test_small_edits_and_edits_of_anything_but_text_need_no_review(repo, hook, git, before, after):
+    repo.write("docs/b.md", "Text.\n")
+    repo.write("docs/a.md", before)
+    git("add", "-A")
+    git("commit", "-qm", "one")
+    (repo.root / "docs/a.md").write_text(after, encoding="utf-8")
+    assert hook("post-edit", "docs/a.md")[0] == 0
+    assert hook("stop") == (0, "", "")
+    repo.write("docs/a.md", after + "\n" + PROSE)
+    hook("post-edit", "docs/a.md")
+    assert hook("stop")[0] == 2
+
+
+def test_a_moved_page_needs_no_review(repo, hook, shell, git):
+    shell.write("docs/a.md", PROSE)
+    git("add", "-A")
+    git("commit", "-qm", "one", when=shell.clock["now"])
+    shell("ls")
+    assert shell("git mv docs/a.md docs/b.md", {"docs/a.md": None, "docs/b.md": PROSE}) == (0, "")
+    assert hook("stop") == (0, "", "")
+
+
+def test_text_committed_by_the_command_that_wrote_it_is_new(repo, hook, shell, git):
+    shell.write("docs/a.md", "Text.\n")
+    git("add", "-A")
+    git("commit", "-qm", "one", when=shell.clock["now"])
+
+    def commit():
+        git("commit", "-qam", "two", when=shell.clock["now"])
+    shell("echo ... > docs/a.md && git commit -am two", {"docs/a.md": PROSE}, during=commit)
+    assert hook("stop")[0] == 2
+
+
+def test_terms_and_code_need_no_review(repo, hook):
+    repo.write("docs/glossary/shelf.yaml", f"name: shelf\nsummary: {PROSE}")
+    hook("post-edit", "docs/glossary/shelf.yaml")
+    hook("post-edit", "src/main.py")
+    assert hook("stop") == (0, "", "")
+
+
+def test_the_review_can_be_turned_off(repo, hook):
+    repo.write("docs/a.md", PROSE)
+    hook("post-edit", "docs/a.md")
+    data = json.dumps({"cwd": str(repo.root), "session_id": "s1"})
+    assert repo.cli("hook", "claude", "--event", "stop", "--no-review", stdin=data).exit_code == 0
+    assert repo.cli("hook", "claude", "--event", "stop", stdin=data).exit_code == 2
+
+
+def test_codex_is_asked_too(repo, codex):
+    repo.write("docs/a.md", PROSE)
+    codex("post-edit", "*** Add File: docs/a.md", "+...")
+    code, said, _ = codex("stop", stop_hook_active=False)
+    assert code == 2 and "docs/a.md" in said
+    assert codex("stop", stop_hook_active=True) == (0, "", "")

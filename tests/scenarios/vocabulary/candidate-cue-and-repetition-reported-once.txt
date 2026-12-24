@@ -1,6 +1,0 @@
-title: A phrase that is both repeated and introduced with a naming cue is reported once
-rules: [V103]
-expect:
-  - V103 docs/index.md:1 ~ (2 mentions on 1 page)
---- docs/index.md ---
-Tiles go to what we call the tile engine. The tile engine stores them, because it is fast.

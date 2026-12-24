@@ -8,8 +8,11 @@
 - A MkDocs plugin, `wutt`. Definitions and term links get tooltips, term links lead to the definition, and a glossary page lists every term. It also converts pages written in HTML, with their links to Markdown pages. See [Publishing the docs](docs/publishing.md).
 - `wutt term list` prints every term. With `--undetected`, it prints the terms that wutt doesn't look for in plain text because their names are common words, and how often the docs use those words. See [Managing the glossary](docs/managing-the-glossary.md#forms).
 
+- **The stop hook asks the agent to look for new terms.** Once an agent has written new text and no errors remain, the hook asks it to read the text as a newcomer would, and to reword, explain or register each name that isn't clear. wutt can't see such names itself, because it only knows the glossary. `--no-review` turns the question off. See [Working with agents](docs/working-with-agents.md#looking-for-new-terms).
+
 ### Changed
 
+- The skill tells an agent how to find new terms, also in docs that exist already, and allows `wutt term new` without asking. `wutt skill install` updates it.
 - An install takes about 20 MB instead of 91. wutt no longer needs `wordfreq` and `networkx`: it carries the English word list itself, under its own licence, CC BY-SA 4.0.
 - A reported cycle is now always the shortest one through the page or term it is reported at.
 - wutt reads the text in MkDocs admonitions, content tabs and HTML blocks, which it used to skip. Docs that use them may get new diagnostics. See [Writing with terms](docs/writing.md#plain-mentions).
@@ -23,11 +26,12 @@
 - The agent hooks now see what a shell command does to the docs. A page that an agent wrote with `echo`, `sed` or a script, or deleted, used to go unnoticed, so the agent could finish with errors in it. **Run `wutt init --agent claude` or `--agent codex` again** to update the hooks in a project that has them.
 - With `docs: .`, wutt looked at every file of the project before it checked anything, which took over a second in a project with 50,000 files.
 - With `docs: .`, the Claude Code hooks took every file for docs, so an agent that had only changed code was held up by errors in the docs. Now only pages, term entries and `wutt.yaml` count.
-- `wutt check --select V103` reported 0 errors in a project without `preview: true`, although the rule never ran. It now stops with an error, and wutt warns about a preview rule that `wutt.yaml` turns on without that setting.
+- `wutt check --select` with a preview rule reported 0 errors in a project without `preview: true`, although the rule never ran. It now stops with an error, and wutt warns about a preview rule that `wutt.yaml` turns on without that setting.
 - `wutt rule` said that every rule came with version 0.3, which was never published.
 
 ### Removed
 
+- Rule V103 (candidate-term), a preview rule that looked for unregistered terms. Two of three of its reports were wrong, and it missed most terms. The new question in the stop hook takes its place. If `wutt.yaml` names V103, remove that line. See [ADR 0024](docs/adr/0024-finding-terms.md).
 - `wutt export vale`. Nobody used it, and its output was never tried in Vale. `wutt export json` stays.
 
 ## 0.9.0

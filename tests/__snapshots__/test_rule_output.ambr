@@ -834,23 +834,3 @@
     }),
   ])
 # ---
-# name: test_rule_output[V103-1]
-  list([
-    dict({
-      'at': 'docs/index.md:1:26',
-      'details': list([
-      ]),
-      'edits': list([
-      ]),
-      'fingerprint': '0c4b8939371f8ef4',
-      'fix': None,
-      'message': '"tile engine" looks like a term (2 mentions on 1 page), but it isn\'t in the glossary.',
-      'term': None,
-      'ways': list([
-        'add it: wutt term new ID --name "tile engine" --summary ...',
-        "or add it to an existing term's forms or rejected forms",
-        "or list it in this rule's `ignore` option",
-      ]),
-    }),
-  ])
-# ---

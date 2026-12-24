@@ -26,4 +26,4 @@ A shell command doesn't say which files it changed. A page may also change becau
 - Every shell command costs a hook run: about 0.13 seconds in a small project, and 0.23 with 1,800 pages. To keep it that low when the docs folder is a whole repository, wutt looks at a file's name before anything else.
 - If a person saves a page during a command of the agent, wutt takes it for the agent's edit.
 - A command that keeps running in the background reports only its start, so wutt doesn't see what it writes later.
-- Projects that installed the hooks before have to run `wutt init --agent claude` or `--agent codex` again. It changes the matcher only if it is the one wutt wrote.
+- Projects that installed the hooks before have to run `wutt init --agent claude` or `--agent codex` again. It changes the list of tools that a hook is for, which the settings call the matcher, only if wutt wrote it.

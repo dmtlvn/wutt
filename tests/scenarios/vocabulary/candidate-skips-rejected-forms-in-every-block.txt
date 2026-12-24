@@ -1,6 +1,0 @@
-title: Rejected forms are known wordings in every paragraph, so they are never candidates
-rules: [V103]
---- docs/index.md ---
-Loads use the IO queue.
-
-Then many stores also use the IO queue too.

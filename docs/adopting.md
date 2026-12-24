@@ -11,7 +11,7 @@ A new project can follow [Getting started](getting-started.md) and stay clean fr
 The defaults are made for this. Out of the box, only inconsistent data is an error, and a doc set without any term markup has none, so the first run fails on nothing. Adoption then goes in steps:
 
 1. **Set up.** Run `wutt init`. If some pages are clearly meant to be read in order, add their `requires` lists.
-2. **Register the main terms.** Start with the 20 or 30 concepts that a newcomer has to learn, and the names that cause the most confusion. An agent can draft the entries from the existing docs, including the variant spellings it finds, which become rejected forms. A maintainer reviews them.
+2. **Register the main terms.** Start with the 20 or 30 concepts that a newcomer has to learn, and the names that cause the most confusion. An agent can draft the entries: ask it to load wutt's [skill](term:skill) and look through the docs for unregistered terms. It then goes through the pages in reading order, and also collects the variant spellings it finds, which become rejected forms. A maintainer reviews the entries.
 3. **Work through the warnings,** a page or a rule at a time. `wutt check --select O101 docs/hw` narrows the report.
 4. **Make rules mandatory** one at a time, by raising them to `error`, the way projects adopt ruff.
 
@@ -74,7 +74,7 @@ If you rely on one of them, install a fixed version of wutt and read the changel
 wutt is deliberately narrow. Knowing its limits helps decide what review still has to cover.
 
 - **It doesn't read every Markdown dialect.** It knows MkDocs admonitions, content tabs and HTML blocks, but not what other extensions, macros or included files add. [Writing with terms](writing.md#plain-mentions) has the list.
-- **It mostly knows registered terms.** A new concept that nobody added to the [glossary](term:glossary) is invisible to most rules, however badly the page explains it. The preview rule V103 points out likely candidates.
+- **It only knows registered terms.** A new concept that nobody added to the [glossary](term:glossary) is invisible to `wutt check`, and so to CI, however badly the page explains it. An agent with wutt's [hooks](term:hook) is asked to [look for such names](working-with-agents.md#looking-for-new-terms) in its own text. In pages that people write, only a reader finds them.
 - **It misses everyday words.** A form that is a common English word counts only where a link marks it, unless a maintainer says otherwise. "4 channels" on a page about memory goes unnoticed if "channel" also means a tensor channel.
 - **It can't tell whether a definition is right or clear.** It checks that an explanation exists, comes in time, and isn't a stub. A long, confused paragraph passes.
 - **It can't spot a new name for an old mistake.** If an agent rephrases around a rejected form, only a reader will notice.

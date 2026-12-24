@@ -13,16 +13,16 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import watch
+from . import review, watch
 from .config import CONFIG_NAME, ConfigError, Settings, find_config, load_config
 from .diagnostics import ERROR, Diagnostic, format_agent, plural
 from .engine import run
 from .facts import concerns_docs, load
-from .files import read_cache, write_cache
+from .files import read_cache, recall, remember, write_cache
 from .parse import HTML, MARKDOWN
+from .review import SESSIONS
 from .skill import FOLDERS
 
-SESSIONS = 20   # how many sessions to remember
 SHELLS = ("Bash", "PowerShell")
 COMMANDS = 50   # how many running commands to remember
 UNKNOWN = 10.0  # how many seconds a command took if nothing says so
@@ -37,15 +37,15 @@ class Agent:
     report: Callable[[str], int]            # how to tell the agent something after an edit
 
 
-def claude(event: str, stdin: str) -> int:
-    return _run(event, stdin, Agent(FOLDERS["claude"], _edited_file, _block))
+def claude(event: str, stdin: str, ask: bool = True) -> int:
+    return _run(event, stdin, Agent(FOLDERS["claude"], _edited_file, _block), ask)
 
 
-def codex(event: str, stdin: str) -> int:
-    return _run(event, stdin, Agent(FOLDERS["codex"], _patched_files, _add_context))
+def codex(event: str, stdin: str, ask: bool = True) -> int:
+    return _run(event, stdin, Agent(FOLDERS["codex"], _patched_files, _add_context), ask)
 
 
-def _run(event: str, stdin: str, agent: Agent) -> int:
+def _run(event: str, stdin: str, agent: Agent, ask: bool) -> int:
     try:
         data = json.loads(stdin or "{}")
     except json.JSONDecodeError:
@@ -57,7 +57,7 @@ def _run(event: str, stdin: str, agent: Agent) -> int:
     if event == "post-edit":
         return _post_edit(data, agent)
     if event == "stop":
-        return _stop(data)
+        return _stop(data, ask)
     print(f"wutt: unknown hook event '{event}'", file=sys.stderr)
     return 1
 
@@ -104,29 +104,36 @@ def _tell_user(message: str) -> int:
 
 def _post_edit(data: dict, agent: Agent) -> int:
     edited: dict[Path, list[Path]] = {}
+    since = watch.now()
     if data.get("tool_name") in SHELLS:
-        edited = _after_command(data)
+        since = _started(data)
+        edited = _after_command(data, since)
     for raw in agent.edited(data):
         path = (_cwd(data) / raw.replace("\\", "/")).resolve()
         config = find_config(path.parent)   # from the file, not the session, so an edit in a worktree is checked there
         if config is not None:              # otherwise it isn't a wutt project
             edited.setdefault(config, []).append(path)
-    reports = [_check_edit(data, config, paths) for config, paths in edited.items()]
+    reports = [_check_edit(data, config, paths, since) for config, paths in edited.items()]
     text = "\n".join(r for r in reports if r)
     if not text:
         return 0
     return agent.report(_skill_hint(data, next(iter(edited)).parent, agent) + text)
 
 
-def _check_edit(data: dict, config: Path, paths: list[Path]) -> str:
+def _check_edit(data: dict, config: Path, paths: list[Path], since: float) -> str:
     """What an agent should hear after it changed these files of one project."""
     root = config.parent
     try:
         settings, _ = load_config(config)
-        rels = [p.relative_to(root).as_posix() for p in paths if p == config or concerns_docs(p, root, settings)]
-        if not rels:
+        docs = [p for p in paths if p == config or (root in p.parents and concerns_docs(p, root, settings))]
+        if not docs:
             return ""
+        rels = [p.relative_to(root).as_posix() for p in docs]
         _remember(data, root)
+        if data.get("session_id"):
+            pages = [p for p in docs if p.suffix.lower() in (*MARKDOWN, *HTML)]
+            review.note(root, data["session_id"], [p for p in pages if p.is_file()],
+                        [p for p in pages if not p.exists()], since)
         watch.answered_for(root, paths)
         diags = _check(config)
     except ConfigError as e:
@@ -150,21 +157,25 @@ def _pre_shell(data: dict) -> int:
     """Note when a command starts, for an agent that doesn't say afterwards how long it ran."""
     config = find_config(_cwd(data))
     if config is not None and data.get("tool_use_id"):
-        started = read_cache(config.parent, "commands.json") or {}
-        started[data["tool_use_id"]] = watch.now()
-        write_cache(config.parent, "commands.json", dict(sorted(started.items(), key=lambda c: c[1])[-COMMANDS:]))
+        remember(config.parent, "commands.json", data["tool_use_id"], watch.now(), COMMANDS)
     return 0
 
 
-def _after_command(data: dict) -> dict[Path, list[Path]]:
+def _started(data: dict) -> float:
+    """When the shell command started that has just ended."""
+    config = find_config(_cwd(data))
+    noted = recall(config.parent, "commands.json", data.get("tool_use_id")) if config else None
+    if noted is not None:
+        return noted
+    took = data.get("duration_ms")
+    return watch.now() - watch.LAG - (took / 1000 if isinstance(took, int | float) else UNKNOWN)
+
+
+def _after_command(data: dict, since: float) -> dict[Path, list[Path]]:
     """The files of each project that changed while a shell command of this session ran."""
     home = find_config(_cwd(data))
     if home is None:
         return {}
-    since = (read_cache(home.parent, "commands.json") or {}).get(data.get("tool_use_id"))
-    if since is None:
-        took = data.get("duration_ms")
-        since = watch.now() - watch.LAG - (took / 1000 if isinstance(took, int | float) else UNKNOWN)
     command = str((data.get("tool_input") or {}).get("command") or "")
     checked = _checked(home.parent, data.get("session_id"))
     changed = {}
@@ -193,8 +204,7 @@ def _skill_hint(data: dict, root: Path, agent: Agent) -> str:
 
 def _checked(home: Path, session: str | None) -> dict[str, float]:
     """The projects whose docs this session edited, and when wutt last checked each because of that."""
-    roots = (read_cache(home, "sessions.json") or {}).get(session) if session else None
-    return roots if isinstance(roots, dict) else {}
+    return recall(home, "sessions.json", session) or {}
 
 
 def _remember(data: dict, root: Path) -> None:
@@ -204,13 +214,10 @@ def _remember(data: dict, root: Path) -> None:
         return
     home = find_config(_cwd(data))
     home = home.parent if home else root
-    sessions = {s: roots for s, roots in (read_cache(home, "sessions.json") or {}).items() if isinstance(roots, dict)}
-    sessions[session] = {**sessions.get(session, {}), str(root): watch.now()}
-    latest = sorted(sessions.items(), key=lambda s: max(s[1].values()))[-SESSIONS:]
-    write_cache(home, "sessions.json", dict(latest))
+    remember(home, "sessions.json", session, {**_checked(home, session), str(root): watch.now()}, SESSIONS)
 
 
-def _stop(data: dict) -> int:
+def _stop(data: dict, ask: bool) -> int:
     config = find_config(_cwd(data))
     if config is None:
         return 0
@@ -230,6 +237,10 @@ def _stop(data: dict) -> int:
         previous = read_cache(root, "stop.json")
         write_cache(root, "stop.json", fingerprints)
         if not errors:
+            question = review.ask(root, session, bool(data.get("stop_hook_active"))) if ask and session else ""
+            if question:
+                code = 2
+                reports.append(question)
             continue
         if data.get("stop_hook_active") and previous == fingerprints:
             told.append(f"wutt let the agent stop although {plural(len(errors), 'error')} "

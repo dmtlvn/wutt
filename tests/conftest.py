@@ -64,9 +64,10 @@ def git(repo):
     """Git in the scratch project, on a branch `main` without commits, and without the settings of whoever runs this."""
     env = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
 
-    def run_git(*args):
+    def run_git(*args, when=None):
         who = ("-c", "user.name=a", "-c", "user.email=a@example.com")
-        subprocess.run(["git", *who, *args], cwd=repo.root, env=env, check=True, capture_output=True)
+        date = {"GIT_COMMITTER_DATE": f"@{int(when)} +0000"} if when else {}
+        subprocess.run(["git", *who, *args], cwd=repo.root, env=env | date, check=True, capture_output=True)
     run_git("init", "-q", "-b", "main")
     return run_git
 

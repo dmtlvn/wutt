@@ -1,0 +1,4 @@
+name: hook
+summary: A command that an agent's program runs by itself at a set moment, such as after each edit or when the agent wants to stop.
+forms:
+- agent hook
