@@ -347,6 +347,44 @@ def _yaml() -> YAML:
     return y
 
 
+@term_app.command("list")
+def term_list(undetected: Annotated[bool, typer.Option("--undetected", help="Only the terms that wutt doesn't look "
+                                                       "for in plain text, and why.")] = False,
+              config: ConfigOpt = None):
+    """Every term, or those that count only where a link marks them."""
+    facts = _load(config)
+    terms = sorted(facts.terms.values(), key=lambda t: t.name.lower())
+    if not terms:
+        folder = (facts.config.glossary or f"{facts.config.docs}/glossary").rstrip("/")
+        typer.echo(f"There are no terms in {folder}/ yet.")
+        return
+    if not undetected:
+        for t in terms:
+            typer.echo(f"{t.name} ({t.id}) - {t.rel}")
+        return
+    uses = facts.unlooked_for()
+    if not uses:
+        typer.echo(f"wutt looks for {f'all {len(terms)} terms' if len(terms) > 1 else 'the only term'} in plain text.")
+        return
+    typer.echo(f"wutt doesn't look for {len(uses)} of {plural(len(terms), 'term')} in plain text. "
+               f"{'They count' if len(uses) > 1 else 'It counts'} only where a link marks "
+               f"{'them' if len(uses) > 1 else 'it'}:")
+    found = sorted((t for t in terms if t.id in uses), key=lambda t: -len(uses[t.id]))
+    for t in found:
+        typer.echo(f"\n{t.name} ({t.id}) - {t.rel}")
+        for f in t.forms:
+            quote = '"' if f.literal else "/"
+            typer.echo(f"  {quote}{f.source}{quote} {f.undetected}")
+        typer.echo(f"  written without a link to the term: {_uses(uses[t.id])}")
+    typer.echo(f"\nTo look for a term everywhere, repeat its name under `forms` in its entry, such as:\n"
+               f"  - {{text: {found[0].name}, detect: always}}\n"
+               "Every use of the word then counts as the term, also where it means something else.")
+
+
+def _uses(pages: list[str]) -> str:
+    return f"{plural(len(pages), 'time')} on {plural(len(set(pages)), 'page')}" if pages else "never"
+
+
 @term_app.command("show")
 def term_show(key: Annotated[str, typer.Argument(help="Term ID or form")], config: ConfigOpt = None):
     """A term's entry, definition site, and where it is mentioned."""
@@ -365,6 +403,9 @@ def term_show(key: Annotated[str, typer.Argument(help="Term ID or form")], confi
     typer.echo(f"  summary: {t.summary}")
     typer.echo("  forms: " + ", ".join(f"{f.source if f.literal else '/' + f.source + '/'}"
                                        f"{'' if f.detect else ' (marked only)'}" for f in t.forms))
+    if not t.detected:
+        typer.echo("  in plain text: wutt doesn't look for this term. Written without a link to it: "
+                   f"{_uses(facts.unlooked_for()[t.id])}")
     if t.rejects:
         typer.echo("  rejected: " + ", ".join(f.source if f.literal else f"/{f.source}/" for f in t.rejects))
     if t.deprecated:

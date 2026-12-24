@@ -1,4 +1,5 @@
 import json
+import re
 import shutil
 from pathlib import Path
 
@@ -245,6 +246,48 @@ def test_term_command_errors_and_options(repo):
     assert "reject:\n- tile table" in repo.read("docs/glossary/tile_map.yaml")
     assert repo.cli("term", "deprecate", "tile_map", "--by", "tiler").exit_code == 0
     assert "deprecated: tiler" in repo.read("docs/glossary/tile_map.yaml")
+
+
+def test_terms_that_wutt_does_not_look_for(repo):
+    repo.write("docs/glossary/row.yaml", "name: row\nsummary: One line of a memory bank.\n")
+    repo.write("docs/glossary/lane.yaml", "name: table\nsummary: A list of tiles.\nforms:\n"
+                                          "  - {regex: 'tbl', detect: never}\n")
+    repo.write("docs/a.md", "Each row is long. A [row](def:row) is a line. Rows and `row` and [rows](b.md).\n")
+    repo.write("docs/b.md", "A row of the memory bank, and a bank row.\n")
+    out = repo.cli("term", "list", "--undetected").output
+    assert out.startswith("wutt doesn't look for 2 of 9 terms in plain text. They count only where a link marks them:\n")
+    assert re.search(r"""
+row \(row\) - docs/glossary/row.yaml
+  "row" is a common English word: \d\.\d on the Zipf scale, and the limit is 3.0
+  written without a link to the term: 5 times on 2 pages
+
+table \(lane\) - docs/glossary/lane.yaml
+  "table" is a common English word: \d\.\d on the Zipf scale, and the limit is 3.0
+  /tbl/ has `detect: never`
+  written without a link to the term: never
+""", out)
+    assert "- {text: row, detect: always}" in out
+    shown = repo.cli("term", "show", "row").output
+    assert "forms: row (marked only)" in shown
+    assert "in plain text: wutt doesn't look for this term. Written without a link to it: 5 times on 2 pages" in shown
+    assert "in plain text" not in repo.cli("term", "show", "tiler").output
+
+
+def test_a_term_with_one_form_that_counts_is_looked_for(repo):
+    out = repo.cli("term", "list", "--undetected").output
+    assert out == "wutt looks for all 7 terms in plain text.\n"       # "kind" only in inline code
+    out = repo.cli("term", "list").output
+    assert "memory bank (mem_bank) - docs/glossary/mem_bank.yaml\n" in out and len(out.splitlines()) == 7
+
+
+def test_term_list_follows_the_advice_and_an_empty_glossary(tmp_path):
+    r = Repo(tmp_path)
+    r.cli("init")
+    for option in ([], ["--undetected"]):
+        assert r.cli("term", "list", *option).output == "There are no terms in docs/glossary/ yet.\n"
+    r.write("docs/glossary/row.yaml", "name: row\nsummary: One line of a memory bank.\n"
+                                      "forms:\n  - {text: row, detect: always}\n")
+    assert r.cli("term", "list", "--undetected").output == "wutt looks for the only term in plain text.\n"
 
 
 def test_export_json_to_stdout_and_unknown_kind(repo):

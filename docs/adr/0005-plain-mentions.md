@@ -22,10 +22,9 @@ Forms are listed in full. Matching by word stem was rejected, because stems join
 ## Consequences
 
 - There are few false alarms without any configuration.
-- A term that is a common word can be used unexplained, and wutt says nothing. `wutt term show` marks such forms as "marked only".
+- A term that is a common word can be used unexplained, and `wutt check` says nothing. `wutt term list --undetected` lists these terms, with the number of uses that wutt passes over. It isn't a rule, because leaving such a term alone is usually right.
 - wutt has to carry a list of English words with their frequencies. [Record 0018](0018-word-list.md) explains which one.
 
 ## Open questions
 
 - The options of a term's own name can't be changed. Repeating the name in `forms` with `plural: false` adds a form, and the name still matches its plural.
-- Should wutt list the terms it can never find in plain text?

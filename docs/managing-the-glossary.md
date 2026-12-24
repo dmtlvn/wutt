@@ -49,6 +49,14 @@ A form is either a plain string, which is matched literally, or a mapping with t
 
 With `detect: auto`, a literal counts in plain text if it has several words, is an acronym, or is a rare English word. A `code: only` literal always counts, because inline code is deliberate. Regular expressions count too, because nobody writes one by accident.
 
+So a term whose name is a common word is checked only where a link marks it, and nobody notices when a page uses it unexplained. To see which terms that concerns, run:
+
+```sh
+wutt term list --undetected
+```
+
+For each one, wutt says why, and how often the docs use the word without a link. If most of those uses mean the term, turn detection on: repeat the name under `forms`, such as `- {text: row, detect: always}`. If the word often means something else, leave it as it is, because each of those uses would be reported too.
+
 Agents will write regular expressions anyway, so wutt makes them safe instead of forbidding them:
 
 - a pattern is wrapped in word boundaries, so `queues?` doesn't match inside "subqueues";
