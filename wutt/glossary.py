@@ -15,6 +15,7 @@ from ruamel.yaml import YAML
 from . import files
 from .diagnostics import yaml_problem
 
+ENTRY_FILES = (".yaml", ".yml")
 TERM_ID = re.compile(r"^[a-z0-9][a-z0-9_.-]*$")
 GAP = "\0"  # stands in for text a view leaves out, so no form matches across it
 BEFORE, AFTER = r"(?<![\w-])", r"(?![\w]|-\w)"
@@ -439,7 +440,7 @@ def load_glossary(folder: Path, root: Path, zipf: float = 3.0, timeout: float = 
         return p.relative_to(root).as_posix() if p.is_relative_to(root) else str(p)
 
     if folder.is_dir():
-        for path in sorted([*folder.glob("*.yaml"), *folder.glob("*.yml")]):
+        for path in sorted(p for suffix in ENTRY_FILES for p in folder.glob(f"*{suffix}")):
             term_id = path.stem
             if path.suffix == ".yml" and path.with_suffix(".yaml").exists():
                 problems.append(Problem("G101", rel(path), 1, f"{path.stem}.yaml defines '{term_id}' too, so wutt "

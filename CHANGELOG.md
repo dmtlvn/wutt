@@ -16,6 +16,8 @@
 
 ### Fixed
 
+- With `docs: .`, the Claude Code hooks took every file for docs, so an agent that had only changed code was held up by errors in the docs. Now only pages, term entries and `wutt.yaml` count.
+- `wutt check --select V103` reported 0 errors in a project without `preview: true`, although the rule never ran. It now stops with an error, and wutt warns about a preview rule that `wutt.yaml` turns on without that setting.
 - `wutt rule` said that every rule came with version 0.3, which was never published.
 
 ### Removed

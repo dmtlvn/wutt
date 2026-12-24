@@ -32,10 +32,18 @@ def docs_files(docs: Path) -> list[Path]:
     """
     out: list[Path] = []
     for folder, subfolders, names in os.walk(docs):
-        subfolders[:] = [s for s in subfolders
-                         if s not in NEVER_DOCS and not Path(folder, s, "pyvenv.cfg").is_file()]
+        subfolders[:] = [s for s in subfolders if not _never_docs(Path(folder, s))]
         out += [Path(folder, name) for name in names]
     return sorted(p for p in out if p.is_file())
+
+
+def in_docs(path: Path, docs: Path) -> bool:
+    """Whether `docs_files` would find a file, without looking through the folder."""
+    return docs in path.parents and not any(_never_docs(f) for f in path.parents if docs in f.parents)
+
+
+def _never_docs(folder: Path) -> bool:
+    return folder.name in NEVER_DOCS or (folder / "pyvenv.cfg").is_file()
 
 
 def read_cache(root: Path, name: str) -> Any:
