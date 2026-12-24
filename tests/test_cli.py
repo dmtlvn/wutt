@@ -92,6 +92,16 @@ def test_render_markdown_and_html(repo):
     assert '<a id="term-tiler"></a>' in (out / "glossary.md").read_text()
 
 
+def test_render_links_in_admonitions_and_html_blocks(repo):
+    repo.write("docs/a.md", "!!! note\n    The [tiler](term:tiler).\n\n"
+                            '<p>The <a href="term:tiler">tiler</a>.</p>\n\n<b markdown>x</b>\n')
+    assert repo.cli("render", "--out", "out").exit_code == 0
+    title = "The compiler pass that splits tensors into tiles."
+    assert (repo.root / "out/a.md").read_text() == (
+        f'!!! note\n    The [tiler](glossary.md#term-tiler "{title}").\n\n'
+        f'<p>The <a href="glossary.md#term-tiler" title="{title}">tiler</a>.</p>\n\n<b markdown>x</b>\n')
+
+
 def test_export(tmp_path):
     r = npu(tmp_path)
     data = json.loads(r.cli("export", "json").output)

@@ -455,6 +455,52 @@
   list([
   ])
 # ---
+# name: test_scenario[fixes/fixes-in-an-html-block-write-html-links]
+  list([
+    dict({
+      'at': 'docs/a.md:1:8',
+      'code': 'H101',
+      'details': list([
+      ]),
+      'edits': list([
+        tuple(
+          7,
+          12,
+          '<a href="term:tiler">tiler</a>',
+        ),
+      ]),
+      'fingerprint': '25621a6b82ec9df6',
+      'fix': 'safe',
+      'level': 'warn',
+      'message': "'tiler' is never highlighted in this page.",
+      'term': 'tiler',
+      'ways': list([
+        'highlight it: [tiler](term:tiler)',
+      ]),
+    }),
+    dict({
+      'at': 'docs/a.md:4:9',
+      'code': 'H101',
+      'details': list([
+      ]),
+      'edits': list([
+        tuple(
+          41,
+          50,
+          '[DMA queue](term:dma_queue)',
+        ),
+      ]),
+      'fingerprint': '901841db0f7fb70e',
+      'fix': 'safe',
+      'level': 'warn',
+      'message': "'dma_queue' is never highlighted in this page.",
+      'term': 'dma_queue',
+      'ways': list([
+        'highlight it: [DMA queue](term:dma_queue)',
+      ]),
+    }),
+  ])
+# ---
 # name: test_scenario[fixes/highlight-fix-in-html-writes-an-html-link]
   list([
     dict({
@@ -1897,6 +1943,29 @@
     }),
   ])
 # ---
+# name: test_scenario[ignores/marker-before-an-admonition-covers-all-of-it]
+  list([
+    dict({
+      'at': 'docs/a.md:8:5',
+      'code': 'O101',
+      'details': list([
+        'Summary: The instruction queue that holds data-movement instructions.',
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'aaaaa7473013690e',
+      'fix': None,
+      'level': 'warn',
+      'message': '"DMA queue" (dma_queue) is not introduced at this point.',
+      'term': 'dma_queue',
+      'ways': list([
+        'define it here: [DMA queue](def:dma_queue), followed by an explanation',
+        'or mark it [DMA queue](fwd:dma_queue) if it is explained further down',
+        'or link it: [DMA queue](term:dma_queue), which points at the glossary page until it is defined',
+      ]),
+    }),
+  ])
+# ---
 # name: test_scenario[ignores/marker-before-code-block-targets-the-code-block]
   list([
     dict({
@@ -2733,6 +2802,48 @@
   list([
   ])
 # ---
+# name: test_scenario[order/mentions-in-admonitions-count-for-the-order]
+  list([
+    dict({
+      'at': 'docs/a.md:2:9',
+      'code': 'O101',
+      'details': list([
+        'Summary: The compiler pass that splits tensors into tiles.',
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'b6aff38a1902aeef',
+      'fix': None,
+      'level': 'warn',
+      'message': '"tiler" (tiler) is not introduced at this point.',
+      'term': 'tiler',
+      'ways': list([
+        'mark it [tiler](fwd:tiler): it is defined further down, at line 4',
+        'or move the definition before this point',
+        'or link it: [tiler](term:tiler)',
+      ]),
+    }),
+    dict({
+      'at': 'docs/b.md:1:8',
+      'code': 'O101',
+      'details': list([
+        'Summary: The instruction queue that holds data-movement instructions.',
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '33bca75f348ca69f',
+      'fix': None,
+      'level': 'warn',
+      'message': '"DMA queue" (dma_queue) is not introduced at this point.',
+      'term': 'dma_queue',
+      'ways': list([
+        'define it here: [DMA queue](def:dma_queue), followed by an explanation',
+        'or mark it [DMA queue](fwd:dma_queue) if it is explained further down',
+        'or link it: [DMA queue](term:dma_queue), which points at the glossary page until it is defined',
+      ]),
+    }),
+  ])
+# ---
 # name: test_scenario[order/missing-requirement-below-min-terms]
   list([
   ])
@@ -3164,6 +3275,42 @@
   list([
   ])
 # ---
+# name: test_scenario[references/html-block-links-to-the-finished-page]
+  list([
+    dict({
+      'at': 'docs/a.md:3:59',
+      'code': 'R104',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'e0edf445872c4431',
+      'fix': None,
+      'level': 'warn',
+      'message': "The link to 'sub/d.html' points to a page that doesn't exist.",
+      'term': None,
+      'ways': list([
+        'correct the path, or create the page',
+      ]),
+    }),
+    dict({
+      'at': 'docs/a.md:5:6',
+      'code': 'R104',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'dbd020e6192de2d8',
+      'fix': None,
+      'level': 'warn',
+      'message': "The link to 'sub/b.html' points to a page that doesn't exist.",
+      'term': None,
+      'ways': list([
+        'correct the path, or create the page',
+      ]),
+    }),
+  ])
+# ---
 # name: test_scenario[references/id-with-dots-and-hyphens-resolves]
   list([
   ])
@@ -3205,6 +3352,74 @@
       'term': None,
       'ways': list([
         'correct the path, or create the page',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[references/term-links-in-admonitions-tabs-and-html-blocks]
+  list([
+    dict({
+      'at': 'docs/a.md:2:10',
+      'code': 'R101',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '58ce27adfd0e822c',
+      'fix': None,
+      'level': 'error',
+      'message': "Unknown term ID 'nope' in a `term:` link.",
+      'term': 'nope',
+      'ways': list([
+        'add the term: wutt term new nope --name ... --summary ...',
+      ]),
+    }),
+    dict({
+      'at': 'docs/a.md:11:10',
+      'code': 'R101',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '88279837331ccfc7',
+      'fix': None,
+      'level': 'error',
+      'message': "Unknown term ID 'nope' in a `term:` link.",
+      'term': 'nope',
+      'ways': list([
+        'add the term: wutt term new nope --name ... --summary ...',
+      ]),
+    }),
+    dict({
+      'at': 'docs/a.md:14:34',
+      'code': 'R101',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'a877eaf007822393',
+      'fix': None,
+      'level': 'error',
+      'message': "Unknown term ID 'nope' in a `term:` link.",
+      'term': 'nope',
+      'ways': list([
+        'add the term: wutt term new nope --name ... --summary ...',
+      ]),
+    }),
+    dict({
+      'at': 'docs/a.md:17:6',
+      'code': 'R101',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'a0c1a7141ddbcd97',
+      'fix': None,
+      'level': 'error',
+      'message': "Unknown term ID 'nope' in a `term:` link.",
+      'term': 'nope',
+      'ways': list([
+        'add the term: wutt term new nope --name ... --summary ...',
       ]),
     }),
   ])

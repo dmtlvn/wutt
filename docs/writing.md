@@ -32,14 +32,16 @@ Not every form is safe to look for in plain text. "Bank" in a hardware project m
 
 Common words such as "bank", "row" and "kind" count only where a link marks them. A maintainer can change this for any single form, for example to make "bank" count everywhere in a project where it only ever means a memory bank.
 
-Plain text is searched in paragraphs, list items, table cells and link text. Code, link destinations, HTML comments and front matter are skipped, and so is inline code, unless a form asks for it. That is useful for API terms: a form with `code: only` matches `` `kind` `` in inline code but never the English word "kind".
+Plain text is searched in paragraphs, list items, table cells and link text. Code blocks, link destinations, HTML comments and front matter are skipped, and so is inline code, unless a form asks for it. That is useful for API terms: a form with `code: only` matches `` `kind` `` in inline code but never the English word "kind".
 
-wutt reads standard Markdown with tables. It doesn't see text that only an extension turns into prose, and it doesn't warn about it:
+Besides standard Markdown with tables, wutt reads the text in:
 
-- the indented body of a MkDocs admonition (`!!! note`) or content tab (`=== "Tab"`), which standard Markdown takes for a code block;
-- HTML blocks inside a Markdown page, such as `<details>` or `<div markdown>`.
+- MkDocs admonitions (`!!! note` and `??? note`) and content tabs (`=== "Tab"`), where the title counts as a heading;
+- HTML blocks, such as `<details>` or `<table>`, where you mark terms as in an [HTML page](#marking-terms);
+- HTML elements with a `markdown` attribute, such as `<div markdown>`, where you write Markdown;
+- GitHub alerts (`> [!NOTE]`) and `:::note` blocks.
 
-GitHub alerts (`> [!NOTE]`) and `:::note` blocks are read like any other text.
+It doesn't know other extensions. If one gives a meaning to an indented block, wutt takes that block for code, skips it, and doesn't warn about it. The same goes for text that a macro or an included file adds.
 
 ## Marking terms
 

@@ -1,0 +1,17 @@
+title: Text in an admonition or an HTML block is read in its place on the page, and its title is like a heading
+rules: [O101]
+expect:
+  - O101 docs/a.md:2:9 tiler
+  - O101 docs/b.md:1:8 dma_queue
+--- docs/a.md ---
+!!! note "The tiler"
+    The tiler runs.
+
+The [tiler](def:tiler) splits tensors.
+--- docs/b.md ---
+<p>The DMA queue moves data.</p>
+
+!!! note
+    The [compute queue](def:compute_queue) computes.
+
+The compute queue is fast.

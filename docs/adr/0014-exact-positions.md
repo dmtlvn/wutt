@@ -16,5 +16,5 @@ A diagnostic needs a line and a column, and a fix must change a few characters a
 ## Consequences
 
 - The same rules work on both formats, and a test checks that the same page in Markdown and HTML gets the same diagnostics.
-- wutt understands standard Markdown with tables. Text that only an extension turns into prose, such as a MkDocs admonition, is invisible to it.
+- wutt understands standard Markdown with tables, and the containers in [ADR 0022](0022-containers.md). Text that only another extension turns into prose is invisible to it.
 - The alignment is the most delicate code in wutt. It has fallbacks for source that doesn't line up, and those are the least tested part.
