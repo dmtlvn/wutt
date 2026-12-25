@@ -22,4 +22,4 @@ wutt did so only in projects that also listed a plugin file, a file with rules o
 ## Consequences
 
 - A project that relied on a package next to a plugin file has to add its name.
-- A plugin file in the same folder as `wutt.yaml` has to end in `.py`, as it did before in practice.
+- A plugin file next to `wutt.yaml` has to end in `.py`. With any other ending, wutt takes it for a package, and says that no such package is installed.

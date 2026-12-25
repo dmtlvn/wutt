@@ -51,7 +51,7 @@ To load it, list it in `wutt.yaml`:
 plugins: [tools/wutt_local.py]
 ```
 
-A Python package can bring rules, too. It lists the modules that define them under the `wutt.rules` entry point, for example in its `pyproject.toml`:
+A Python package can bring rules, too. It names the modules that define them in an entry point, which is a list in the package's metadata that other programs can look up. wutt looks for the one called `wutt.rules`. In the package's `pyproject.toml`, it looks like this:
 
 ```toml
 [project.entry-points."wutt.rules"]
