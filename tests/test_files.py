@@ -228,6 +228,7 @@ def test_init_can_name_the_command(tmp_path):
     hooks = json.loads(r.read(".claude/settings.json"))["hooks"]
     commands = [h["command"] for event in hooks.values() for e in event for h in e["hooks"]]
     assert commands == ['"$CLAUDE_PROJECT_DIR"/.venv/bin/wutt hook claude --event post-edit',
+                        '"$CLAUDE_PROJECT_DIR"/.venv/bin/wutt hook claude --event post-edit',
                         '"$CLAUDE_PROJECT_DIR"/.venv/bin/wutt hook claude --event stop']
     skill = r.read(".claude/skills/wutt/SKILL.md")
     assert "Bash(.venv/bin/wutt scope *)" in skill and "\n!`.venv/bin/wutt skill context" in skill

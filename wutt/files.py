@@ -25,15 +25,16 @@ def write(path: Path, text: str) -> None:
     path.write_bytes((codecs.BOM_UTF8 if old.startswith(codecs.BOM_UTF8) else b"") + text.encode("utf-8"))
 
 
-def docs_files(docs: Path) -> list[Path]:
-    """Every file in the docs folder, apart from Git's data, wutt's cache and installed packages (ADR 0019).
+def docs_files(docs: Path, suffixes: tuple[str, ...] = ("",)) -> list[Path]:
+    """Every file in the docs folder whose name ends in one of `suffixes`, in any case, apart from Git's data, wutt's
+    cache and installed packages (ADR 0019).
 
     The docs folder may be the whole project, and wutt must neither check nor fix what others wrote there.
     """
     out: list[Path] = []
     for folder, subfolders, names in os.walk(docs):
         subfolders[:] = [s for s in subfolders if not _never_docs(Path(folder, s))]
-        out += [Path(folder, name) for name in names]
+        out += [Path(folder, name) for name in names if name.lower().endswith(suffixes)]   # before costlier tests
     return sorted(p for p in out if p.is_file())
 
 

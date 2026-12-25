@@ -20,6 +20,8 @@
 
 ### Fixed
 
+- The agent hooks now see what a shell command does to the docs. A page that an agent wrote with `echo`, `sed` or a script, or deleted, used to go unnoticed, so the agent could finish with errors in it. **Run `wutt init --agent claude` or `--agent codex` again** to update the hooks in a project that has them.
+- With `docs: .`, wutt looked at every file of the project before it checked anything, which took over a second in a project with 50,000 files.
 - With `docs: .`, the Claude Code hooks took every file for docs, so an agent that had only changed code was held up by errors in the docs. Now only pages, term entries and `wutt.yaml` count.
 - `wutt check --select V103` reported 0 errors in a project without `preview: true`, although the rule never ran. It now stops with an error, and wutt warns about a preview rule that `wutt.yaml` turns on without that setting.
 - `wutt rule` said that every rule came with version 0.3, which was never published.

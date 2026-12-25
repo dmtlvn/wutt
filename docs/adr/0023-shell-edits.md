@@ -1,0 +1,29 @@
+# 0023. See what a shell command changed by when files changed
+
+**Status:** accepted, 2026-12-24
+
+## Context
+
+The hook after an edit ran only after the agent's editing tools. But agents also write with the shell, not to get around the check, but because `echo ... >> page.md`, `sed` or a short script is handy. In a test with three real sessions, all three did. wutt then neither reported a problem nor counted the session as one that edited the docs, so the agent could finish with errors. Deleting or moving a page always happens in the shell, because agents have no tool for it.
+
+A shell command doesn't say which files it changed. A page may also change because a person saves it, because another session edits it, or because `git pull` brings a new version. None of these should hold an agent that only worked on code.
+
+## Decision
+
+- **The hook also runs after shell commands,** and looks for pages, term entries and settings that changed while the command ran. Claude Code says how long a command took. Codex doesn't, so a third hook notes when a command starts.
+- **It also runs after a command that fails,** because `echo ... >> page.md && wutt check` fails exactly when it wrote something wrong.
+- **Each change belongs to one session.** wutt remembers the modification time and size of every file that a session has already heard about, so a long command in another session doesn't claim it too. The same list shows which pages are gone.
+- **What Git brings in doesn't count.** After a command such as `git pull` or `git switch`, wutt leaves out the pages that are the same as in the last commit.
+
+## Alternatives
+
+- **Compare the docs only when the agent stops.** It costs less, but the reminders come late, and wutt can't tell who changed a page in the meantime.
+- **Read the command to find the files.** A script can write anywhere, so this would miss much and guess the rest.
+- **Remember the state of all files before each command.** That needs a second hook run for every command in Claude Code too, where the duration is enough.
+
+## Consequences
+
+- Every shell command costs a hook run: about 0.13 seconds in a small project, and 0.23 with 1,800 pages. To keep it that low when the docs folder is a whole repository, wutt looks at a file's name before anything else.
+- If a person saves a page during a command of the agent, wutt takes it for the agent's edit.
+- A command that keeps running in the background reports only its start, so wutt doesn't see what it writes later.
+- Projects that installed the hooks before have to run `wutt init --agent claude` or `--agent codex` again. It changes the matcher only if it is the one wutt wrote.

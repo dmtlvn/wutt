@@ -135,7 +135,7 @@ def test_init(tmp_path):
     r = Repo(tmp_path)
     assert r.cli("init", "--agent", "claude").exit_code == 0
     settings = json.loads(r.read(".claude/settings.json"))
-    assert set(settings["hooks"]) == {"PostToolUse", "Stop"}
+    assert set(settings["hooks"]) == {"PostToolUse", "PostToolUseFailure", "Stop"}
     assert r.cli("check").exit_code == 0
 
 

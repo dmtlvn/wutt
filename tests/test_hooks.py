@@ -2,11 +2,12 @@
 user, and stderr with exit code 0 reaches nobody."""
 
 import json
+import os
 
 import pytest
 from conftest import LONG
 
-from wutt import hooks
+from wutt import hooks, watch
 
 DEFINITION = f"The [tiler](def:tiler) {LONG}.\n"
 
@@ -122,6 +123,195 @@ def test_old_sessions_are_forgotten(repo, hook):
     assert len(sessions) == hooks.SESSIONS and f"s{hooks.SESSIONS + 4}" in sessions
 
 
+# -- shell commands (ADR 0023) ------------------------------------------------------------
+
+
+@pytest.fixture
+def shell(repo, capsys, monkeypatch):
+    """Run a "command" that takes 10 seconds and changes files, then the hook after it. Time passes only here."""
+    clock = {"now": 1_000_000.0}
+    changed = {}                                          # when each file or folder changed
+
+    def path_time(path):
+        return changed.get(path.resolve(), 0.0)
+
+    monkeypatch.setattr(watch, "changed_at", path_time)
+    monkeypatch.setattr(watch, "now", lambda: clock["now"])
+
+    def touch(*paths):
+        for p in paths:
+            changed[(repo.root / p).resolve()] = changed[(repo.root / p).resolve().parent] = clock["now"]
+
+    def write(path, text):                                # somebody writes a file, and a minute passes
+        repo.write(path, text)
+        touch(path)
+        clock["now"] += 60
+
+    def call(command, files=(), session="s1", agent=hooks.claude, failed=False, during=lambda: None, **data):
+        clock["now"] += 60                                # the agent thinks, and starts the command
+        data = {"cwd": str(repo.root), "session_id": session, "tool_name": "Bash", "tool_use_id": f"t{clock['now']}",
+                "tool_input": {"command": command}, **data}
+        if agent is hooks.codex:
+            assert agent("pre-shell", json.dumps(data)) == 0
+        clock["now"] += 5
+        for path, text in dict(files).items():
+            if text is None:
+                (repo.root / path).unlink()
+            else:
+                repo.write(path, text)
+            touch(path)
+        during()
+        clock["now"] += 5
+        if agent is hooks.claude:
+            data |= {"duration_ms": 10_000, "hook_event_name": "PostToolUseFailure" if failed else "PostToolUse"}
+        code = agent("post-edit", json.dumps(data))
+        out = capsys.readouterr()
+        return code, out.err + out.out
+    call.write, call.touch, call.clock = write, touch, clock
+    return call
+
+
+BAD = "The [x](term:nope).\n"
+
+
+@pytest.mark.parametrize("agent", [hooks.claude, hooks.codex])
+def test_a_page_that_a_shell_command_changed_is_checked(repo, hook, shell, agent):
+    shell.write("docs/a.md", "Text.\n")
+    code, said = shell("echo ... >> docs/a.md", {"docs/a.md": BAD}, agent=agent)
+    assert code == (2 if agent is hooks.claude else 0) and "docs/a.md:1:6 error R101" in said
+    assert hook("stop")[0] == 2
+    assert shell("ls", agent=agent) == (0, "")            # and it hears of each problem once
+
+
+def test_a_failing_command_may_have_changed_a_page(repo, shell):
+    """`echo ... >> page.md && wutt check` fails because of what it wrote."""
+    code, said = shell("echo ... >> docs/a.md && wutt check", {"docs/a.md": BAD}, failed=True)
+    assert code == 2 and "R101" in said
+
+
+def test_a_command_that_leaves_the_docs_alone_runs_no_check(repo, hook, shell, monkeypatch):
+    shell.write("docs/a.md", BAD)
+    monkeypatch.setattr(hooks, "_check", lambda config: pytest.fail("a full check ran"))
+    assert shell("pytest", {"src/main.py": "x = 1\n", "docs/diagram.svg": "<svg/>\n"}) == (0, "")
+    assert hook("stop") == (0, "", "")
+
+
+def test_what_a_person_saves_between_commands_is_not_the_agents_doing(repo, hook, shell):
+    shell("ls")
+    shell.write("docs/a.md", BAD)
+    assert shell("pytest", {"src/main.py": "x = 1\n"}) == (0, "")
+    assert hook("stop") == (0, "", "")
+
+
+def test_an_edit_by_another_session_is_not_this_ones(repo, hook, shell):
+    """The other session edits a page while a long command of this one runs."""
+    repo.write("docs/a.md", "Text.\n")
+    shell("ls")
+
+    def other():
+        repo.write("docs/a.md", BAD)
+        shell.touch("docs/a.md")
+        assert hook("post-edit", "docs/a.md", session_id="other")[0] == 2
+    assert shell("sleep 10", during=other) == (0, "")
+    assert hook("stop") == (0, "", "") and hook("stop", session_id="other")[0] == 2
+
+
+def test_an_edit_just_before_a_command_is_reported_once(repo, hook, shell):
+    repo.write("docs/a.md", BAD)
+    shell.touch("docs/a.md")
+    assert hook("post-edit", "docs/a.md")[0] == 2
+    shell.clock["now"] -= 59                              # the command starts a second later
+    assert shell("ls") == (0, "")
+
+
+def test_deleted_and_moved_pages_count(repo, hook, shell):
+    shell.write("docs/b.md", DEFINITION)
+    shell.write("docs/c.md", "---\nwutt:\n  requires: [b.md]\n---\nText.\n")
+    assert hook("post-edit", "docs/c.md")[0] == 0         # so wutt knows that there were no errors
+    assert shell("ls") == (0, "")
+    code, said = shell("mv docs/b.md docs/d.md", {"docs/b.md": None, "docs/d.md": DEFINITION})
+    assert code == 2 and "docs/c.md:3" in said and "O106" in said
+    shell("git mv docs/d.md docs/b.md", {"docs/d.md": None, "docs/b.md": DEFINITION})
+    assert hook("stop")[0] == 0
+    code, said = shell("rm docs/b.md", {"docs/b.md": None})
+    assert code == 2 and "docs/c.md:3" in said
+
+
+def test_terms_and_the_config_count_too(repo, hook, shell):
+    shell.write("docs/a.md", "Text.\n")
+    code, said = shell("cat > docs/glossary/tiler.yaml", {"docs/glossary/tiler.yaml": "name: tiler\n"})
+    assert code == 2 and "G101" in said
+    code, said = shell("echo >> wutt.yaml", {"wutt.yaml": "version: 1\nrules: [\n"})
+    assert code == 2 and "wutt.yaml:3: YAML error" in said
+    assert shell("ls") == (0, "")                         # not this command's fault
+
+
+def test_what_git_brings_in_is_not_the_agents_writing(repo, hook, shell, git):
+    shell.write("docs/a.md", "Text.\n")
+    git("add", "-A")
+    git("commit", "-qm", "one")
+    git("switch", "-qc", "other")
+    repo.write("docs/a.md", BAD)
+    git("commit", "-qam", "two")
+    git("switch", "-q", "main")
+    shell("ls")
+    git("switch", "-q", "other")
+    assert shell("git switch other", {"docs/a.md": BAD}) == (0, "")
+    assert hook("stop") == (0, "", "")
+    # A page that differs from the last commit is the agent's, also after such a command.
+    code, said = shell("git switch -c new && echo ... >> docs/b.md", {"docs/b.md": BAD})
+    assert code == 2 and "docs/b.md" in said and "docs/a.md" not in said
+
+
+def test_a_page_written_and_committed_at_once_counts(repo, shell, git):
+    git("add", "-A")
+    git("commit", "-qm", "one")
+    repo.write("docs/a.md", BAD)
+    git("add", "-A")
+    git("commit", "-qm", "merge the pages")
+    code, said = shell("echo ... > docs/a.md && git add -A && git commit -m 'merge the pages'", {"docs/a.md": BAD})
+    assert code == 2 and "R101" in said
+
+
+@pytest.mark.parametrize("command, brings", [
+    ("git pull", True), ("git -C ../x --no-pager checkout main", True), ("cd docs; git stash pop", True),
+    ("gh pr checkout 12", True), ("git -c user.name=me rebase main", True), ("git commit -m 'merge it'", False),
+    ("git status", False), ("legit pull", False), ("git log --grep pull", False), ("git add merge", False)])
+def test_commands_that_bring_in_files(command, brings):
+    assert bool(watch.BRINGS_FILES.search(command)) == brings
+
+
+def test_with_the_real_clock(repo, hook):
+    """The other tests set the time. This one reads it from the files, which are a moment old, or moved here."""
+    ran = {"tool_name": "Bash", "duration_ms": 50, "tool_input": {"command": "echo ... > docs/a.md"}}
+    repo.write("docs/a.md", BAD)
+    code, err, _ = hook("post-edit", **ran)
+    assert code == 2 and "docs/a.md" in err
+    assert hook("post-edit", **ran) == (0, "", "")
+    if os.name != "nt":                                   # Windows doesn't say when a file was moved
+        old = repo.write("elsewhere.md", BAD)
+        os.utime(old, (1, 1))
+        old.rename(repo.root / "docs/moved.md")
+        code, err, _ = hook("post-edit", **ran)
+        assert code == 2 and "docs/moved.md" in err
+
+
+def test_without_a_start_wutt_assumes_a_short_command(repo, shell):
+    shell.write("docs/a.md", BAD)
+    data = {"cwd": str(repo.root), "session_id": "s1", "tool_name": "Bash", "tool_input": {"command": "x"}}
+    assert hooks.codex("post-edit", json.dumps(data)) == 0
+    assert not (repo.root / ".wutt/cache/sessions.json").exists()
+
+
+def test_a_shell_command_in_a_worktree_this_session_knows(repo, hook, shell):
+    tree = ".claude/worktrees/w1"
+    repo.write(f"{tree}/wutt.yaml", "version: 1\n")
+    repo.write(f"{tree}/docs/a.md", "Text.\n")
+    assert hook("post-edit", f"{tree}/docs/a.md")[0] == 0
+    code, said = shell(f"echo ... >> {tree}/docs/a.md", {f"{tree}/docs/a.md": BAD})
+    assert code == 2 and "docs/a.md:1" in said
+
+
 # -- Codex -------------------------------------------------------------------------------
 
 
@@ -178,7 +368,6 @@ def test_codex_stop_works_like_claude_code(repo, codex):
 
 def test_codex_input_that_is_no_patch(repo, codex):
     repo.write("docs/a.md", "The [x](term:nope).\n")
-    assert codex("post-edit", tool_name="Bash", tool_input={"command": "ls docs/a.md"}) == (0, "", "")
     assert codex("post-edit", tool_input=None) == (0, "", "")
     assert codex("post-edit", "*** Update File: src/main.py", "@@") == (0, "", "")
     assert hooks.codex("post-edit", "not json") == 0

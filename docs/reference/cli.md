@@ -130,7 +130,7 @@ wutt export json [--out FILE]     # terms, the reading order and the links betwe
 wutt init [--docs DIR] [--agent claude|codex] [--command CMD]
 ```
 
-Creates `wutt.yaml` and the glossary folder, leaving existing files alone. With `--agent claude`, it also adds the wutt hooks to `.claude/settings.json`, allows the agent to load the skill, and installs the skill unless `.claude/skills/wutt/SKILL.md` exists. With `--agent codex`, it adds the hooks to `.codex/hooks.json` and installs the skill in `.agents/skills`. `--command` says how the agent runs wutt, relative to the project; by default that is the wutt running now if it is installed inside the project, and `wutt` otherwise.
+Creates `wutt.yaml` and the glossary folder, leaving existing files alone. With `--agent claude`, it also adds the wutt hooks to `.claude/settings.json`, or updates those an older version wrote, allows the agent to load the skill, and installs the skill unless `.claude/skills/wutt/SKILL.md` exists. With `--agent codex`, it adds the hooks to `.codex/hooks.json` and installs the skill in `.agents/skills`. `--command` says how the agent runs wutt, relative to the project; by default that is the wutt running now if it is installed inside the project, and `wutt` otherwise.
 
 ## wutt skill
 
@@ -147,7 +147,7 @@ wutt skill context [--skill-version VERSION]
 
 ```sh
 wutt hook claude --event post-edit|stop
-wutt hook codex --event post-edit|stop
+wutt hook codex --event pre-shell|post-edit|stop
 ```
 
 Reads the hook input of Claude Code or Codex as JSON on standard input. It answers with exit code 0 to let the step proceed, or 2 to send the report on standard error back to the agent. A message for the user goes to standard output, as `systemMessage` in JSON. After an edit in Codex, the exit code is always 0 and the report goes to standard output as `additionalContext`, because Codex would otherwise show the report instead of the result of the edit. In a folder without `wutt.yaml`, it always lets the step proceed. [Working with agents](../working-with-agents.md) explains what each event does.

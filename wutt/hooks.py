@@ -13,6 +13,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
+from . import watch
 from .config import CONFIG_NAME, ConfigError, Settings, find_config, load_config
 from .diagnostics import ERROR, Diagnostic, format_agent, plural
 from .engine import run
@@ -22,6 +23,9 @@ from .parse import HTML, MARKDOWN
 from .skill import FOLDERS
 
 SESSIONS = 20   # how many sessions to remember
+SHELLS = ("Bash", "PowerShell")
+COMMANDS = 50   # how many running commands to remember
+UNKNOWN = 10.0  # how many seconds a command took if nothing says so
 PATCHED = re.compile(r"^[ \t]*\*\*\* (?:(?:Add|Update|Delete) File|Move to): (.+)$", re.MULTILINE)
 
 
@@ -48,6 +52,8 @@ def _run(event: str, stdin: str, agent: Agent) -> int:
         data = {}
     if not isinstance(data, dict):
         data = {}
+    if event == "pre-shell":
+        return _pre_shell(data)
     if event == "post-edit":
         return _post_edit(data, agent)
     if event == "stop":
@@ -98,6 +104,8 @@ def _tell_user(message: str) -> int:
 
 def _post_edit(data: dict, agent: Agent) -> int:
     edited: dict[Path, list[Path]] = {}
+    if data.get("tool_name") in SHELLS:
+        edited = _after_command(data)
     for raw in agent.edited(data):
         path = (_cwd(data) / raw.replace("\\", "/")).resolve()
         config = find_config(path.parent)   # from the file, not the session, so an edit in a worktree is checked there
@@ -119,6 +127,7 @@ def _check_edit(data: dict, config: Path, paths: list[Path]) -> str:
         if not rels:
             return ""
         _remember(data, root)
+        watch.answered_for(root, paths)
         diags = _check(config)
     except ConfigError as e:
         if any(p == config or p.suffix.lower() in (*MARKDOWN, *HTML) for p in paths):
@@ -137,6 +146,37 @@ def _check_edit(data: dict, config: Path, paths: list[Path]) -> str:
     return format_agent(report) if report else ""
 
 
+def _pre_shell(data: dict) -> int:
+    """Note when a command starts, for an agent that doesn't say afterwards how long it ran."""
+    config = find_config(_cwd(data))
+    if config is not None and data.get("tool_use_id"):
+        started = read_cache(config.parent, "commands.json") or {}
+        started[data["tool_use_id"]] = watch.now()
+        write_cache(config.parent, "commands.json", dict(sorted(started.items(), key=lambda c: c[1])[-COMMANDS:]))
+    return 0
+
+
+def _after_command(data: dict) -> dict[Path, list[Path]]:
+    """The files of each project that changed while a shell command of this session ran."""
+    home = find_config(_cwd(data))
+    if home is None:
+        return {}
+    since = (read_cache(home.parent, "commands.json") or {}).get(data.get("tool_use_id"))
+    if since is None:
+        took = data.get("duration_ms")
+        since = watch.now() - watch.LAG - (took / 1000 if isinstance(took, int | float) else UNKNOWN)
+    command = str((data.get("tool_input") or {}).get("command") or "")
+    checked = _checked(home.parent, data.get("session_id"))
+    changed = {}
+    for root in dict.fromkeys([home.parent, *map(Path, checked)]):
+        if (root / CONFIG_NAME).is_file():     # otherwise it was a worktree that is gone
+            # What this session has already heard about is no news, even if it happened a moment ago.
+            paths = watch.changed_since(root, max(since, checked.get(str(root), 0)), command)
+            if paths:
+                changed[root / CONFIG_NAME] = paths
+    return changed
+
+
 def _skill_hint(data: dict, root: Path, agent: Agent) -> str:
     """Name the skill in the first report of a session, if the project installed it."""
     session = data.get("session_id")
@@ -151,6 +191,12 @@ def _skill_hint(data: dict, root: Path, agent: Agent) -> str:
 # -- before the agent stops -------------------------------------------------------------
 
 
+def _checked(home: Path, session: str | None) -> dict[str, float]:
+    """The projects whose docs this session edited, and when wutt last checked each because of that."""
+    roots = (read_cache(home, "sessions.json") or {}).get(session) if session else None
+    return roots if isinstance(roots, dict) else {}
+
+
 def _remember(data: dict, root: Path) -> None:
     """Note, in the project the session runs in, that this session edited the docs under `root`."""
     session = data.get("session_id")
@@ -158,10 +204,10 @@ def _remember(data: dict, root: Path) -> None:
         return
     home = find_config(_cwd(data))
     home = home.parent if home else root
-    sessions = read_cache(home, "sessions.json") or {}
-    roots = sessions.pop(session, [])
-    sessions[session] = roots if str(root) in roots else [*roots, str(root)]
-    write_cache(home, "sessions.json", dict(list(sessions.items())[-SESSIONS:]))
+    sessions = {s: roots for s, roots in (read_cache(home, "sessions.json") or {}).items() if isinstance(roots, dict)}
+    sessions[session] = {**sessions.get(session, {}), str(root): watch.now()}
+    latest = sorted(sessions.items(), key=lambda s: max(s[1].values()))[-SESSIONS:]
+    write_cache(home, "sessions.json", dict(latest))
 
 
 def _stop(data: dict) -> int:
@@ -170,7 +216,7 @@ def _stop(data: dict) -> int:
         return 0
     home, session = config.parent, data.get("session_id")
     # Without a session ID, wutt can't tell who edited what, so it checks the project.
-    roots = (read_cache(home, "sessions.json") or {}).get(session, []) if session else [str(home)]
+    roots = _checked(home, session) if session else [str(home)]
     code, reports, told = 0, [], []
     for root in map(Path, roots):
         if not (root / CONFIG_NAME).is_file():
