@@ -2,8 +2,17 @@
 
 ## Unreleased
 
+### Changed
+
+- **`wutt check --output-format json` prints an object, no longer a list.** The list is now under `diagnostics`, next to the `version` of the format and the number of `pages` and `terms` that wutt read. A fix gives the lines and columns to replace, `line`, `col`, `end_line` and `end_col`, instead of `start` and `end`, which were wrong in files with Windows line endings or a byte-order mark. See [ADR 0027](docs/adr/0027-json-output.md).
+- `wutt export json` has a `version`, too.
+- `wutt config schema` describes the level and the options of every rule, including the project's own, so an editor can point out a misspelled one. It used to accept anything under `rules`.
+
 ### Fixed
 
+- `wutt config schema --glossary` didn't allow a plain string under `forms` and `reject`.
+- `wutt term rename` missed reference-style links, such as `[tiler][t]` with `[t]: term:tiler`, and still said that all was well. It now updates them, and names any link that it can't update.
+- After an upgrade, wutt could go on using word frequencies and plurals that an older version had saved in `.wutt/cache`, and so give another result than CI.
 - An exception in a project's own rule, or in wutt itself, turned the agent hooks off without a word, and `wutt check` ended with 1, as if the docs had errors. The hooks now tell the agent or you that there was no check, and `wutt check` ends with 2 and names the rule and the line. See [ADR 0026](docs/adr/0026-when-wutt-fails.md).
 - When the hooks of several sessions ran at the same moment, one could overwrite what another had noted, and an agent could then finish with errors in the docs. Each session now has files of its own.
 - `wutt rule` failed for a project's own rule with options, and `wutt check` failed if the file of the rule also had `from __future__ import annotations`.

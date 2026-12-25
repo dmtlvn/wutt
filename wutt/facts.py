@@ -21,7 +21,7 @@ from .config import CONFIG_NAME, Config, ConfigError, find_config, load_config
 from .diagnostics import plural
 from .glossary import ENTRY_FILES, CForm, Glossary, Term, load_glossary
 from .graph import Graph
-from .parse import HTML, MARKDOWN, TAGGED, Block, Link, Page, parse_page
+from .parse import HTML, MARKDOWN, TAGGED, Block, Link, Page, line_starts, parse_page, position
 
 
 @dataclass
@@ -169,6 +169,7 @@ class Facts:
         self.marker_usage: dict[int, int] = {}   # id(marker) -> diagnostics it silenced; set by the engine
         self.inert_markers: set[int] = set()   # ids of markers whose rules are all off; set by the engine
         self._reach: dict[str, dict[str, int]] = {}
+        self._line_starts = {p.rel: p.line_starts for p in pages.values()}
         self._build()
 
     # -- building ---------------------------------------------------------------
@@ -430,6 +431,12 @@ class Facts:
     def forward_mentions(self):
         return (m for m in self.all_mentions() if m.kind == "fwd")
 
+    def position(self, rel: str, offset: int) -> tuple[int, int]:
+        """The line and column of a place in a page or another file of the project."""
+        if rel not in self._line_starts:
+            self._line_starts[rel] = line_starts(files.read(self.root / rel))
+        return position(self._line_starts[rel], offset)
+
 
 # -- loading ---------------------------------------------------------------------
 
@@ -485,9 +492,8 @@ def locate(config_path: Path | None = None, start: Path | None = None) -> tuple[
     return path, config, lines
 
 
-def load(config_path: Path | None = None, start: Path | None = None) -> Facts:
-    path, config, lines = locate(config_path, start)
-    root = path.parent
+def load_rules(root: Path, config: Config) -> None:
+    """The built-in rules and those of the project."""
     from . import rules
     rules.load_builtin()
     if config.plugins:
@@ -495,6 +501,12 @@ def load(config_path: Path | None = None, start: Path | None = None) -> Facts:
             rules.load_plugins([(root / p).resolve() for p in config.plugins])
         except Exception as e:
             raise ConfigError(f"plugins: {type(e).__name__}: {e}") from None
+
+
+def load(config_path: Path | None = None, start: Path | None = None) -> Facts:
+    path, config, lines = locate(config_path, start)
+    root = path.parent
+    load_rules(root, config)
     glossary = load_glossary(folders(root, config)[1], root,
                              config.matching.common_word_zipf, config.matching.regex_timeout_ms / 1000)
     pages = {d: _parse(p, _norm(posixpath.join(config.docs, d))) for d, p in discover(root, config).items()}

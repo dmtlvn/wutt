@@ -15,12 +15,12 @@ import typer
 from pydantic import ValidationError
 from ruamel.yaml import YAML
 
-from . import __version__, files, hooks, ruledocs, skill
+from . import __version__, files, hooks, ruledocs, schema, skill
 from . import rules as registry
-from .config import CONFIG_NAME, CheckError, Config, ConfigError, Settings, load_config
-from .diagnostics import ERROR, FORMATTERS, plural
+from .config import CONFIG_NAME, CheckError, Config, ConfigError, Settings, find_config, load_config
+from .diagnostics import ERROR, FORMATTERS, JSON_VERSION, plural
 from .engine import Result, apply_fixes, run
-from .facts import Facts, load
+from .facts import Facts, load, load_rules, locate
 from .glossary import TERM_ID, Entry
 from .render import render, unsafe_target
 
@@ -185,10 +185,7 @@ def check(paths: Annotated[Optional[list[Path]], typer.Argument(help="Only repor
         for c, n, s, h in rows:
             typer.echo(f"{c:6} {n:{width}}  {s:5}  {h:7}")
     else:
-        out = FORMATTERS[output_format](diags)
-        if output_format == "text":   # the counts show at once when wutt looked in the wrong place
-            out += f" ({plural(len(facts.pages), 'page')}, {plural(len(facts.terms), 'term')})"
-        if out:
+        if out := FORMATTERS[output_format](diags, facts):
             typer.echo(out)
     raise typer.Exit(0 if exit_zero or not any(d.level == ERROR for d in diags) else 1)
 
@@ -268,17 +265,18 @@ def config_show(file: Annotated[Optional[Path], typer.Argument(help="A page; per
 
 
 @config_app.command("schema")
-def config_schema(glossary: Annotated[bool, typer.Option("--glossary", help="The schema of a term entry.")] = False):
-    """JSON Schemas for wutt.yaml, every rule's options, and term entries."""
-    registry.load_builtin()
-    if glossary:
-        typer.echo(json.dumps(Entry.model_json_schema(), indent=2))
-        return
-    schema = Config.model_json_schema(by_alias=True)
-    schema["$defs"] = schema.get("$defs", {})
-    schema["$defs"]["rule-options"] = {code: cls.Options.model_json_schema(by_alias=True)
-                                       for code, cls in sorted(registry.REGISTRY.items())}
-    typer.echo(json.dumps(schema, indent=2))
+def config_schema(glossary: Annotated[bool, typer.Option("--glossary", help="The schema of a term entry.")] = False,
+                  config: ConfigOpt = None):
+    """JSON Schemas for wutt.yaml, with every rule and its options, and for term entries."""
+    if not glossary:
+        try:
+            path, settings, _ = locate(config)
+            load_rules(path.parent, settings)
+        except ConfigError as e:
+            if config or find_config(Path.cwd()):   # without a project, there are only the built-in rules
+                typer.echo(f"wutt: this schema has only the built-in rules, because {e}", err=True)
+            registry.load_builtin()
+    typer.echo(json.dumps(schema.entry() if glossary else schema.config(), indent=2))
 
 
 # -- reading aids ---------------------------------------------------------------------
@@ -493,6 +491,7 @@ def term_rename(old: Annotated[str, typer.Argument(help="The current ID")],
                 if link.kind in ("def", "term", "fwd") and link.target == old and link.id_start >= 0:
                     span = source[link.id_start:link.id_end]
                     edits.append((link.id_start, link.id_end, span[: len(span) - len(old)] + new))
+        edits += [(r.id_end - len(old), r.id_end, new) for r in pf.page.references if r.target == old]
         for s, e, r in sorted(set(edits), reverse=True):
             source = source[:s] + r + source[e:]
         if edits:
@@ -504,6 +503,12 @@ def term_rename(old: Annotated[str, typer.Argument(help="The current ID")],
     t = facts.terms[old]
     t.path.rename(t.path.with_name(f"{new}.yaml"))
     typer.echo(f"Renamed {old} to {new}: {plural(changed, 'link')} updated.")
+    left = [f"{pf.rel}:{pf.page.position(link.src_start)[0]}" for pf in _load(config).pages.values()
+            for _, link in pf.unknown if link.target == old]
+    if left:
+        typer.echo(f"wutt: {plural(len(left), 'link')} still {'names' if len(left) == 1 else 'name'} {old}, so change "
+                   f"{'it' if len(left) == 1 else 'them'} by hand: {', '.join(left)}", err=True)
+        raise typer.Exit(1)
 
 
 def _set_deprecated(path: Path, value: str | bool) -> None:
@@ -553,7 +558,8 @@ def export(kind: Annotated[str, typer.Argument(help="json")],
     """Export the terms, the reading order and the links between pages as JSON."""
     _one_of("export", kind, ("json",))
     facts = _load(config)
-    data = {"terms": {t.id: {"name": t.name, "summary": t.summary,
+    data = {"version": JSON_VERSION,
+            "terms": {t.id: {"name": t.name, "summary": t.summary,
                              "forms": [f.source for f in t.forms], "reject": [f.source for f in t.rejects],
                              "deprecated": t.entry.deprecated,
                              "defined_at": facts.definitions[t.id][0].where if t.id in facts.definitions else None}

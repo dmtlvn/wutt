@@ -21,6 +21,7 @@ from .html import parse_fragment
 from .model import (
     MARKER,
     PAGE_SETTINGS,
+    TAGGED,
     Link,
     Marker,
     Page,
@@ -206,6 +207,19 @@ def _html_lines(tok, src_lines: list[str]) -> list[str]:
     return out
 
 
+def _references(env: dict, source: str, starts: list[int]) -> list[Link]:
+    """Where the page gives the targets of reference-style links to terms, as in `[t]: term:tiler`."""
+    out = []
+    for ref in [*env.get("references", {}).values(), *env.get("duplicate_refs", [])]:
+        kind, target = classify(ref["href"])
+        first, last = ref["map"]
+        end = starts[last] if last < len(starts) else len(source)
+        m = re.compile(rf"\]:[\s>]*<?({re.escape(ref['href'])})").search(source, starts[first], end)
+        if kind in TAGGED and m:
+            out.append(Link(kind, target, 0, id_start=m.start(1), id_end=m.end(1)))
+    return out
+
+
 def _key_line(lines: list[str], key: str) -> int:
     """The line of a front-matter key, or the first line of the front matter."""
     return next((i for i, ln in enumerate(lines, 1) if re.search(rf"\b{re.escape(key)}\s*:", ln)), 1)
@@ -230,7 +244,8 @@ def parse_markdown(path: Path, rel: str) -> Page:
     problems: list[tuple[int, str, list[str]]] = []
     used: dict[int, int] = {}
     prev = None
-    for tok in _md.parse(source):
+    env: dict = {}
+    for tok in _md.parse(source, env):
         if waiting and tok.map and not (tok.type == "html_block" and tok.content.lstrip().startswith("<!--")):
             for m in waiting:
                 m.next_lines = (tok.map[0] + 1, tok.map[1])
@@ -273,4 +288,4 @@ def parse_markdown(path: Path, rel: str) -> Page:
     return Page(path, rel, "md", source, starts, blocks, markers,
                 requires=_strings(meta.get("requires")), requires_line=_key_line(front_lines, "requires"),
                 ignore=_strings(meta.get("ignore")), ignore_line=_key_line(front_lines, "ignore"),
-                settings_problems=problems)
+                settings_problems=problems, references=_references(env, source, starts))

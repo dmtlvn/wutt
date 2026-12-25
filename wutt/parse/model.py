@@ -113,12 +113,18 @@ class Page:
     ignore: list[str] = field(default_factory=list)
     ignore_line: int = 1
     settings_problems: list[tuple[int, str, list[str]]] = field(default_factory=list)  # (line, message, ways)
+    references: list[Link] = field(default_factory=list)   # targets given apart from the text: "[t]: term:tiler"
 
     def position(self, offset: int) -> tuple[int, int]:
-        if offset < 0:
-            return 1, 1
-        i = bisect.bisect_right(self.line_starts, offset) - 1
-        return i + 1, offset - self.line_starts[i] + 1
+        return position(self.line_starts, offset)
+
+
+def position(line_starts: list[int], offset: int) -> tuple[int, int]:
+    """The line and the column of an offset, both from 1."""
+    if offset < 0:
+        return 1, 1
+    i = bisect.bisect_right(line_starts, offset) - 1
+    return i + 1, offset - line_starts[i] + 1
 
 
 def line_starts(source: str) -> list[int]:
