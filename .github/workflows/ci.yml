@@ -74,6 +74,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')
-        run: exit 1
-      - run: echo "Every job passed."
+      # GitHub once gave up on a job that never got a machine, and `needs` still didn't say that it failed or was
+      # cancelled. So only "success" counts here, and GitHub's own list of the jobs has to agree.
+      - name: Every job succeeded
+        shell: bash   # also fails if a command inside a pipe fails
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$NEEDS"
+          jq -e 'length > 0 and all(.[]; .result == "success")' <<< "$NEEDS"
+          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs" \
+            --jq '.jobs[] | select(.status == "completed") | "\(.conclusion): \(.name)"' | tee jobs.txt
+          test -s jobs.txt
+          ! grep -v '^success: ' jobs.txt
