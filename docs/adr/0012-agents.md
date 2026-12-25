@@ -29,4 +29,4 @@ Details that were easy to get wrong:
 
 - The hooks saw only edits made with the editing tools, not files written from a shell. Since [ADR 0023](0023-shell-edits.md) they see both. CI remains the gate.
 - Whether to load the skill is the agent's choice. In tests, a small edit didn't trigger it, so the first report of a session names it.
-- Other agents can use the skill, the command line, and an instruction snippet from the docs. Codex has the same hooks since [ADR 0021](0021-codex.md).
+- Other agents can use the skill, the command line, and an instruction snippet from the docs. Codex has the same hooks since [ADR 0021](0021-codex.md), and Antigravity since [ADR 0025](0025-antigravity.md).

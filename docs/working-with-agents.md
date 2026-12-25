@@ -51,25 +51,36 @@ wutt init --agent codex
 
 This adds the hooks to `.codex/hooks.json`, and writes the skill to `.agents/skills/wutt/SKILL.md`. Codex doesn't run a project's hooks until a person has agreed. Trust the project when Codex asks, then type `/hooks` in Codex and approve the three hooks. After a change to a hook, Codex asks again.
 
-If you use both agents, run `wutt init` once for each. After an upgrade of wutt, run it again: it updates the hooks it wrote, and leaves everything else in the file alone.
+## Setting up Antigravity
+
+To set up Antigravity, run:
+
+```sh
+wutt init --agent antigravity
+```
+
+This adds the hooks to `.agents/hooks.json`, in a group called `wutt`, and writes the skill to `.agents/skills/wutt/SKILL.md`, the same file that Codex uses. Antigravity runs a project's hooks only after you have trusted its folder. It may ask before the agent runs a wutt command, because the permissions in the skill are for Claude Code. You can allow the command in Antigravity's settings. Antigravity also runs the agent's commands in a sandbox, which limits the files they can reach. If wutt is installed outside the project, the agent may have to ask you to run it without the sandbox. The hooks aren't limited in this way.
+
+If you use several agents, run `wutt init` once for each. After an upgrade of wutt, run it again: it updates the hooks it wrote, and leaves everything else in the file alone.
 
 ## The hooks
 
-Both agents get the same hooks:
+All three agents get the same hooks:
 
 | Hook | What it does |
 |---|---|
 | `post-edit` | After the agent edits a page, a [term entry](term:term_entry) or `wutt.yaml`, wutt checks the docs. An edit of any other file costs almost nothing, because wutt only looks at its path, and it doesn't count as working on the docs, even if the docs folder is the whole project. After a shell command, wutt looks for pages, entries and settings that changed while the command ran. It passes back the errors on that page, the warnings that are new since that page's last check, and any new errors the edit caused on other pages. The agent sees each reminder once, not after every edit. |
-| `stop` | When the agent tries to finish, wutt blocks only while errors remain: only rules the project made mandatory. Warnings never block, and neither does a session that didn't edit the docs. Once no errors remain, it asks the agent to look for new terms in what it wrote, as described below. If the agent tries again with exactly the same errors, wutt lets it stop and shows you the report, so a stuck agent doesn't loop forever. |
+| `stop` | When the agent tries to finish, wutt blocks only while errors remain: only rules the project made mandatory. Warnings never block, and neither does a session that didn't edit the docs. Once no errors remain, it asks the agent to look for new terms in what it wrote, as described below. If the agent tries again with exactly the same errors, wutt lets it stop and shows you the report, so a stuck agent doesn't loop forever. Antigravity has no way to show you a message from a hook, so there wutt asks the agent to pass it on in its last message. |
 
-One edit or command can change several files. wutt then reports on all of them together. Codex gets a third hook, `pre-shell`, which only notes when a shell command starts, because Codex doesn't say how long the command ran.
+One edit or command can change several files. wutt then reports on all of them together. Codex and Antigravity get a third hook, `pre-shell`, which only notes when a shell command starts, because they don't say how long the command ran.
 
 After a shell command, wutt has to work out who changed a page:
 
 - **A page that you save** counts as the agent's only if you save it while a command of the agent runs.
 - **An edit by another session** counts for that session, not for this one.
 - **Pages that Git brings in,** as `git pull` and `git switch` do, don't count, as long as they are the same as in the last commit.
-- **A command that keeps running in the background** goes unnoticed: the hook runs when it starts, and no hook runs when it ends.
+- **A command that keeps running in the background** goes unnoticed in Claude Code and Codex: the hook runs when it starts, and no hook runs when it ends. In Antigravity, the hook runs when the command ends.
+- **An edit by a subagent,** which is a second agent that the first one started to do a part of the work, counts for the first one's session in Claude Code and Antigravity.
 
 wutt finds the project from the edited file, so an edit in a Git worktree is checked by that worktree's docs. If `wutt.yaml` itself is broken, the agent hears about it when it edits that file or a page.
 
@@ -79,7 +90,7 @@ wutt only knows the terms in the glossary. A name that the agent made up while w
 
 When a session has written about a sentence or more of new text, the stop hook therefore holds the agent once and asks it to read the text as a newcomer would. For each name that a newcomer wouldn't know, the agent decides what helps the reader most: plain words instead of the name, the name the glossary already has, a short explanation on the spot, or a new term entry with a definition. It ends by telling you what it registered and reworded.
 
-- **It costs one more round.** In tests, that took between 6 and 28 seconds. An agent that loaded the skill has usually settled most names by then.
+- **It costs one more round.** In tests, that took between 6 and 28 seconds in Claude Code, and 90 seconds in the one session with Antigravity. An agent that loaded the skill has usually settled most names by then.
 - **Only new text counts.** wutt compares the words on the page with the last commit before the session changed it. Corrected typos, moved text, code and markup don't lead to a question. Without Git, all the text on a page counts as new the first time.
 - **Each text is asked about once.** If you go on in the same session and the agent writes more, wutt asks about the new text.
 - **wutt can't tell how carefully the agent looked.** Read the new entries when you review its work, as before.
@@ -118,7 +129,7 @@ The term list is there so that the agent uses the project's names from the start
 
 Some details:
 
-- **How the project part gets there.** Claude Code runs `wutt skill context` when it loads the skill, so the agent sees the result at once. Codex shows the agent the command, and the skill tells the agent to run it.
+- **How the project part gets there.** Claude Code runs `wutt skill context` when it loads the skill, so the agent sees the result at once. Codex and Antigravity show the agent the command, and the skill tells the agent to run it.
 - **What the skill may run.** In Claude Code, while the skill is active, the agent may run these commands without asking: `wutt scope`, `wutt term list`, `wutt term show`, `wutt rule`, `wutt config show`, `wutt ignores` and `wutt spine`, which only read, and `wutt term new`, which adds a term entry but never replaces one. Other commands that change files still ask. Because the skill grants this, it asks before the agent loads it, unless `Skill(wutt)` is allowed, which `wutt init` does.
 - **When it loads.** The agent decides from the description. For a small edit, it may skip the skill; the hooks still catch the problems, and their first report points to the skill. In Claude Code, you can load it yourself by typing `/wutt`. You can also add a line to `CLAUDE.md` or `AGENTS.md` such as "Load the wutt skill before working in docs/".
 - **Updating it.** The skill file records the wutt version that wrote it. After an upgrade, the project part tells the agent to suggest `wutt skill install`, which rewrites every copy in the project. `wutt init` never replaces an existing skill, so you can edit yours; `wutt skill install` would then overwrite your changes.
@@ -139,14 +150,6 @@ The skill ends its advice on diagnostics with one instruction that matters more 
 ## Other agents
 
 The skill uses the open Agent Skills format, which other agents read too. `wutt skill install --dir PATH` writes it to `PATH/wutt/SKILL.md`, wherever the agent looks for skills. An agent that doesn't run the command in the skill sees the command instead of the project part, and the skill tells it to run that command.
-
-Antigravity looks in `.agents/skills`, the same folder as Codex:
-
-```sh
-wutt skill install --dir .agents/skills
-```
-
-It may ask before it runs a wutt command. wutt has no hooks for Antigravity yet, so the agent checks the docs only when it follows the skill or you ask it to.
 
 For an agent without skills, add the conventions to its instructions, such as `AGENTS.md`:
 

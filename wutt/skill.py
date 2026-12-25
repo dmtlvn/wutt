@@ -16,7 +16,8 @@ from .engine import run
 from .facts import Facts, load
 from .glossary import Term
 
-FOLDERS = {"claude": ".claude/skills", "codex": ".agents/skills"}   # where each agent looks, from the project
+FOLDERS = {"claude": ".claude/skills",   # where each agent looks, from the project
+           "codex": ".agents/skills", "antigravity": ".agents/skills"}
 SUMMARY_LIMIT = 100   # above this many terms, the term list leaves out summaries, forms and definition sites
 
 
@@ -45,7 +46,7 @@ def install(facts: Facts, folder: Path, command: str = "wutt") -> Path:
 
 def installed(root: Path) -> list[Path]:
     """The skill folders of this project that have a copy, or the one for Claude Code if none has."""
-    folders = [root / f for f in FOLDERS.values()]
+    folders = [root / f for f in dict.fromkeys(FOLDERS.values())]
     return [f for f in folders if (f / "wutt" / "SKILL.md").is_file()] or [root / FOLDERS["claude"]]
 
 
@@ -54,8 +55,8 @@ def context(config_path: Path | None = None, skill_version: str | None = None) -
     out = []
     if skill_version and skill_version != __version__:
         out += [(f"This skill was written by wutt {skill_version}, and wutt {__version__} is installed. Tell the "
-                 "user that `wutt skill install` updates the skill, and `wutt init --agent claude` or `--agent codex` "
-                 "updates the hooks."), ""]
+                 "user that `wutt skill install` updates the skill, and `wutt init --agent` with `claude`, `codex` or "
+                 "`antigravity` updates the hooks."), ""]
     facts = load(config_path)
     settings = Settings(facts.config, facts.config_path, facts.config_lines)
     cfg = facts.config

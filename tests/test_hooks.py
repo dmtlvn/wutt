@@ -151,8 +151,12 @@ def shell(repo, capsys, monkeypatch):
         clock["now"] += 60                                # the agent thinks, and starts the command
         data = {"cwd": str(repo.root), "session_id": session, "tool_name": "Bash", "tool_use_id": f"t{clock['now']}",
                 "tool_input": {"command": command}, **data}
-        if agent is hooks.codex:
+        if agent is hooks.antigravity:
+            data = {"cwd": data["cwd"], "conversationId": session, "result": "Command exited with code 0.\n",
+                    "toolCall": {"id": data["tool_use_id"], "name": "run_command", "args": {"CommandLine": command}}}
+        if agent is not hooks.claude:
             assert agent("pre-shell", json.dumps(data)) == 0
+            assert capsys.readouterr().out == ("{}\n" if agent is hooks.antigravity else "")
         clock["now"] += 5
         for path, text in dict(files).items():
             if text is None:
@@ -174,13 +178,14 @@ def shell(repo, capsys, monkeypatch):
 BAD = "The [x](term:nope).\n"
 
 
-@pytest.mark.parametrize("agent", [hooks.claude, hooks.codex])
+@pytest.mark.parametrize("agent", [hooks.claude, hooks.codex, hooks.antigravity])
 def test_a_page_that_a_shell_command_changed_is_checked(repo, hook, shell, agent):
     shell.write("docs/a.md", "Text.\n")
     code, said = shell("echo ... >> docs/a.md", {"docs/a.md": BAD}, agent=agent)
     assert code == (2 if agent is hooks.claude else 0) and "docs/a.md:1:6 error R101" in said
     assert hook("stop")[0] == 2
-    assert shell("ls", agent=agent) == (0, "")            # and it hears of each problem once
+    quiet = "{}\n" if agent is hooks.antigravity else ""
+    assert shell("ls", agent=agent) == (0, quiet)         # and it hears of each problem once
 
 
 def test_a_failing_command_may_have_changed_a_page(repo, shell):
@@ -397,6 +402,75 @@ def test_each_agent_hears_of_its_own_copy_of_the_skill(repo, codex, hook):
     assert "the wutt skill" not in hook("post-edit", "docs/a.md", session_id="claude")[1]
 
 
+# -- Antigravity (ADR 0025): everything is JSON on stdout, and only the tool's result reaches the agent ------
+
+
+@pytest.fixture
+def antigravity(repo, capsys):
+    def call(event, page=None, tool="edit_file", **data):
+        data = {"cwd": str(repo.root), "conversationId": "c1", "rootConversationId": "c1", **data}
+        if page:
+            data["toolCall"] = {"id": "t1", "name": tool, "args": {"Path": str(repo.root / page), "Target": "x"}}
+        assert hooks.antigravity(event, json.dumps(data)) == 0         # it ignores the answer of a hook that fails
+        out = capsys.readouterr()
+        assert out.err == ""
+        return json.loads(out.out)
+    return call
+
+
+def test_antigravity_gets_the_report_after_the_result_of_the_edit(repo, antigravity):
+    repo.write("docs/a.md", BAD)
+    said = antigravity("post-edit", "docs/a.md", result="Made 1 replacement.\n")
+    assert list(said) == ["overwriteResult"]                           # any other key would make the answer invalid
+    assert said["overwriteResult"].startswith("Made 1 replacement.\n\n") and "R101" in said["overwriteResult"]
+    assert antigravity("post-edit", "docs/a.md", tool="write_file")["overwriteResult"].startswith("docs/a.md:1:6")
+
+
+def test_antigravity_keeps_a_result_that_wutt_has_nothing_to_add_to(repo, antigravity):
+    repo.write("docs/a.md", BAD)
+    assert antigravity("post-edit", "src/main.py", result="Made 1 replacement.") == {}
+    assert antigravity("post-edit", "docs/a.md", error="target content not found in the file", result="") == {}
+    assert antigravity("post-edit", toolCall=None) == {}
+    assert antigravity("stop") == {"decision": ""}                     # so far, it hasn't touched the docs
+
+
+def test_antigravity_is_held_and_passes_on_what_the_user_should_hear(repo, antigravity):
+    repo.write("docs/a.md", BAD)
+    antigravity("post-edit", "docs/a.md")
+    held = antigravity("stop", continuationActive=False, terminationReason="NO_TOOL_CALL")
+    assert held["decision"] == "continue" and "Fix them before finishing" in held["reason"]
+    told = antigravity("stop", continuationActive=True)
+    assert told["decision"] == "continue" and "1 error remains" in told["reason"] and "passes it on" in told["reason"]
+    assert antigravity("stop", continuationActive=True) == {"decision": ""}
+    assert antigravity("stop", continuationActive=False)["decision"] == "continue"     # the user asked for more
+
+
+def test_antigravity_may_always_be_stopped_from_outside(repo, antigravity):
+    repo.write("docs/a.md", BAD)
+    antigravity("post-edit", "docs/a.md")
+    for reason in ("USER_CANCELED", "ERROR", "MAX_INVOCATIONS"):
+        assert antigravity("stop", terminationReason=reason) == {"decision": ""}
+    assert antigravity("stop", terminationReason="NO_TOOL_CALL")["decision"] == "continue"
+
+
+def test_antigravity_answers_for_its_subagents(repo, antigravity):
+    repo.write("docs/a.md", BAD)
+    assert "R101" in antigravity("post-edit", "docs/a.md", conversationId="sub")["overwriteResult"]
+    assert antigravity("stop", conversationId="sub") == {"decision": ""}
+    assert antigravity("stop")["decision"] == "continue"
+
+
+def test_antigravity_without_a_folder_of_its_own(repo, antigravity, monkeypatch):
+    repo.write("docs/a.md", BAD)
+    folder = {"cwd": "", "workspacePaths": [str(repo.root)]}
+    assert "R101" in antigravity("post-edit", "docs/a.md", **folder)["overwriteResult"]
+    assert antigravity("stop", **folder)["decision"] == "continue"
+    hooks_folder = {"cwd": "", "workspacePaths": []}                   # then the project is where hooks.json is
+    (repo.root / ".agents").mkdir()
+    monkeypatch.chdir(repo.root / ".agents")
+    assert antigravity("stop", **hooks_folder)["decision"] == "continue"
+
+
 # -- the review before the agent stops (ADR 0024) -----------------------------------------
 
 PROSE = "The compiler cuts every layer into pieces, sends each piece through the outer envelope, and collects the "\
@@ -508,3 +582,11 @@ def test_codex_is_asked_too(repo, codex):
     code, said, _ = codex("stop", stop_hook_active=False)
     assert code == 2 and "docs/a.md" in said
     assert codex("stop", stop_hook_active=True) == (0, "", "")
+
+
+def test_antigravity_is_asked_too(repo, antigravity):
+    repo.write("docs/a.md", PROSE)
+    antigravity("post-edit", "docs/a.md", tool="write_file")
+    asked = antigravity("stop", continuationActive=False)
+    assert asked["decision"] == "continue" and "docs/a.md" in asked["reason"]
+    assert antigravity("stop", continuationActive=True) == {"decision": ""}

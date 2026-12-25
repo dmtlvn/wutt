@@ -1,7 +1,8 @@
-"""The agent hooks (ADR 0012 and 0021). They read the hook's JSON on stdin.
+"""The agent hooks (ADR 0012, 0021 and 0025). They read the hook's JSON on stdin.
 
-Claude Code and Codex treat a hook's answer nearly alike. Exit code 2 sends stderr to the agent. With exit code 0
-nobody sees stderr, so a message for the user goes to stdout as JSON, in `systemMessage`.
+What to say is the same for every agent; an adapter knows how. Claude Code and Codex treat a hook's answer nearly
+alike: exit code 2 sends stderr to the agent, and with exit code 0 nobody sees stderr, so a message for the user goes
+to stdout as JSON, in `systemMessage`. Antigravity reads only JSON on stdout.
 """
 
 from __future__ import annotations
@@ -27,44 +28,68 @@ SHELLS = ("Bash", "PowerShell")
 COMMANDS = 50   # how many running commands to remember
 UNKNOWN = 10.0  # how many seconds a command took if nothing says so
 PATCHED = re.compile(r"^[ \t]*\*\*\* (?:(?:Add|Update|Delete) File|Move to): (.+)$", re.MULTILINE)
+FINISHED = ("NO_TOOL_CALL", "TERMINAL_STEP_TYPE")   # why Antigravity stops if the agent itself is done
 
 
 @dataclass(frozen=True)
 class Agent:
-    """What is different from one agent to the next."""
-    skills: str                             # where its skills are, from the project
-    edited: Callable[[dict], list[str]]     # the files that a tool call changed, from the hook's input
-    report: Callable[[str], int]            # how to tell the agent something after an edit
+    """What is different from one agent to the next. Both answers may be empty."""
+    skills: str                                  # where its skills are, from the project
+    edited: Callable[[dict], list[str]]          # the files that a tool call changed, from the hook's input
+    after_edit: Callable[[dict, str], int]       # tell the agent this report
+    at_stop: Callable[[dict, str, str], int]     # hold the agent for this reason, or tell the user this
 
 
-def claude(event: str, stdin: str, ask: bool = True) -> int:
-    return _run(event, stdin, Agent(FOLDERS["claude"], _edited_file, _block), ask)
+def _run(event: str, data: dict, agent: Agent, ask: bool) -> int:
+    if event == "pre-shell":
+        _pre_shell(data)
+        return 0
+    if event == "post-edit":
+        return agent.after_edit(data, _post_edit(data, agent))
+    if event == "stop":
+        return agent.at_stop(data, *_stop(data, ask))
+    print(f"wutt: unknown hook event '{event}'", file=sys.stderr)
+    return 1
 
 
-def codex(event: str, stdin: str, ask: bool = True) -> int:
-    return _run(event, stdin, Agent(FOLDERS["codex"], _patched_files, _add_context), ask)
-
-
-def _run(event: str, stdin: str, agent: Agent, ask: bool) -> int:
+def _input(stdin: str) -> dict:
     try:
         data = json.loads(stdin or "{}")
     except json.JSONDecodeError:
-        data = {}
-    if not isinstance(data, dict):
-        data = {}
-    if event == "pre-shell":
-        return _pre_shell(data)
-    if event == "post-edit":
-        return _post_edit(data, agent)
-    if event == "stop":
-        return _stop(data, ask)
-    print(f"wutt: unknown hook event '{event}'", file=sys.stderr)
-    return 1
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+# -- Claude Code --------------------------------------------------------------------------
+
+
+def claude(event: str, stdin: str, ask: bool = True) -> int:
+    return _run(event, _input(stdin), Agent(FOLDERS["claude"], _edited_file, _block, _block_or_tell), ask)
 
 
 def _edited_file(data: dict) -> list[str]:
     path = (data.get("tool_input") or {}).get("file_path")
     return [str(path)] if path else []
+
+
+def _block(data: dict, report: str) -> int:
+    if not report:
+        return 0
+    print(report, file=sys.stderr)
+    return 2
+
+
+def _block_or_tell(data: dict, hold: str, tell: str) -> int:
+    if tell and not hold:
+        print(json.dumps({"systemMessage": tell}))
+    return _block(data, hold)
+
+
+# -- Codex --------------------------------------------------------------------------------
+
+
+def codex(event: str, stdin: str, ask: bool = True) -> int:
+    return _run(event, _input(stdin), Agent(FOLDERS["codex"], _patched_files, _add_context, _block_or_tell), ask)
 
 
 def _patched_files(data: dict) -> list[str]:
@@ -74,15 +99,61 @@ def _patched_files(data: dict) -> list[str]:
     return [path.strip() for path in PATCHED.findall(str((data.get("tool_input") or {}).get("command") or ""))]
 
 
-def _block(report: str) -> int:
-    print(report, file=sys.stderr)
-    return 2
-
-
-def _add_context(report: str) -> int:
+def _add_context(data: dict, report: str) -> int:
     """Exit code 2 would make Codex replace the result of the edit with the report, as if the edit had failed."""
-    print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": report}}))
+    if report:
+        print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": report}}))
     return 0
+
+
+# -- Antigravity --------------------------------------------------------------------------
+
+
+def antigravity(event: str, stdin: str, ask: bool = True) -> int:
+    data = _input(stdin)
+    call = data.get("toolCall") or {}
+    args = call.get("args") or {}
+    shell = call.get("name") == "run_command"
+    # A subagent has its own conversation, and the one it works for answers for its edits.
+    session = data.get("rootConversationId") or data.get("conversationId")
+    data |= {"cwd": data.get("cwd") or next(iter(data.get("workspacePaths") or []), None), "session_id": session,
+             "tool_name": SHELLS[0] if shell else call.get("name"), "tool_use_id": call.get("id"),
+             "tool_input": {"command": args.get("CommandLine")} if shell else args,
+             "stop_hook_active": data.get("continuationActive")}
+    if event == "pre-shell":
+        print("{}")   # no decision, so Antigravity asks for permission as it would without wutt
+    if event == "stop" and (data.get("terminationReason", FINISHED[0]) not in FINISHED
+                            or data.get("conversationId") != session):
+        return _continue(data, "", "")   # the user or a limit stopped the agent, or this is a subagent
+    return _run(event, data, Agent(FOLDERS["antigravity"], _written_file, _add_to_result, _continue), ask)
+
+
+def _written_file(data: dict) -> list[str]:
+    path = data["tool_input"].get("Path")
+    return [str(path)] if path and not data.get("error") else []
+
+
+def _add_to_result(data: dict, report: str) -> int:
+    """After a tool call, a hook can't say anything to the agent, but it can replace the tool's result."""
+    result = str(data.get("result") or "").rstrip()
+    print(json.dumps({"overwriteResult": f"{result}\n\n{report}".lstrip()} if report else {}))
+    return 0
+
+
+def _continue(data: dict, hold: str, tell: str) -> int:
+    """Nothing a hook says at the end reaches the user, so the agent has to pass it on, which takes one more round."""
+    config = find_config(_cwd(data))
+    if tell and not hold and config is not None:
+        told = recall(config.parent, "told.json", data["session_id"]) if data["stop_hook_active"] else None
+        if told != tell:
+            remember(config.parent, "told.json", str(data["session_id"]), tell, SESSIONS)
+            hold = ("wutt: you can stop now, but the user can't see the following message from wutt. End with a short "
+                    f"message that passes it on, and say why the problem remains.\n{tell}")
+    print(json.dumps({"decision": "continue", "reason": hold} if hold else {"decision": ""}))
+    return 0
+
+
+# -- what all of them share ---------------------------------------------------------------
 
 
 def _cwd(data: dict) -> Path:
@@ -94,15 +165,11 @@ def _check(config: Path) -> list[Diagnostic]:
     return run(facts, Settings(facts.config, facts.config_path, facts.config_lines)).diagnostics
 
 
-def _tell_user(message: str) -> int:
-    print(json.dumps({"systemMessage": message}))
-    return 0
-
-
 # -- after an edit --------------------------------------------------------------------
 
 
-def _post_edit(data: dict, agent: Agent) -> int:
+def _post_edit(data: dict, agent: Agent) -> str:
+    """What the agent should hear after a tool call."""
     edited: dict[Path, list[Path]] = {}
     since = watch.now()
     if data.get("tool_name") in SHELLS:
@@ -115,9 +182,7 @@ def _post_edit(data: dict, agent: Agent) -> int:
             edited.setdefault(config, []).append(path)
     reports = [_check_edit(data, config, paths, since) for config, paths in edited.items()]
     text = "\n".join(r for r in reports if r)
-    if not text:
-        return 0
-    return agent.report(_skill_hint(data, next(iter(edited)).parent, agent) + text)
+    return _skill_hint(data, next(iter(edited)).parent, agent) + text if text else ""
 
 
 def _check_edit(data: dict, config: Path, paths: list[Path], since: float) -> str:
@@ -153,12 +218,11 @@ def _check_edit(data: dict, config: Path, paths: list[Path], since: float) -> st
     return format_agent(report) if report else ""
 
 
-def _pre_shell(data: dict) -> int:
+def _pre_shell(data: dict) -> None:
     """Note when a command starts, for an agent that doesn't say afterwards how long it ran."""
     config = find_config(_cwd(data))
     if config is not None and data.get("tool_use_id"):
         remember(config.parent, "commands.json", data["tool_use_id"], watch.now(), COMMANDS)
-    return 0
 
 
 def _started(data: dict) -> float:
@@ -217,14 +281,15 @@ def _remember(data: dict, root: Path) -> None:
     remember(home, "sessions.json", session, {**_checked(home, session), str(root): watch.now()}, SESSIONS)
 
 
-def _stop(data: dict, ask: bool) -> int:
+def _stop(data: dict, ask: bool) -> tuple[str, str]:
+    """Why the agent can't stop yet, and what the user should hear if it can. Both may be empty."""
     config = find_config(_cwd(data))
     if config is None:
-        return 0
+        return "", ""
     home, session = config.parent, data.get("session_id")
     # Without a session ID, wutt can't tell who edited what, so it checks the project.
     roots = _checked(home, session) if session else [str(home)]
-    code, reports, told = 0, [], []
+    reports, told = [], []
     for root in map(Path, roots):
         if not (root / CONFIG_NAME).is_file():
             continue   # a worktree that is gone
@@ -239,7 +304,6 @@ def _stop(data: dict, ask: bool) -> int:
         if not errors:
             question = review.ask(root, session, bool(data.get("stop_hook_active"))) if ask and session else ""
             if question:
-                code = 2
                 reports.append(question)
             continue
         if data.get("stop_hook_active") and previous == fingerprints:
@@ -247,11 +311,7 @@ def _stop(data: dict, ask: bool) -> int:
                         f"{'remains' if len(errors) == 1 else 'remain'}, because its last attempt changed none of "
                         f"them:\n{format_agent(errors)}")
             continue
-        code = 2
         reports.append(f"wutt: the docs have {plural(len(errors), 'error')} from rules this project made mandatory. "
                        "Fix them before finishing. If a rule can't be satisfied without making the docs worse, stop "
                        f"and say why instead of working around it.\n{format_agent(errors)}")
-    if code:
-        print("\n".join(reports), file=sys.stderr)
-        return code
-    return _tell_user("\n".join(told)) if told else 0
+    return "\n".join(reports), "\n".join(told)
