@@ -59,17 +59,11 @@ def rule_text(cls, settings: Settings | None = None, doc_rel: str | None = None)
 
 def catalogue_table(settings: Settings | None = None) -> str:
     rows = [("Code", "Name", "Default", "Here", "Fix", "Status", "Summary")]
-    for code, cls in sorted(registry.REGISTRY.items(), key=lambda kv: _order(kv[0])):
+    for cls in registry.catalogue():
         here = settings.level(cls) if settings is not None else ""
-        rows.append((code, cls.name, cls.default, here, cls.fix or "", cls.status, cls.summary()))
+        rows.append((cls.code, cls.name, cls.default, here, cls.fix or "", cls.status, cls.summary()))
     widths = [max(len(r[i]) for r in rows) for i in range(6)]
     return "\n".join("  ".join(r[i].ljust(widths[i]) for i in range(6)) + "  " + r[6] for r in rows)
-
-
-def _order(code: str) -> tuple:
-    cats = list(registry.CATEGORIES)
-    cat = registry.category(code)
-    return (cats.index(cat) if cat in cats else len(cats), code)
 
 
 def catalogue_markdown() -> str:
@@ -78,7 +72,7 @@ def catalogue_markdown() -> str:
            "has a code, a name, a default level and, for some, a fix and options. The examples are the rule's "
            "tests: wutt's test suite runs every one of them.", ""]
     by_cat: dict[str, list] = {}
-    for _, cls in sorted(registry.REGISTRY.items(), key=lambda kv: _order(kv[0])):
+    for cls in registry.catalogue():
         by_cat.setdefault(cls.category(), []).append(cls)
     for cat, classes in by_cat.items():
         out += [f"## {registry.CATEGORIES.get(cat, cat)} ({cat})", "",

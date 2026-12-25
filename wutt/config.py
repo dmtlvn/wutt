@@ -81,17 +81,7 @@ def _load_yaml(path: Path) -> tuple[dict, dict[str, int]]:
     if positions is not None:
         for k in data:
             lines.setdefault(str(k), positions.key(k)[0] + 1)
-    return _plain(data), lines
-
-
-def _plain(node: Any) -> Any:
-    if isinstance(node, dict):
-        return {str(k): _plain(v) for k, v in node.items()}
-    if isinstance(node, list):
-        return [_plain(v) for v in node]
-    if isinstance(node, str):
-        return str(node)
-    return node
+    return files.plain(data), lines
 
 
 def load_config(path: Path) -> tuple[Config, dict[str, int]]:
@@ -110,7 +100,7 @@ def load_config(path: Path) -> tuple[Config, dict[str, int]]:
 
 
 @dataclass
-class Entry:
+class Setting:
     source: str               # where the setting comes from, for `config show`
     selector: str
     level: str | None
@@ -120,11 +110,11 @@ class Entry:
 @dataclass
 class Layer:
     source: str
-    entries: list[Entry]
+    entries: list[Setting]
     files: Any = None         # a pathspec for per-file layers
 
 
-def _entries(source: str, table: dict, lines: dict[str, int], section: str) -> list[Entry]:
+def _entries(source: str, table: dict, lines: dict[str, int], section: str) -> list[Setting]:
     out = []
     for selector, value in table.items():
         where = f"{source}:{lines.get(f'{section}.{selector}', '?')}"
@@ -135,7 +125,7 @@ def _entries(source: str, table: dict, lines: dict[str, int], section: str) -> l
         if isinstance(value, str):
             if value not in LEVELS:
                 raise ConfigError(f"{where}: '{value}' is not a level; use off, warn or error")
-            out.append(Entry(where, selector, value))
+            out.append(Setting(where, selector, value))
         elif isinstance(value, dict):
             value = dict(value)
             level = value.pop("level", None)
@@ -143,7 +133,7 @@ def _entries(source: str, table: dict, lines: dict[str, int], section: str) -> l
                 raise ConfigError(f"{where}: '{level}' is not a level; use off, warn or error")
             if value and registry.specificity(selector) < 2:
                 raise ConfigError(f"{where}: options can only be set for one rule, not for '{selector}'")
-            out.append(Entry(where, selector, level, value))
+            out.append(Setting(where, selector, level, value))
         else:
             raise ConfigError(f"{where}: expected a level or a mapping with `level` and options")
     return out

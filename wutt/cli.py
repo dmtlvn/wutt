@@ -239,7 +239,7 @@ def config_show(file: Annotated[Optional[Path], typer.Argument(help="A page; per
     facts = _load(config)
     settings = _settings(facts)
     doc_rel = _doc_rel(facts, file) if file else None
-    for code, cls in sorted(registry.REGISTRY.items(), key=lambda kv: ruledocs._order(kv[0])):
+    for cls in registry.catalogue():
         level, source = settings.explain(cls, doc_rel)
         try:
             opts = settings.options(cls)
@@ -248,7 +248,7 @@ def config_show(file: Annotated[Optional[Path], typer.Argument(help="A page; per
         changed = {k: v for k, v in opts.model_dump(by_alias=True).items()
                    if v != cls.Options.model_fields[k.replace("-", "_")].default}
         extra = f"  {changed}" if changed else ""
-        typer.echo(f"{code:6} {cls.name:30} {level:5}  {source}{extra}")
+        typer.echo(f"{cls.code:6} {cls.name:30} {level:5}  {source}{extra}")
 
 
 @config_app.command("schema")

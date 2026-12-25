@@ -139,6 +139,16 @@ def load_plugins(paths: list[Path]) -> None:
         ep.load()
 
 
+def catalogue() -> list[type[Rule]]:
+    """Every rule in the order the docs list them: by category, then by code."""
+    order = list(CATEGORIES)
+
+    def key(cls: type[Rule]) -> tuple[int, str]:
+        cat = cls.category()
+        return (order.index(cat) if cat in order else len(order), cls.code)
+    return sorted(REGISTRY.values(), key=key)
+
+
 def resolve(selector: str) -> list[type[Rule]]:
     """The rules a selector names: `all`, a category prefix, a code or a name."""
     if selector == "all":
