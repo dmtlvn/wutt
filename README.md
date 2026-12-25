@@ -74,7 +74,7 @@ It makes no network calls and uses no language model, so the same docs always gi
 
 wutt is young and has been used on one large set of docs so far. Any release may still change `wutt render`, the `highlight` link style and the interface for your own rules. [Adopting wutt](docs/adopting.md#what-may-still-change) says what to expect from the rest.
 
-The [documentation](docs/index.md) covers everything else, the [decision records](docs/adr/README.md) explain the design, and [CONTRIBUTING.md](CONTRIBUTING.md) explains how to work on wutt.
+The [documentation](https://dmtlvn.github.io/wutt/) covers everything else, the [decision records](docs/adr/README.md) explain the design, and [CONTRIBUTING.md](CONTRIBUTING.md) explains how to work on wutt.
 
 ## License
 
