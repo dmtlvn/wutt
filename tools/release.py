@@ -12,7 +12,10 @@ from pathlib import Path
 
 from wutt import __version__
 
-CHANGELOG = Path(__file__).resolve().parent.parent / "CHANGELOG.md"
+ROOT = Path(__file__).resolve().parent.parent
+CHANGELOG = ROOT / "CHANGELOG.md"
+FILES = "https://github.com/dmtlvn/wutt/blob"
+LINK = re.compile(r"(?<=\]\()(?![a-z]+:|#)([^)\s#]+)")   # the file in a relative link
 
 
 def main(tag: str | None = None) -> int:
@@ -24,7 +27,10 @@ def main(tag: str | None = None) -> int:
     if not notes:
         print(f"CHANGELOG.md has no '## {__version__}' section, or an empty one.", file=sys.stderr)
         return 1
-    print(notes)
+    if missing := [path for path in LINK.findall(notes) if not (ROOT / path).is_file()]:
+        print(f"CHANGELOG.md links to files that don't exist: {', '.join(missing)}", file=sys.stderr)
+        return 1
+    print(LINK.sub(rf"{FILES}/v{__version__}/\1", notes))   # a relative link leads nowhere from a release page
     return 0
 
 
