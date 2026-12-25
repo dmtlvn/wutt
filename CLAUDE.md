@@ -15,7 +15,7 @@ wutt is a linter for documentation. It checks docs against a glossary, so that a
 
 ## OPS
 
-GitHub doesn't enforce these rules while the repo is private, so nothing will stop you from breaking them. Follow them anyway.
+GitHub enforces the rules for `main`, but lets @dmtlvn bypass them in a pull request. You work under that account, so it won't always stop you. Follow the rules anyway.
 
 - **`main` changes only through a pull request.** Work on a branch. Never push to `main`, not even a small fix, and never force-push or delete it.
 - **The maintainer, @dmtlvn, approves and merges.** Never merge a pull request yourself, and don't turn on auto-merge. Only @dmtlvn may bypass these rules.

@@ -43,7 +43,7 @@ dev = ["wutt[test]", "ruff>=0.8", "pyright>=1.1.390", "mutmut>=3.8", "build>=1.2
 
 [project.urls]
 Repository = "https://github.com/dmtlvn/wutt"
-Documentation = "https://github.com/dmtlvn/wutt/blob/main/docs/index.md"
+Documentation = "https://dmtlvn.github.io/wutt/"
 Changelog = "https://github.com/dmtlvn/wutt/blob/main/CHANGELOG.md"
 
 [project.scripts]
