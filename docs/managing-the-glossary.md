@@ -27,7 +27,7 @@ deprecated: false
 | Field | Meaning |
 |---|---|
 | `name` | The display name. It is always a form, and fixes write it. |
-| `summary` | One or two sentences, for tooltips, the generated glossary page and `wutt scope`. It shouldn't use the term itself (G107). |
+| `summary` | One or two sentences, for tooltips, the generated glossary page and `wutt scope`. It is plain text, apart from backticks around code. It shouldn't use the term itself (G107). |
 | `forms` | Synonyms, written as described below |
 | `reject` | Wordings that must not be used for the term, written the same way |
 | `deprecated` | `true` to retire the term, or the ID of the term that replaces it |
