@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from . import review, watch
-from .config import CONFIG_NAME, ConfigError, Settings, find_config, load_config
+from .config import CONFIG_NAME, CheckError, Settings, find_config, load_config
 from .diagnostics import ERROR, Diagnostic, format_agent, plural
 from .engine import run
 from .facts import concerns_docs, load
@@ -45,9 +45,17 @@ def _run(event: str, data: dict, agent: Agent, ask: bool) -> int:
         _pre_shell(data)
         return 0
     if event == "post-edit":
-        return agent.after_edit(data, _post_edit(data, agent))
+        try:
+            report = _post_edit(data, agent)
+        except Exception as e:
+            report = _once(data, f"wutt: {_problem(e)}\nSo wutt didn't check this change. Tell the user, and go on.")
+        return agent.after_edit(data, report)
     if event == "stop":
-        return agent.at_stop(data, *_stop(data, ask))
+        try:
+            hold, tell = _stop(data, ask)
+        except Exception as e:
+            hold, tell = "", f"wutt couldn't check the docs: {_problem(e)}"
+        return agent.at_stop(data, hold, tell)
     print(f"wutt: unknown hook event '{event}'", file=sys.stderr)
     return 1
 
@@ -58,6 +66,25 @@ def _input(stdin: str) -> dict:
     except json.JSONDecodeError:
         return {}
     return data if isinstance(data, dict) else {}
+
+
+def _problem(e: Exception) -> str:
+    """Why there was no check. An error that nobody foresaw is wutt's own (ADR 0026)."""
+    return str(e) if isinstance(e, CheckError) else f"wutt itself failed: {type(e).__name__}: {e}"
+
+
+def _once(data: dict, text: str) -> str:
+    """A text that a session needs to hear only once, or nothing if it has."""
+    config, session = find_config(_cwd(data)), data.get("session_id")
+    if config is None or not session:
+        return text
+    try:
+        if recall(config.parent, "failed", session) == text:
+            return ""
+        remember(config.parent, "failed", session, text, SESSIONS)
+    except OSError:   # perhaps this is what failed in the first place
+        pass
+    return text
 
 
 # -- Claude Code --------------------------------------------------------------------------
@@ -144,9 +171,9 @@ def _continue(data: dict, hold: str, tell: str) -> int:
     """Nothing a hook says at the end reaches the user, so the agent has to pass it on, which takes one more round."""
     config = find_config(_cwd(data))
     if tell and not hold and config is not None:
-        told = recall(config.parent, "told.json", data["session_id"]) if data["stop_hook_active"] else None
+        told = recall(config.parent, "told", data["session_id"]) if data["stop_hook_active"] else None
         if told != tell:
-            remember(config.parent, "told.json", str(data["session_id"]), tell, SESSIONS)
+            remember(config.parent, "told", str(data["session_id"]), tell, SESSIONS)
             hold = ("wutt: you can stop now, but the user can't see the following message from wutt. End with a short "
                     f"message that passes it on, and say why the problem remains.\n{tell}")
     print(json.dumps({"decision": "continue", "reason": hold} if hold else {"decision": ""}))
@@ -188,6 +215,7 @@ def _post_edit(data: dict, agent: Agent) -> str:
 def _check_edit(data: dict, config: Path, paths: list[Path], since: float) -> str:
     """What an agent should hear after it changed these files of one project."""
     root = config.parent
+    docs: list[Path] = []
     try:
         settings, _ = load_config(config)
         docs = [p for p in paths if p == config or (root in p.parents and concerns_docs(p, root, settings))]
@@ -201,8 +229,8 @@ def _check_edit(data: dict, config: Path, paths: list[Path], since: float) -> st
                         [p for p in pages if not p.exists()], since)
         watch.answered_for(root, paths)
         diags = _check(config)
-    except ConfigError as e:
-        if any(p == config or p.suffix.lower() in (*MARKDOWN, *HTML) for p in paths):
+    except CheckError as e:
+        if docs or any(p == config or p.suffix.lower() in (*MARKDOWN, *HTML) for p in paths):
             return f"wutt: {e}\nwutt can't check the docs until this is fixed."
         return ""
 
@@ -222,13 +250,13 @@ def _pre_shell(data: dict) -> None:
     """Note when a command starts, for an agent that doesn't say afterwards how long it ran."""
     config = find_config(_cwd(data))
     if config is not None and data.get("tool_use_id"):
-        remember(config.parent, "commands.json", data["tool_use_id"], watch.now(), COMMANDS)
+        remember(config.parent, "commands", data["tool_use_id"], watch.now(), COMMANDS)
 
 
 def _started(data: dict) -> float:
     """When the shell command started that has just ended."""
     config = find_config(_cwd(data))
-    noted = recall(config.parent, "commands.json", data.get("tool_use_id")) if config else None
+    noted = recall(config.parent, "commands", data.get("tool_use_id")) if config else None
     if noted is not None:
         return noted
     took = data.get("duration_ms")
@@ -256,9 +284,9 @@ def _skill_hint(data: dict, root: Path, agent: Agent) -> str:
     """Name the skill in the first report of a session, if the project installed it."""
     session = data.get("session_id")
     if (not session or not (root / agent.skills / "wutt/SKILL.md").is_file()
-            or read_cache(root, "hint.json") == session):
+            or recall(root, "hinted", session)):
         return ""
-    write_cache(root, "hint.json", session)
+    remember(root, "hinted", session, True, SESSIONS)
     return ("wutt: the wutt skill explains these conventions and lists this project's terms; load it before "
             "writing more.\n")
 
@@ -268,7 +296,7 @@ def _skill_hint(data: dict, root: Path, agent: Agent) -> str:
 
 def _checked(home: Path, session: str | None) -> dict[str, float]:
     """The projects whose docs this session edited, and when wutt last checked each because of that."""
-    return recall(home, "sessions.json", session) or {}
+    return recall(home, "sessions", session) or {}
 
 
 def _remember(data: dict, root: Path) -> None:
@@ -278,7 +306,7 @@ def _remember(data: dict, root: Path) -> None:
         return
     home = find_config(_cwd(data))
     home = home.parent if home else root
-    remember(home, "sessions.json", session, {**_checked(home, session), str(root): watch.now()}, SESSIONS)
+    remember(home, "sessions", session, {**_checked(home, session), str(root): watch.now()}, SESSIONS)
 
 
 def _stop(data: dict, ask: bool) -> tuple[str, str]:
@@ -295,12 +323,12 @@ def _stop(data: dict, ask: bool) -> tuple[str, str]:
             continue   # a worktree that is gone
         try:
             errors = [d for d in _check(root / CONFIG_NAME) if d.level == ERROR]
-        except ConfigError as e:
-            told.append(f"wutt couldn't check the docs: {e}")
+        except Exception as e:   # the agent can't always repair this, so it isn't held
+            told.append(f"wutt couldn't check the docs: {_problem(e)}")
             continue
         fingerprints = sorted(d.fingerprint for d in errors)
-        previous = read_cache(root, "stop.json")
-        write_cache(root, "stop.json", fingerprints)
+        previous = recall(root, "held", session or "")
+        remember(root, "held", session or "", fingerprints, SESSIONS)
         if not errors:
             question = review.ask(root, session, bool(data.get("stop_hook_active"))) if ask and session else ""
             if question:

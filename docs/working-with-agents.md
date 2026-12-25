@@ -84,6 +84,8 @@ After a shell command, wutt has to work out who changed a page:
 
 wutt finds the project from the edited file, so an edit in a Git worktree is checked by that worktree's docs. If `wutt.yaml` itself is broken, the agent hears about it when it edits that file or a page.
 
+If a rule of your own or wutt itself fails, there is no check, and wutt says so: the agent hears it after an edit, and you hear it when the agent stops. wutt doesn't hold the agent for that.
+
 ### Looking for new terms
 
 wutt only knows the terms in the glossary. A name that the agent made up while writing, or took from the code without explaining it, isn't there, so no rule can report it. Finding such names takes a reader, and the agent is one.

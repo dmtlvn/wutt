@@ -6,6 +6,8 @@ import io
 import json
 import os
 import sys
+import traceback
+from collections.abc import Callable
 from pathlib import Path
 from typing import Annotated, NoReturn, Optional
 
@@ -15,7 +17,7 @@ from ruamel.yaml import YAML
 
 from . import __version__, files, hooks, ruledocs, skill
 from . import rules as registry
-from .config import CONFIG_NAME, Config, ConfigError, Settings, load_config
+from .config import CONFIG_NAME, CheckError, Config, ConfigError, Settings, load_config
 from .diagnostics import ERROR, FORMATTERS, plural
 from .engine import Result, apply_fixes, run
 from .facts import Facts, load
@@ -90,6 +92,13 @@ def _settings(facts: Facts, select=None, extend_select=None, ignore=None) -> Set
         _fail(str(e))
 
 
+def _run(facts: Facts, settings: Settings) -> Result:
+    try:
+        return run(facts, settings)
+    except CheckError as e:
+        _fail(str(e))
+
+
 def _keep(facts: Facts, paths: list[Path] | None):
     if not paths:
         return lambda rel: True
@@ -148,7 +157,7 @@ def check(paths: Annotated[Optional[list[Path]], typer.Argument(help="Only repor
     for problem in settings.not_run():   # a check that skipped a rule must not look like one that passed it
         typer.echo(f"wutt: {problem}", err=True)
     keep = _keep(facts, paths)
-    result = _only(run(facts, settings), keep)
+    result = _only(_run(facts, settings), keep)
     if diff:
         n, text = apply_fixes(facts, settings, result, unsafe=unsafe_fixes, write=False)
         typer.echo(text, nl=False)
@@ -163,7 +172,7 @@ def check(paths: Annotated[Optional[list[Path]], typer.Argument(help="Only repor
             total += n
             facts = _load(config)
             settings = _settings(facts, select, extend_select, ignore)
-            result = _only(run(facts, settings), keep)
+            result = _only(_run(facts, settings), keep)
         else:
             typer.echo(f"wutt: fixes were still changing the docs after {FIX_ROUNDS} rounds; please report this.",
                        err=True)
@@ -226,7 +235,11 @@ def _test_rules(classes) -> None:
         exs = examples(cls)
         problems = [] if {e.expect for e in exs} == {"fail", "pass"} else ["needs a fail and a pass example"]
         for i, ex in enumerate(exs, 1):
-            found = run_example(cls, ex)
+            try:
+                found = run_example(cls, ex)
+            except CheckError as e:
+                problems.append(f"example {i} ({ex.expect}): {e}")
+                continue
             ok = (not found) if ex.expect == "pass" else (len(found) == ex.count if ex.count else bool(found))
             if not ok:
                 problems.append(f"example {i} ({ex.expect}) got {plural(len(found), 'diagnostic')}")
@@ -667,23 +680,32 @@ ReviewOpt = Annotated[bool, typer.Option("--review/--no-review", help="At stop, 
                                         "its text that a newcomer wouldn't know.")]
 
 
+def _answer(hook: Callable[[str, str, bool], int], event: str, review: bool) -> NoReturn:
+    try:
+        code = hook(event, sys.stdin.read(), review)
+    except Exception:
+        traceback.print_exc()
+        code = 1   # not 2, which would hold the agent for a mistake of wutt's
+    raise typer.Exit(code)
+
+
 @hook_app.command("claude")
 def hook_claude(event: Annotated[str, typer.Option(help="post-edit or stop")], review: ReviewOpt = True):
     """Claude Code hook: reads the hook JSON on stdin."""
-    raise typer.Exit(hooks.claude(event, sys.stdin.read(), review))
+    _answer(hooks.claude, event, review)
 
 
 @hook_app.command("codex")
 def hook_codex(event: Annotated[str, typer.Option(help="pre-shell, post-edit or stop")], review: ReviewOpt = True):
     """Codex hook: reads the hook JSON on stdin."""
-    raise typer.Exit(hooks.codex(event, sys.stdin.read(), review))
+    _answer(hooks.codex, event, review)
 
 
 @hook_app.command("antigravity")
 def hook_antigravity(event: Annotated[str, typer.Option(help="pre-shell, post-edit or stop")],
                      review: ReviewOpt = True):
     """Antigravity hook: reads the hook JSON on stdin."""
-    raise typer.Exit(hooks.antigravity(event, sys.stdin.read(), review))
+    _answer(hooks.antigravity, event, review)
 
 
 @skill_app.command("show")
@@ -718,4 +740,8 @@ def skill_context(skill_version: Annotated[Optional[str], typer.Option(help="The
 
 
 def main() -> None:
-    app()
+    try:
+        app()
+    except Exception:
+        traceback.print_exc()
+        sys.exit(2)   # 1 would say that the docs have errors

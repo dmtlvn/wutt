@@ -79,3 +79,55 @@ def test_a_plugin_rule_has_no_version_of_wutt(repo):
     finally:
         rules.REGISTRY.pop("NOVERSION1", None)
         rules.BY_NAME.pop("no-version", None)
+
+
+def plugin(repo, text):
+    repo.write("wutt.yaml", "version: 1\nplugins: [tools/plugin.py]\n")
+    repo.write("tools/plugin.py", text)
+
+
+OPTIONS = '''
+    from __future__ import annotations
+
+    from typing import Literal
+
+    from wutt.rules import Rule, RuleOptions, rule
+
+
+    @rule("LOCAL903", "with-options", "warn")
+    class WithOptions(Rule):
+        """A rule of the project's own."""
+
+        class Options(RuleOptions):
+            scope: Literal["page", "section"] = "page"  # where to look
+
+        def check(self, facts):
+            yield self.at_line("docs/a.md", 1, f"Looked in the {self.opts.scope}.")
+    '''
+
+
+def test_a_plugin_rule_with_options(repo):
+    """An earlier version couldn't show such a rule, nor read its options if the plugin postponed its annotations."""
+    plugin(repo, OPTIONS)
+    repo.write("docs/a.md", "Text.\n")
+    try:
+        assert "Looked in the page." in repo.cli("check").output
+        assert "  scope = 'page'  (default \"page\")  where to look" in repo.cli("rule", "LOCAL903").output
+    finally:
+        rules.BY_NAME.pop(rules.REGISTRY.pop("LOCAL903").name)
+
+
+def test_a_plugin_cannot_replace_a_built_in_rule(repo):
+    """An earlier version let it, if the classes had the same name, and unknown terms then went unnoticed."""
+    plugin(repo, '''
+        from wutt.rules import Rule, rule
+
+        @rule("R101", "unknown-term", "error")
+        class UnknownTerm(Rule):
+            """Takes the place of a built-in rule."""
+
+            def check(self, facts):
+                return iter(())
+        ''')
+    res = repo.cli("check")
+    assert res.exit_code == 2 and "rule 'R101' is registered twice" in res.output

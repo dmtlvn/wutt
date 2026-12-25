@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import codecs
+import hashlib
 import json
 import os
+import re
 import subprocess
 import time
 from pathlib import Path
@@ -12,6 +14,7 @@ from typing import Any
 
 CACHE = ".wutt/cache"
 NEVER_DOCS = {".git", ".wutt", "node_modules"}
+OURS = re.compile(r"[0-9a-f]{40}\.json")   # a file that `remember` wrote
 
 
 def read(path: Path) -> str:
@@ -74,20 +77,49 @@ def write_cache(root: Path, name: str, value: Any) -> None:
     ignore = root / ".wutt" / ".gitignore"
     if not ignore.exists():
         ignore.write_text("# Written by wutt: this folder is a cache.\n*\n", encoding="utf-8")
-    path.write_text(json.dumps(value, sort_keys=True), encoding="utf-8")
+    # The hooks of several sessions may run at once, and none of them may read half a file.
+    new = path.with_name(f"{path.name}.{os.getpid()}.tmp")
+    new.write_text(json.dumps(value, sort_keys=True), encoding="utf-8")
+    _replace(new, path)
+
+
+def _replace(new: Path, path: Path) -> None:
+    for _ in range(20):
+        try:
+            os.replace(new, path)
+            return
+        except PermissionError:   # on Windows, while another process has the file open
+            time.sleep(0.01)
+    os.replace(new, path)
 
 
 def recall(root: Path, name: str, key: str | None) -> Any:
     """What `remember` stored last under this key, or None."""
-    entry = (read_cache(root, name) or {}).get(key)
-    return entry["value"] if isinstance(entry, dict) and "value" in entry else None
+    return None if key is None else read_cache(root, f"{name}/{_file_of(key)}")
 
 
 def remember(root: Path, name: str, key: str, value: Any, limit: int) -> None:
-    """Store a value under a key in a cache file, which keeps the last `limit` of them."""
-    entries = {k: e for k, e in (read_cache(root, name) or {}).items() if isinstance(e, dict) and "at" in e}
-    entries[key] = {"at": time.time(), "value": value}
-    write_cache(root, name, dict(sorted(entries.items(), key=lambda e: e[1]["at"])[-limit:]))
+    """Store a value under a key, and keep the last `limit` keys.
+
+    Each key has a file of its own, so two sessions never overwrite what the other has noted.
+    """
+    write_cache(root, f"{name}/{_file_of(key)}", value)
+    kept = root / CACHE / name / _file_of(key)
+    ours = [p for p in kept.parent.iterdir() if OURS.fullmatch(p.name) and p != kept]   # others may keep files here too
+    for old in sorted(ours, key=_modified, reverse=True)[limit - 1:]:
+        old.unlink(missing_ok=True)
+
+
+def _file_of(key: str) -> str:
+    """A key comes from outside, and could otherwise lead to another folder."""
+    return hashlib.sha1(key.encode()).hexdigest() + ".json"
+
+
+def _modified(path: Path) -> float:
+    try:
+        return path.stat().st_mtime
+    except OSError:   # another hook has just deleted it
+        return 0.0
 
 
 def git(root: Path, *args: str) -> str | None:

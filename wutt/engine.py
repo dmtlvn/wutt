@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import difflib
+import traceback
 from collections import Counter, defaultdict
+from collections.abc import Iterator
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from . import files
 from . import rules as registry
-from .config import Settings
+from .config import CheckError, Settings
 from .diagnostics import OFF, Diagnostic, plural
 from .facts import Facts, PageFacts
 from .glossary import normalise
@@ -54,6 +57,19 @@ def _scopes(pf: PageFacts) -> list[tuple[Marker, int, int]]:
     return out
 
 
+def _diagnostics(rule: registry.Rule, facts: Facts) -> Iterator[Diagnostic]:
+    """What a rule reports. A rule that fails stops the check: without it, the result would look better than it is."""
+    try:
+        yield from rule.check(facts)
+    except Exception as e:
+        calls = traceback.extract_tb(e.__traceback__)
+        own = [c for c in calls if c.filename == type(rule).check.__code__.co_filename]
+        at = own[-1] if own else calls[-1]
+        path = Path(at.filename)
+        where = path.relative_to(facts.root).as_posix() if path.is_relative_to(facts.root) else str(path)
+        raise CheckError(f"rule {rule.code} {rule.name} failed at {where}:{at.lineno}: {type(e).__name__}: {e}") from e
+
+
 def run(facts: Facts, settings: Settings) -> Result:
     doc_rels = list(facts.pages)
     by_rel = {pf.rel: pf for pf in facts.pages.values()}
@@ -66,7 +82,7 @@ def run(facts: Facts, settings: Settings) -> Result:
 
     kept: list[Diagnostic] = []
     for r in (i for i in instances if not i.post):
-        for d in r.check(facts):
+        for d in _diagnostics(r, facts):
             d.level = level_of(type(r), d)
             if d.level == OFF:
                 continue
@@ -98,7 +114,7 @@ def run(facts: Facts, settings: Settings) -> Result:
     out = _fold(out)
 
     for r in (i for i in instances if i.post):
-        for d in r.check(facts):
+        for d in _diagnostics(r, facts):
             d.level = level_of(type(r), d)
             if d.level != OFF:
                 d.name, d.fix = r.name, r.fix

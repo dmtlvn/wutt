@@ -6,11 +6,13 @@ docstring, an `Options` model, and a `check` function over the shared facts.
 
 from __future__ import annotations
 
+import hashlib
 import importlib
 import importlib.util
 import inspect
 import pkgutil
 import re
+import sys
 from collections.abc import Iterator
 from importlib.metadata import entry_points
 from pathlib import Path
@@ -51,7 +53,10 @@ def rule(code: str, name: str, default: str, fix: str | None = None, status: str
         if not re.fullmatch(r"[A-Z]+\d+", code):
             raise ValueError(f"rule code '{code}' must be letters followed by digits")
         for table, key in ((REGISTRY, code), (BY_NAME, name)):
-            if key in table and table[key].__qualname__ != cls.__qualname__:
+            # A plugin is loaded again for each project and after each fix, but it can't take a built-in rule's place.
+            other = table.get(key)
+            if other and (other.__qualname__ != cls.__qualname__ or
+                          (other.__module__ != cls.__module__ and other.__module__.startswith(f"{__name__}."))):
                 raise ValueError(f"rule '{key}' is registered twice")
         cls.code, cls.name, cls.default, cls.fix, cls.status, cls.since = code, name, default, fix, status, since
         REGISTRY[code] = cls
@@ -130,10 +135,12 @@ def load_builtin() -> None:
 
 def load_plugins(paths: list[Path]) -> None:
     for path in paths:
-        spec = importlib.util.spec_from_file_location(f"wutt_plugin_{path.stem}", path)
+        name = f"wutt_plugin_{path.stem}_{hashlib.sha1(str(path).encode()).hexdigest()[:8]}"   # two may share a stem
+        spec = importlib.util.spec_from_file_location(name, path)
         if spec is None or spec.loader is None:
             raise ImportError(f"can't load plugin {path}")
         module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module   # Python and pydantic look there for a class's source and for the types it names
         spec.loader.exec_module(module)
     for ep in entry_points(group="wutt.rules"):
         ep.load()

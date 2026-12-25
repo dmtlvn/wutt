@@ -64,6 +64,8 @@ A Python package can register rules the same way, through the `wutt.rules` entry
 
 A rule never decides whether it runs, at what level, or whether a marker silences it. The engine does all of that, the same way for every rule.
 
+If a rule raises an exception, wutt names the rule and the line, and stops with exit code 2. It doesn't leave the rule out and go on, because the result would then look better than it is. A rule can't take the code or the name of one that comes with wutt.
+
 ## Facts
 
 A rule doesn't read files or parse Markdown. It reads the [facts](def:facts): one shared model that wutt builds once per run, and that every rule queries. They include:

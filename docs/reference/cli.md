@@ -43,7 +43,7 @@ The formats:
 - **`json`** is a list of objects with `code`, `name`, `level`, `file`, `line`, `col`, `term`, `message`, `details`, `ways_out`, `fix` and `fingerprint`.
 - **`github`** prints workflow commands that GitHub shows as annotations.
 
-The exit code is 0 when there are no errors, 1 when there are, and 2 when wutt couldn't run, for example because the docs folder doesn't exist.
+The exit code is 0 when there are no errors, 1 when there are, and 2 when wutt couldn't run, for example because the docs folder doesn't exist or a rule of your own failed.
 
 ## wutt rule
 

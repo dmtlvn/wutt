@@ -5,6 +5,7 @@ import shutil
 from pathlib import Path
 
 import markdown
+import pytest
 from conftest import LONG, Repo
 from markdown_it import MarkdownIt
 
@@ -298,6 +299,32 @@ def test_a_term_with_one_form_that_counts_is_looked_for(repo):
     assert "memory bank (mem_bank) - docs/glossary/mem_bank.yaml\n" in out and len(out.splitlines()) == 7
 
 
+def test_rule_test_names_the_line_where_a_rule_fails(repo):
+    from wutt import rules as registry
+    repo.write("wutt.yaml", "version: 1\nplugins: [tools/plugin.py]\n")
+    path = repo.write("tools/plugin.py", '''
+        from wutt.rules import Rule, rule
+
+        @rule("LOCAL904", "fails", "warn")
+        class Fails(Rule):
+            """Fails on every page.
+
+            ```markdown fail
+            Anything.
+            ```
+            """
+
+            def check(self, facts):
+                yield 1 / 0
+        ''')
+    try:
+        res = repo.cli("rule", "LOCAL904", "--test")
+        assert res.exit_code == 1
+        assert f"example 1 (fail): rule LOCAL904 fails failed at {path}:13: ZeroDivisionError" in res.output
+    finally:
+        registry.BY_NAME.pop(registry.REGISTRY.pop("LOCAL904").name)
+
+
 def test_term_list_follows_the_advice_and_an_empty_glossary(tmp_path):
     r = Repo(tmp_path)
     r.cli("init")
@@ -352,3 +379,13 @@ def test_render_variants(repo):
     repo.write("docs/glossary.md", "My own glossary page.\n")
     repo.cli("render", "--out", "out")
     assert (out / "glossary.md").read_text() == "My own glossary page.\n" and (out / "_glossary.md").exists()
+
+
+def test_a_bug_in_wutt_does_not_look_like_an_error_in_the_docs(monkeypatch, capsys):
+    """Exit code 1 says that the docs have errors."""
+    from wutt import cli
+    monkeypatch.setattr(cli, "load", lambda config: 1 / 0)
+    monkeypatch.setattr("sys.argv", ["wutt", "check"])
+    with pytest.raises(SystemExit) as e:
+        cli.main()
+    assert e.value.code == 2 and "ZeroDivisionError" in capsys.readouterr().err
