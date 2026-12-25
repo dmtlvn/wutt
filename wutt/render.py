@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import html
 import posixpath
+import re
 import shutil
 from pathlib import Path
 
@@ -11,10 +12,18 @@ from .facts import Facts, Mention, folders
 from .files import docs_files
 
 MARK = ".wutt-render"   # marks a folder that wutt wrote, and so may replace
+CODE = re.compile(r"(`[^`]+`)")
+MARKUP = re.compile(r"[\\`*\[\]]|(?<![^\W_])_|_(?![^\W_])")   # an underscore inside a word, as in dma_queue, is text
 
 
 def _title(facts: Facts, term_id: str) -> str:
     return facts.terms[term_id].summary
+
+
+def _markdown(text: str) -> str:
+    """The text of a glossary entry, written so that Markdown shows it as it is, with its `code` marked."""
+    return "".join(part if i % 2 else MARKUP.sub(r"\\\g<0>", html.escape(part, quote=False))
+                   for i, part in enumerate(CODE.split(text)))
 
 
 def _href(facts: Facts, here: str, term_id: str, glossary: str) -> str:
@@ -121,12 +130,12 @@ def glossary_page(facts: Facts, as_html: bool = False) -> str:
     lines = ["# Glossary", "", "Every term, with its summary and where it is defined.", ""]
     for t, where in rows:
         note = " *(deprecated)*" if t.deprecated else ""
-        lines += [f'<a id="term-{t.id}"></a>', "", f"**{t.name}**{note}: {t.summary}", ""]
+        lines += [f'<a id="term-{t.id}"></a>', "", f"**{_markdown(t.name)}**{note}: {_markdown(t.summary)}", ""]
         facts_line = []
         if where:
             facts_line.append(f"Defined in [{where}]({where}#term-{t.id}).")
         if t.replaced_by and t.replaced_by in facts.terms:
-            facts_line.append(f"Use [{facts.terms[t.replaced_by].name}](#term-{t.replaced_by}) instead.")
+            facts_line.append(f"Use [{_markdown(facts.terms[t.replaced_by].name)}](#term-{t.replaced_by}) instead.")
         if facts_line:
             lines += [" ".join(facts_line), ""]
     return "\n".join(lines)

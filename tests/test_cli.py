@@ -1,9 +1,12 @@
+import html
 import json
 import re
 import shutil
 from pathlib import Path
 
+import markdown
 from conftest import LONG, Repo
+from markdown_it import MarkdownIt
 
 from wutt import hooks
 
@@ -91,6 +94,21 @@ def test_render_markdown_and_html(repo):
     assert '<a href="a.md#term-tiler" title=' in (out / "c.html").read_text()
     assert '<dfn id="term-dma_queue"' in (out / "c.html").read_text()
     assert '<a id="term-tiler"></a>' in (out / "glossary.md").read_text()
+
+
+def test_render_shows_a_glossary_entry_as_it_is_written(repo):
+    """Issue 29: Markdown took List<Tile> for an HTML tag, and the asterisks for emphasis."""
+    name, summary = "Map<K, V>", "A List<Tile> & a[0](x) from foo_* or bar_*, `Set<T>` \\_ &lt; __init__ in snake_case."
+    repo.write("docs/glossary/odd.yaml", f"name: '{name}'\nsummary: '{summary}'\n")
+    repo.write("docs/glossary/old.yaml", "name: old map\nsummary: Gone.\ndeprecated: odd\n")
+    repo.write("docs/a.md", "Nothing here.\n")
+    assert repo.cli("render", "--out", "out").exit_code == 0
+    text = (repo.root / "out/glossary.md").read_text()
+    assert "in snake_case." in text                                       # nothing escaped without a need
+    for page in (MarkdownIt().render(text), markdown.markdown(text)):     # CommonMark, and what MkDocs uses
+        shown = html.unescape(re.sub(r"<[^>]+>", "", page))
+        assert f"{name}: {summary.replace('`', '')}" in shown
+        assert "<code>Set&lt;T&gt;</code>" in page and f"Use {name} instead." in shown
 
 
 def test_render_links_in_admonitions_and_html_blocks(repo):
