@@ -15,7 +15,7 @@ Every command looks for `wutt.yaml` in the current folder and its parents, or ta
 | [`wutt export`](#wutt-export) | Export the terms and links as JSON |
 | [`wutt init`](#wutt-init) | Set up a project |
 | [`wutt skill`](#wutt-skill) | Show or install the agent skill |
-| [`wutt hook`](#wutt-hook) | The hook adapters for Claude Code and Codex |
+| [`wutt hook`](#wutt-hook) | The hook adapters for Claude Code, Codex and Antigravity |
 
 ## wutt check
 
@@ -127,10 +127,10 @@ wutt export json [--out FILE]     # terms, the reading order and the links betwe
 ## wutt init
 
 ```sh
-wutt init [--docs DIR] [--agent claude|codex] [--command CMD]
+wutt init [--docs DIR] [--agent claude|codex|antigravity] [--command CMD]
 ```
 
-Creates `wutt.yaml` and the glossary folder, leaving existing files alone. With `--agent claude`, it also adds the wutt hooks to `.claude/settings.json`, or updates those an older version wrote, allows the agent to load the skill, and installs the skill unless `.claude/skills/wutt/SKILL.md` exists. With `--agent codex`, it adds the hooks to `.codex/hooks.json` and installs the skill in `.agents/skills`. `--command` says how the agent runs wutt, relative to the project; by default that is the wutt running now if it is installed inside the project, and `wutt` otherwise.
+Creates `wutt.yaml` and the glossary folder, leaving existing files alone. With `--agent claude`, it also adds the wutt hooks to `.claude/settings.json`, or updates those an older version wrote, allows the agent to load the skill, and installs the skill unless `.claude/skills/wutt/SKILL.md` exists. With `--agent codex` or `--agent antigravity`, it adds the hooks to `.codex/hooks.json` or `.agents/hooks.json`, and installs the skill in `.agents/skills`. `--command` says how the agent runs wutt, relative to the project; by default that is the wutt running now if it is installed inside the project, and `wutt` otherwise.
 
 ## wutt skill
 
@@ -148,6 +148,7 @@ wutt skill context [--skill-version VERSION]
 ```sh
 wutt hook claude --event post-edit|stop [--no-review]
 wutt hook codex --event pre-shell|post-edit|stop [--no-review]
+wutt hook antigravity --event pre-shell|post-edit|stop [--no-review]
 ```
 
-Reads the hook input of Claude Code or Codex as JSON on standard input. It answers with exit code 0 to let the step proceed, or 2 to send the report on standard error back to the agent. A message for the user goes to standard output, as `systemMessage` in JSON. After an edit in Codex, the exit code is always 0 and the report goes to standard output as `additionalContext`, because Codex would otherwise show the report instead of the result of the edit. In a folder without `wutt.yaml`, it always lets the step proceed. `--no-review` leaves out the question about new names that `stop` asks an agent that wrote new text. [Working with agents](../working-with-agents.md) explains what each event does.
+Reads the hook input of an agent as JSON on standard input. For Claude Code and Codex, it answers with exit code 0 to let the step proceed, or 2 to send the report on standard error back to the agent. A message for the user goes to standard output, as `systemMessage` in JSON. After an edit in Codex, the exit code is always 0 and the report goes to standard output as `additionalContext`, because Codex would otherwise show the report instead of the result of the edit. For Antigravity, the exit code is always 0, and the answer is JSON on standard output: the result of the edit with the report after it, or the decision to go on with its reason. In a folder without `wutt.yaml`, it always lets the step proceed. `--no-review` leaves out the question about new names that `stop` asks an agent that wrote new text. [Working with agents](../working-with-agents.md) explains what each event does.

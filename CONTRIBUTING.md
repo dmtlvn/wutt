@@ -20,7 +20,7 @@ python3 -m venv .venv                      # Python 3.11 or later
 | `wutt/parse/` | Markdown and HTML to blocks of text with exact source positions |
 | `wutt/render.py`, `wutt/mkdocs.py` | Term links for a site: a rendered copy, and the MkDocs plugin |
 | `wutt/files.py` | Every read and write of a user's file, and the cache |
-| `wutt/hooks.py`, `wutt/skill.py`, `wutt/skill.md` | What Claude Code runs and reads |
+| `wutt/hooks.py`, `wutt/skill.py`, `wutt/skill.md` | What the agents run and read |
 | `docs/` | The user docs, checked by wutt itself |
 | `mkdocs.yml` | The docs site. `.venv/bin/mkdocs serve` shows it while you write. A new page goes into its `nav`. |
 | `docs/adr/` | Why wutt works this way. Read the matching record before changing a behaviour. |

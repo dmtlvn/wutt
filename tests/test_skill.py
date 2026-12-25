@@ -141,6 +141,37 @@ def test_the_codex_hook_finds_wutt_from_any_folder(tmp_path):
     assert command == f"{prefix}.venv/bin/wutt hook codex --event stop"
 
 
+def test_install_for_antigravity(tmp_path):
+    r = Repo(tmp_path)
+    mine = {"Stop": [{"type": "command", "command": "mine"}]}
+    r.write(".agents/hooks.json", json.dumps({"other": mine}))
+    out = r.cli("init", "--agent", "antigravity", "--command", ".venv/bin/wutt").output
+    assert "trust" in out                                          # it runs a project's hooks only in a trusted folder
+    found = json.loads(r.read(".agents/hooks.json"))
+    assert found["other"] == mine
+    # It runs hooks in the folder of hooks.json, and lists the hooks of `Stop` without a matcher around them.
+    run = ("..\\.venv\\bin\\wutt" if os.name == "nt" else "../.venv/bin/wutt") + " hook antigravity --event "
+    assert found["wutt"] == {
+        "PreToolUse": [{"matcher": "run_command", "hooks": [{"type": "command", "command": run + "pre-shell"}]}],
+        "PostToolUse": [{"matcher": "write_file|edit_file|run_command",
+                         "hooks": [{"type": "command", "command": run + "post-edit"}]}],
+        "Stop": [{"type": "command", "command": run + "stop"}]}
+    assert r.read(".agents/skills/wutt/SKILL.md").startswith("---\nname: wutt\n")
+    assert not (r.root / ".claude").exists()
+
+
+def test_a_second_install_for_antigravity_changes_nothing(tmp_path):
+    r = Repo(tmp_path)
+    r.cli("init", "--agent", "codex")
+    assert "Kept .agents/skills/wutt/SKILL.md" in r.cli("init", "--agent", "antigravity").output   # they share it
+    found = json.loads(r.read(".agents/hooks.json"))
+    found["docs"] = {"enabled": False, **found.pop("wutt")}        # a name and a switch that the user chose
+    found["docs"]["Stop"][0]["command"] += " --no-review"
+    r.write(".agents/hooks.json", json.dumps(found))
+    r.cli("init", "--agent", "antigravity")
+    assert json.loads(r.read(".agents/hooks.json")) == found
+
+
 def test_install_updates_every_copy_of_the_skill(tmp_path):
     r = Repo(tmp_path)
     for agent in ("claude", "codex"):

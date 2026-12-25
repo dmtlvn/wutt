@@ -34,14 +34,17 @@ app.add_typer(hook_app, name="hook")
 app.add_typer(skill_app, name="skill")
 
 FIX_ROUNDS = 10
-HOOK_FILES = {"claude": ".claude/settings.json", "codex": ".codex/hooks.json"}
+HOOK_FILES = {"claude": ".claude/settings.json", "codex": ".codex/hooks.json", "antigravity": ".agents/hooks.json"}
 HOOKS = {   # the agent's event, wutt's name for it, and the tools it is for
     "claude": [("PostToolUse", "post-edit", "Edit|Write|Bash|PowerShell"),
                ("PostToolUseFailure", "post-edit", "Bash|PowerShell"),    # a failing command may have changed a page
                ("Stop", "stop", None)],
     "codex": [("PreToolUse", "pre-shell", "Bash"),                        # Codex doesn't say how long a command ran
               ("PostToolUse", "post-edit", "apply_patch|Bash"),
-              ("Stop", "stop", None)]}
+              ("Stop", "stop", None)],
+    "antigravity": [("PreToolUse", "pre-shell", "run_command"),           # nor does Antigravity
+                    ("PostToolUse", "post-edit", "write_file|edit_file|run_command"),
+                    ("Stop", "stop", None)]}
 OLD_MATCHERS = ("Edit|Write", "apply_patch")   # what wutt 0.9 wrote, before the hooks saw shell commands
 ConfigOpt = Annotated[Optional[Path], typer.Option("--config", "-c", help=f"Path to {CONFIG_NAME}.")]
 
@@ -560,7 +563,8 @@ CommandOpt = Annotated[Optional[str], typer.Option("--command", help="How the ag
 
 
 @app.command()
-def init(agent: Annotated[Optional[str], typer.Option(help="Also set up this agent: claude or codex")] = None,
+def init(agent: Annotated[Optional[str], typer.Option(help="Also set up this agent: claude, codex or "
+                                                                   "antigravity")] = None,
          docs: Annotated[Optional[str], typer.Option(help="The docs folder; docs by default")] = None,
          command: CommandOpt = None):
     """Create wutt.yaml and the glossary folder in the current folder."""
@@ -599,12 +603,12 @@ def _hook_settings(path: Path) -> dict:
 
 
 def _init_agent(root: Path, agent: str, data: dict, command: str) -> None:
-    hooks_cfg = data.setdefault("hooks", {})
+    hooks_cfg = _hook_events(agent, data)
     for event, name, matcher in HOOKS[agent]:
         run = f"wutt hook {agent} --event {name}"
         hook = {"type": "command", "command": _from_project(root, agent, command) + run[4:]}
         existing = hooks_cfg.setdefault(event, [])
-        found = [(e, h) for e in existing for h in e.get("hooks", []) if run in h.get("command", "")]
+        found = [(e, h) for e in existing for h in e.get("hooks", [e]) if run in h.get("command", "")]
         for old, ours in found:
             if old.get("matcher") in OLD_MATCHERS:   # the user may have other hooks in this entry, so take ours out
                 hook = ours
@@ -613,7 +617,8 @@ def _init_agent(root: Path, agent: str, data: dict, command: str) -> None:
                     existing.remove(old)
                 found = []
         if not found:
-            existing.append({"matcher": matcher, "hooks": [hook]} if matcher else {"hooks": [hook]})
+            existing.append({"matcher": matcher, "hooks": [hook]} if matcher else
+                            hook if agent == "antigravity" else {"hooks": [hook]})
     if agent == "claude":
         # The skill pre-approves read-only wutt commands, so Claude Code asks before the agent loads it.
         allow = data.setdefault("permissions", {}).setdefault("allow", [])
@@ -624,7 +629,8 @@ def _init_agent(root: Path, agent: str, data: dict, command: str) -> None:
     settings.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     typer.echo(f"Installed hooks in {HOOK_FILES[agent]}" + (
         ", and allowed the agent to load the skill." if agent == "claude" else
-        ". Codex runs them after you trust the project and approve them with /hooks in Codex."))
+        ". Codex runs them after you trust the project and approve them with /hooks in Codex." if agent == "codex" else
+        ". Antigravity runs them once you trust the project's folder."))
     folder = skill.FOLDERS[agent]
     if (root / folder / "wutt" / "SKILL.md").exists():
         typer.echo(f"Kept {folder}/wutt/SKILL.md; `wutt skill install` replaces it.")
@@ -633,12 +639,24 @@ def _init_agent(root: Path, agent: str, data: dict, command: str) -> None:
         typer.echo(f"Installed the wutt skill in {folder}/wutt/SKILL.md.")
 
 
+def _hook_events(agent: str, data: dict) -> dict:
+    """The part of an agent's settings that lists hooks by event."""
+    if agent != "antigravity":
+        return data.setdefault("hooks", {})
+    # There, every group of hooks has a name, which the user may have changed.
+    ours = [group for group in data.values() if f"wutt hook {agent}" in json.dumps(group)]
+    return ours[0] if ours else data.setdefault("wutt", {})
+
+
 def _from_project(root: Path, agent: str, command: str) -> str:
     """The command for a hook, which may start in any folder of the project."""
     if "/" not in command or command.startswith(("/", "~")):
         return command
     if agent == "claude":
         return f'"$CLAUDE_PROJECT_DIR"/{command}'
+    if agent == "antigravity":   # it runs a hook in the folder of its hooks.json
+        path = f"../{command}"
+        return path.replace("/", "\\") if os.name == "nt" else path
     top = next((d for d in [root, *root.parents] if (d / ".git").exists()), None)
     if top is None or os.name == "nt":   # without Git, Codex reads the hooks only when it starts in this folder
         return command
@@ -659,6 +677,13 @@ def hook_claude(event: Annotated[str, typer.Option(help="post-edit or stop")], r
 def hook_codex(event: Annotated[str, typer.Option(help="pre-shell, post-edit or stop")], review: ReviewOpt = True):
     """Codex hook: reads the hook JSON on stdin."""
     raise typer.Exit(hooks.codex(event, sys.stdin.read(), review))
+
+
+@hook_app.command("antigravity")
+def hook_antigravity(event: Annotated[str, typer.Option(help="pre-shell, post-edit or stop")],
+                     review: ReviewOpt = True):
+    """Antigravity hook: reads the hook JSON on stdin."""
+    raise typer.Exit(hooks.antigravity(event, sys.stdin.read(), review))
 
 
 @skill_app.command("show")
