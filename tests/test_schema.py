@@ -32,8 +32,7 @@ def accepts(schema, value, root=None):
 
 def test_the_schema_of_the_settings_knows_every_rule():
     """An earlier version accepted anything under `rules`."""
-    rules.load_builtin()
-    s = schema.config()
+    s = schema.config(rules.built_in())
     for good in ({}, {"version": 1, "docs": "docs", "term-style": "link", "matching": {"common-word-zipf": 3.5}},
                  {"rules": {"O101": "error", "undefined-term": "off", "H": "warn", "all": {"level": "warn"}, "D102": False}},
                  {"rules": {"H101": {"level": "warn", "scope": "section"}, "indirect-introduction": {"max-depth": 2}}},
@@ -70,9 +69,6 @@ def test_the_schema_includes_the_rules_of_the_project(repo):
             class Options(RuleOptions):
                 look_in: Where = Where.here
         ''')
-    try:
-        s = json.loads(repo.cli("config", "schema").output)
-        assert accepts(s, {"rules": {"of-this-project": {"look-in": "here"}}})
-        assert not accepts(s, {"rules": {"LOCAL905": {"look-in": "there"}}})
-    finally:
-        rules.BY_NAME.pop(rules.REGISTRY.pop("LOCAL905").name)
+    s = json.loads(repo.cli("config", "schema").output)
+    assert accepts(s, {"rules": {"of-this-project": {"look-in": "here"}}})
+    assert not accepts(s, {"rules": {"LOCAL905": {"look-in": "there"}}})

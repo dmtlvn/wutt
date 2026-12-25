@@ -9,12 +9,12 @@ from importlib.resources import files
 from pathlib import Path
 
 from . import __version__
-from . import rules as registry
 from .config import Settings
 from .diagnostics import ERROR, WARN, plural
 from .engine import run
-from .facts import Facts, load
+from .facts import Facts
 from .glossary import Term
+from .project import load
 
 FOLDERS = {"claude": ".claude/skills",   # where each agent looks, from the project
            "codex": ".agents/skills", "antigravity": ".agents/skills"}
@@ -58,7 +58,7 @@ def context(config_path: Path | None = None, skill_version: str | None = None) -
                  "user that `wutt skill install` updates the skill, and `wutt init --agent` with `claude`, `codex` or "
                  "`antigravity` updates the hooks."), ""]
     facts = load(config_path)
-    settings = Settings(facts.config, facts.config_path, facts.config_lines)
+    settings = Settings.from_facts(facts)
     cfg = facts.config
     formats = Counter(pf.page.format for pf in facts.pages.values())
     kinds = ", ".join(f"{n} {'Markdown' if f == 'md' else 'HTML'}" for f, n in sorted(formats.items()))
@@ -73,7 +73,7 @@ def context(config_path: Path | None = None, skill_version: str | None = None) -
         out.append("The stop hook blocks on every error, including errors that were there before you started.")
 
     levels: dict[str, list[str]] = {ERROR: [], WARN: []}
-    for cls in registry.catalogue():
+    for cls in facts.rules:
         level = settings.level(cls)
         if level in levels:
             levels[level].append(f"{cls.code} {cls.name}")

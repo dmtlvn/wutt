@@ -51,30 +51,79 @@ To load it, list it in `wutt.yaml`:
 plugins: [tools/wutt_local.py]
 ```
 
+A Python package can bring rules, too. It lists the modules that define them under the `wutt.rules` entry point, for example in its `pyproject.toml`:
+
+```toml
+[project.entry-points."wutt.rules"]
+rules = "our_docs_rules"
+```
+
+Installing the package isn't enough: a project that wants the rules names the package under `plugins`, as it would for pip. A name with a slash, or one that ends in `.py`, is a file, and any other name is a package:
+
+```yaml
+plugins: [tools/wutt_local.py, our-docs-rules]
+```
+
 A plugin is Python code, and every wutt command in the project runs it, including the [agent hooks](term:hook). So review `plugins` in a repository you don't know before running wutt there, as you would its build scripts.
 
-A Python package can register rules the same way, through the `wutt.rules` entry point. The parts of a rule:
+The parts of a rule:
 
 | Part | Purpose |
 |---|---|
 | `@rule(code, name, default, fix=None, status="stable", since=None)` | The code, which starts with a prefix of capital letters that becomes the rule's category; the kebab-case name; and the default level. `fix` declares a `safe` or `unsafe` fix, and `status="preview"` keeps a new rule off until a project opts in. `since` is for rules that come with wutt, and names the first version that has the rule. |
 | The docstring | A one-line summary, a "Why" section and examples. It is the rule's documentation: `wutt rule LOCAL101` prints it. |
 | `Options` | Optional. A nested class with typed fields and defaults, which `wutt.yaml` sets under the rule's name and wutt validates. |
-| `check(facts)` | Yields one diagnostic per problem, built with helpers such as `self.at(mention, message, ways=[...])`. A fix is a list of edits on the diagnostic. |
+| `check(facts)` | Yields one diagnostic per problem, built with one of the helpers below. |
 
 A rule never decides whether it runs, at what level, or whether a marker silences it. The engine does all of that, the same way for every rule.
 
 If a rule raises an exception, wutt names the rule and the line, and stops with exit code 2. It doesn't leave the rule out and go on, because the result would then look better than it is. A rule can't take the code or the name of one that comes with wutt.
 
+### Reporting a problem
+
+Each helper takes a message, and makes a [diagnostic](term:diagnostic) at one kind of place:
+
+| Helper | Where it points |
+|---|---|
+| `self.at(mention, message)` | at a mention |
+| `self.at_text(page, block, start, end, message)` | at some characters of a block, which is a paragraph, a list item, a table cell or a heading |
+| `self.at_term(term, key, message)` | at a key of a [term entry](term:term_entry), such as `"summary"` |
+| `self.at_line(file, line, message)` | at a line of any file |
+
+All of them take these as well, by name:
+
+- `ways` is a list of ways out. Give at least one that the writer can act on.
+- `details` is a list of further lines to show under the message.
+- `edits`, which `at_term` doesn't take, is the fix: a list of `Edit(start, end, replacement)` from `wutt.diagnostics`, with offsets in the page's `source`. Declare in `@rule` whether the fix is safe.
+
+If a page can have the same problem many times, set `group` on the diagnostic, for example to the term's ID. wutt then reports the first one of each group on a page and counts the others. `more` says what it counts, such as `"mention"`.
+
+A rule with `post = True` in its class runs after the [ignore markers](term:ignore_marker) have been applied, so no marker can silence it. The rules about ignore markers do this.
+
 ## Facts
 
 A rule doesn't read files or parse Markdown. It reads the [facts](def:facts): one shared model that wutt builds once per run, and that every rule queries. They include:
 
-- the glossary: terms, forms, rejected forms and deprecations;
+- the glossary: terms, forms, [rejected forms](term:rejected_form) and deprecations;
 - the pages: blocks of text, sections, headings, links and ignore markers, from Markdown and HTML alike;
 - every mention, with its kind, position and whether it is highlighted;
 - for every mention, its justifications, and for every forward mention, where it is resolved;
 - three graphs: the reading order, the links between pages, and which definitions rely on which terms.
+
+These are the parts to rely on:
+
+| Name | What it is |
+|---|---|
+| `facts.pages` | every page by its path in the docs folder, with its `mentions`, its `page_links`, links to pages that don't exist (`broken`), links to terms that don't exist (`unknown`) and rejected forms (`rejects`). Its `page` has the text of the file (`source`) and the `blocks`. |
+| `facts.terms` | every term by its ID, with `name`, `summary`, `forms`, rejected forms (`rejects`), `deprecated`, and the ID of the term to use instead (`replaced_by`) |
+| `facts.definitions` | the definitions of each term, by its ID |
+| `facts.all_mentions()`, `facts.forward_mentions()` | the mentions on all pages |
+| `facts.spine` | the graph of the reading order, from each page to those that require it |
+| `facts.link_graph` | the graph of links, from each page to those it links to |
+| `facts.concept_graph` | the graph of definitions, from each term to those whose definition uses it |
+| `facts.ancestors(path)`, `facts.descendants(path)` | the pages before and after a page in the reading order. For each path, it gives the number of `requires` steps in between. |
+
+A mention has a `term`, which is its ID, a `kind` (`"def"`, `"term"`, `"fwd"`, `"link"` for a [page link](term:page_link), or `"plain"`), its `page` and `block`, the words as they stand in the text (`surface`), and its `justifications`. For a forward mention, `resolution` says where the explanation is. `known`, `highlighted` and `in_heading` are true or false: `known` means that there is at least one justification. The package has type annotations, so an editor can show the rest.
 
 The model records what is there, and the rules judge it. So a new question usually needs only a new rule over facts that already exist. A question that needs a new fact adds it to the shared model, where other rules can use it too.
 

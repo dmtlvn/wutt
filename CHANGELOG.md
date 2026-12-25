@@ -6,6 +6,8 @@
 
 - **`wutt check --output-format json` prints an object, no longer a list.** The list is now under `diagnostics`, next to the `version` of the format and the number of `pages` and `terms` that wutt read. A fix gives the lines and columns to replace, `line`, `col`, `end_line` and `end_col`, instead of `start` and `end`, which were wrong in files with Windows line endings or a byte-order mark. See [ADR 0027](docs/adr/0027-json-output.md).
 - `wutt export json` has a `version`, too.
+- **Rules from an installed package run only if `plugins` in `wutt.yaml` names the package,** as in `plugins: [our-docs-rules]`. Until now, those of every installed package ran as soon as `plugins` listed any file, and never otherwise. See [ADR 0029](docs/adr/0029-rules-from-packages.md).
+- [Writing rules](docs/writing-rules.md) lists the helpers and the facts that a project's own rule can rely on, and the package tells type checkers about its annotations. `REGISTRY`, `BY_NAME`, `resolve` and `load_builtin` are gone from `wutt.rules`: a rule finds the rules of its run in `facts.rules`.
 - `wutt config schema` describes the level and the options of every rule, including the project's own, so an editor can point out a misspelled one. It used to accept anything under `rules`.
 
 ### Fixed
@@ -17,6 +19,7 @@
 - When the hooks of several sessions ran at the same moment, one could overwrite what another had noted, and an agent could then finish with errors in the docs. Each session now has files of its own.
 - `wutt rule` failed for a project's own rule with options, and `wutt check` failed if the file of the rule also had `from __future__ import annotations`.
 - A project's own rule could take the place of a built-in one without a word. That is now an error.
+- When an agent worked on two projects at once, the hooks could run the rules of one project on the docs of the other.
 
 ## 0.10.0
 

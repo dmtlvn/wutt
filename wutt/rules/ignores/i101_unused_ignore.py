@@ -1,5 +1,5 @@
 from ...diagnostics import Edit
-from .. import Rule, resolve, rule
+from .. import Rule, rule
 
 
 @rule("I101", "unused-ignore", "warn", fix="safe", since="0.9.0")
@@ -50,8 +50,8 @@ class UnusedIgnore(Rule):
             for m in page.markers:
                 if m.directive == "ignore-end" or facts.marker_usage.get(id(m)) or id(m) in facts.inert_markers:
                     continue
-                if any(not resolve(s) for s in m.selectors):  # I103 reports it; the fix is the name, not removal
-                    continue
+                if any(not facts.rules.resolve(s) for s in m.selectors):
+                    continue   # I103 reports it, and the way out is the right name, not to remove the marker
                 if m.whole_lines:
                     start = page.line_starts[m.line - 1]
                     end = page.line_starts[m.end_line] if m.end_line < len(page.line_starts) else len(page.source)

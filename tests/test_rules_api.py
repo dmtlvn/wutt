@@ -1,5 +1,6 @@
 """Registering rules, and loading plugins."""
 
+import os
 import re
 
 import pytest
@@ -10,12 +11,14 @@ from wutt.glossary import plurals
 
 
 def test_rule_registration_errors():
-    rules.load_builtin()
+    built_in = rules.built_in()
     with pytest.raises(ValueError, match="rule code 'bad' must be letters followed by digits"):
         rules.rule("bad", "bad-rule", "warn")(type("Bad", (rules.Rule,), {}))
-    with pytest.raises(ValueError, match="rule 'O101' is registered twice"):
-        rules.rule("O101", "another-name", "warn")(type("Other", (rules.Rule,), {}))
-    assert rules.REGISTRY["O101"].name == "undefined-term"
+    for code, name in (("O101", "another-name"), ("LOCAL1", "undefined-term")):
+        other = rules.rule(code, name, "warn")(type("Other", (rules.Rule,), {}))
+        with pytest.raises(ValueError, match=f"rule '{'O101' if code == 'O101' else name}' is registered twice"):
+            rules.RuleSet([*built_in, other])
+    assert built_in["O101"].name == "undefined-term"
 
 
 def test_plugin_that_is_not_python_is_a_clean_error(tmp_path):
@@ -27,16 +30,69 @@ def test_plugin_that_is_not_python_is_a_clean_error(tmp_path):
     assert res.exit_code == 2 and "can't load plugin" in res.output
 
 
-def test_entry_point_plugins_are_loaded(monkeypatch):
-    loaded = []
+def test_rules_from_a_package_and_from_modules_a_plugin_imports(repo, monkeypatch):
+    """Python runs an imported module only once, but a project is loaded again after each fix, and a package or a
+    helper may serve two projects."""
+    def text(code):
+        return f"""
+            from wutt.rules import Rule, rule
 
-    class EntryPoint:
-        def load(self):
-            loaded.append(True)
+            @rule("{code}", "{code.lower()}", "warn")
+            class Mine(Rule):
+                def check(self, facts):
+                    return iter(())
+            """
+    repo.write("lib/wutt_test_package.py", text("PACKAGE1"))
+    repo.write("lib/wutt_test_helper.py", text("HELPER1"))
+    monkeypatch.syspath_prepend(repo.root / "lib")
+    install(repo, "Wutt_Test.Package", "wutt_test_package")
+    direct = repo.write("tools/direct.py", "from wutt_test_helper import Mine\n")
+    indirect = repo.write("tools/indirect.py", "import wutt_test_helper\n")
+    for plugin in (indirect, indirect, direct):
+        own = {r.code for r in rules.load([plugin], ["wutt-test-package"])} - {r.code for r in rules.built_in()}
+        assert own == {"PACKAGE1", "HELPER1"}, plugin
+    assert [r.code for r in rules.load([])] == [r.code for r in rules.built_in()]
 
-    monkeypatch.setattr(rules, "entry_points", lambda group: [EntryPoint()] if group == "wutt.rules" else [])
-    rules.load_plugins([])
-    assert loaded == [True]
+
+def install(repo, package, module):
+    """What pip leaves behind for a package with rules, in a folder on Python's path."""
+    info = f"lib/{package}-1.0.dist-info"
+    repo.write(f"{info}/METADATA", f"Metadata-Version: 2.1\nName: {package}\nVersion: 1.0\n")
+    repo.write(f"{info}/entry_points.txt", f"[wutt.rules]\nrules = {module}\n")
+
+
+def test_rules_from_a_package_run_only_if_the_settings_name_it(repo, monkeypatch):
+    """An earlier version ran those of every installed package, but only in projects with a plugin file."""
+    repo.write("lib/wutt_test_named.py", """
+        from wutt.rules import Rule, rule
+
+        @rule("PACKAGE2", "from-a-package", "warn")
+        class FromAPackage(Rule):
+            def check(self, facts):
+                yield self.at_line("docs/a.md", 1, "The package ran.")
+        """)
+    install(repo, "wutt-test-named", "wutt_test_named")
+    monkeypatch.syspath_prepend(repo.root / "lib")
+    repo.write("docs/a.md", "Text.\n")
+    repo.write("tools/plugin.py", "")
+    for plugins, runs in (("[]", False), ("[tools/plugin.py]", False), ("[wutt-test-named]", True),
+                          ("[tools/plugin.py, wutt_test_named]", True)):
+        repo.write("wutt.yaml", f"version: 1\nplugins: {plugins}\n")
+        assert ("The package ran." in repo.cli("check").output) == runs, plugins
+    repo.write("wutt.yaml", "version: 1\nplugins: [wutt-test-nmaed]\n")
+    res = repo.cli("check")
+    assert res.exit_code == 2
+    assert res.output == ("wutt: wutt.yaml:2: plugins: no installed package called 'wutt-test-nmaed' has rules for wutt. "
+                          "A file needs a path, such as tools/rules.py.\n")
+
+
+def test_a_changed_plugin_is_read_again(repo):
+    plugin(repo, OPTIONS)
+    repo.write("docs/a.md", "Text.\n")
+    assert "Looked in the page." in repo.cli("check").output
+    path = repo.write("tools/plugin.py", OPTIONS.replace("Looked in", "Read"))
+    os.utime(path, (1, 1))   # in case both were written within one tick of the clock
+    assert "Read the page." in repo.cli("check").output
 
 
 def test_plurals_include_classical_forms():
@@ -54,8 +110,7 @@ def test_plugin_with_an_error_is_a_clean_error(tmp_path):
 
 
 def test_built_in_rules_name_the_version_they_came_with(repo):
-    rules.load_builtin()
-    built_in = [r for r in rules.REGISTRY.values() if r.__module__.startswith("wutt.rules.")]
+    built_in = list(rules.built_in())
     assert len(built_in) > 30
     assert [r.code for r in built_in if not re.fullmatch(r"\d+\.\d+\.\d+", r.since or "")] == []
     assert "Status: stable   Since: 0.9.0\n" in repo.cli("rule", "O101").output
@@ -74,11 +129,7 @@ def test_a_plugin_rule_has_no_version_of_wutt(repo):
             def check(self, facts):
                 return iter(())
         ''')
-    try:
-        assert "Status: stable\n" in repo.cli("rule", "NOVERSION1").output
-    finally:
-        rules.REGISTRY.pop("NOVERSION1", None)
-        rules.BY_NAME.pop("no-version", None)
+    assert "Status: stable\n" in repo.cli("rule", "NOVERSION1").output
 
 
 def plugin(repo, text):
@@ -110,11 +161,8 @@ def test_a_plugin_rule_with_options(repo):
     """An earlier version couldn't show such a rule, nor read its options if the plugin postponed its annotations."""
     plugin(repo, OPTIONS)
     repo.write("docs/a.md", "Text.\n")
-    try:
-        assert "Looked in the page." in repo.cli("check").output
-        assert "  scope = 'page'  (default \"page\")  where to look" in repo.cli("rule", "LOCAL903").output
-    finally:
-        rules.BY_NAME.pop(rules.REGISTRY.pop("LOCAL903").name)
+    assert "Looked in the page." in repo.cli("check").output
+    assert "  scope = 'page'  (default \"page\")  where to look" in repo.cli("rule", "LOCAL903").output
 
 
 def test_a_plugin_cannot_replace_a_built_in_rule(repo):

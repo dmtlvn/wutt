@@ -8,8 +8,9 @@ import re
 import shutil
 from pathlib import Path
 
-from .facts import Facts, Mention, folders
+from .facts import Facts, Mention
 from .files import docs_files
+from .project import folders
 
 MARK = ".wutt-render"   # marks a folder that wutt wrote, and so may replace
 CODE = re.compile(r"(`[^`]+`)")

@@ -18,9 +18,9 @@ from . import review, watch
 from .config import CONFIG_NAME, CheckError, Settings, find_config, load_config
 from .diagnostics import ERROR, Diagnostic, format_agent, plural
 from .engine import run
-from .facts import concerns_docs, load
 from .files import read_cache, recall, remember, write_cache
 from .parse import HTML, MARKDOWN
+from .project import concerns_docs, load
 from .review import SESSIONS
 from .skill import FOLDERS
 
@@ -189,7 +189,7 @@ def _cwd(data: dict) -> Path:
 
 def _check(config: Path) -> list[Diagnostic]:
     facts = load(config)
-    return run(facts, Settings(facts.config, facts.config_path, facts.config_lines)).diagnostics
+    return run(facts, Settings.from_facts(facts)).diagnostics
 
 
 # -- after an edit --------------------------------------------------------------------

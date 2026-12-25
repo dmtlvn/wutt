@@ -12,9 +12,9 @@ import time
 from pathlib import Path
 
 from .config import CONFIG_NAME, ConfigError, load_config
-from .facts import discover, folders
 from .files import git, read_cache, write_cache
 from .glossary import ENTRY_FILES
+from .project import discover, folders
 
 STATE = "files.json"
 LAG = 3.0          # seconds that may pass between the end of a command and the start of the hook

@@ -59,7 +59,7 @@ version = {attr = "wutt.__version__"}
 include = ["wutt*"]
 
 [tool.setuptools.package-data]
-wutt = ["presets/*.yaml", "skill.md", "data/*"]
+wutt = ["py.typed", "presets/*.yaml", "skill.md", "data/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

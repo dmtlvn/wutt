@@ -31,6 +31,8 @@ These records explain why wutt works the way it does. Each one covers a single d
 | [0025](0025-antigravity.md) | Add reports to tool results in Antigravity |
 | [0026](0026-when-wutt-fails.md) | When wutt fails, say so and hold nobody |
 | [0027](0027-json-output.md) | Give places as lines and columns in the JSON, and a version |
+| [0028](0028-rules-of-a-run.md) | Give each run a set of rules of its own |
+| [0029](0029-rules-from-packages.md) | Run the rules of a package only if the settings name it |
 
 ## Adding a record
 

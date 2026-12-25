@@ -1,5 +1,5 @@
 from ...diagnostics import closest
-from .. import BY_NAME, REGISTRY, Rule, resolve, rule
+from .. import Rule, rule
 
 
 @rule("I103", "unknown-ignore-selector", "warn", since="0.9.0")
@@ -32,16 +32,15 @@ class UnknownIgnoreSelector(Rule):
     post = True  # a marker can't silence the report that it is broken
 
     def check(self, facts):
-        known = sorted({*REGISTRY, *BY_NAME, *(r.category() for r in REGISTRY.values()), "all"})
         for pf in facts.pages.values():
             page = pf.page
             found = [(m.line, s, "marker", page.source[m.src_start:m.src_end])
                      for m in page.markers if m.directive != "ignore-end" for s in m.selectors]
             found += [(page.ignore_line, s, "page", s) for s in page.ignore]
             for line, sel, what, context in found:
-                if resolve(sel):
+                if facts.rules.resolve(sel):
                     continue
-                close = closest(sel, known)
+                close = closest(sel, facts.rules.selectors())
                 ways = [f"did you mean {close}?" if close else "`wutt rule --all` lists the rules"]
                 if what == "marker":
                     ways.append('to ignore a phrase, quote it: "IO queue"')

@@ -1,0 +1,97 @@
+"""Finds a project's settings, rules, term entries and pages on disk, and reads them into the facts."""
+
+from __future__ import annotations
+
+import posixpath
+from collections.abc import Callable
+from pathlib import Path
+
+import pathspec
+
+from . import files, rules
+from .config import CONFIG_NAME, Config, ConfigError, find_config, load_config
+from .facts import Facts
+from .glossary import ENTRY_FILES, load_glossary
+from .parse import HTML, MARKDOWN, Page, parse_page
+from .rules import RuleSet
+
+HIDDEN = ".*/"   # folders such as .github and .claude: rarely docs, but a project may want them
+
+
+def folders(root: Path, config: Config) -> tuple[Path, Path]:
+    """The docs folder and the glossary folder."""
+    return (root / config.docs).resolve(), (root / (config.glossary or f"{config.docs}/glossary")).resolve()
+
+
+def discover(root: Path, config: Config) -> dict[str, Path]:
+    docs, _ = folders(root, config)
+    is_page = _page_test(root, config)
+    # A symlinked page keeps the place it has in the docs.
+    return {p.relative_to(docs).as_posix(): p for p in files.docs_files(docs, (*MARKDOWN, *HTML)) if is_page(p)}
+
+
+def concerns_docs(path: Path, root: Path, config: Config) -> bool:
+    """Whether a file is a page or a term entry. The hook asks after every edit, so this reads no other file."""
+    docs, glossary = folders(root, config)
+    if path.parent == glossary:
+        return path.suffix in ENTRY_FILES
+    return files.in_docs(path, docs) and _page_test(root, config)(path)
+
+
+def _page_test(root: Path, config: Config) -> Callable[[Path], bool]:
+    """A test for files in the docs folder: is this one a page?"""
+    docs, glossary = folders(root, config)
+    include = pathspec.GitIgnoreSpec.from_lines(config.include)
+    exclude = pathspec.GitIgnoreSpec.from_lines([HIDDEN, *config.exclude])   # so `!.github/` brings one back
+
+    def is_page(path: Path) -> bool:
+        if path.suffix.lower() not in (*MARKDOWN, *HTML) or glossary in path.resolve().parents:
+            return False
+        doc_rel = path.relative_to(docs).as_posix()
+        return include.match_file(doc_rel) and not exclude.match_file(doc_rel)
+    return is_page
+
+
+def locate(config_path: Path | None = None, start: Path | None = None) -> tuple[Path, Config, dict[str, int]]:
+    """Find and read `wutt.yaml`, and make sure that the folders it names exist."""
+    path = config_path or find_config((start or Path.cwd()).resolve())
+    if path is None:
+        raise ConfigError(f"No {CONFIG_NAME} found in this folder or its parents. Run `wutt init`.")
+    path = path.resolve()
+    root = path.parent
+    config, lines = load_config(path)
+    for key, folder in (("docs", config.docs), ("glossary", config.glossary)):   # a typo must not pass as clean docs
+        if folder is not None and not (root / folder).is_dir():
+            raise ConfigError(f"{path.name}:{lines.get(key, 1)}: {key}: there is no folder '{folder}'")
+    return path, config, lines
+
+
+def load_rules(path: Path, config: Config, lines: dict[str, int]) -> RuleSet:
+    """The built-in rules and those of the project with this `wutt.yaml`."""
+    where = f"{path.name}:{lines.get('plugins', 1)}: plugins"
+    own = [p for p in config.plugins if "/" in p or p.endswith(".py")]
+    try:
+        return rules.load([(path.parent / p).resolve() for p in own], [p for p in config.plugins if p not in own])
+    except rules.NoSuchPackage as e:
+        raise ConfigError(f"{where}: {e}") from None
+    except Exception as e:
+        raise ConfigError(f"{where}: {type(e).__name__}: {e}") from None
+
+
+def load(config_path: Path | None = None, start: Path | None = None, use: RuleSet | None = None) -> Facts:
+    """Read a project. `use` takes the place of the rules that its settings name."""
+    path, config, lines = locate(config_path, start)
+    root = path.parent
+    rule_set = use or load_rules(path, config, lines)
+    glossary = load_glossary(folders(root, config)[1], root,
+                             config.matching.common_word_zipf, config.matching.regex_timeout_ms / 1000)
+    pages = {d: _parse(p, posixpath.normpath(posixpath.join(config.docs, d)))
+             for d, p in discover(root, config).items()}
+    return Facts(root, config, path, lines, glossary, pages, rule_set)
+
+
+def _parse(path: Path, rel: str) -> Page:
+    try:
+        return parse_page(path, rel)
+    except UnicodeDecodeError as e:
+        raise ConfigError(f"{rel} is not valid UTF-8: {e.reason} at byte {e.start}.") from None

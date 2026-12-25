@@ -5,8 +5,8 @@ from __future__ import annotations
 import inspect
 import re
 
-from . import rules as registry
 from .config import Settings
+from .rules import CATEGORIES, RuleOptions, RuleSet
 
 OPTION = re.compile(r"^\s+(\w+):\s*[^=]+=\s*(.+?)(?:\s+#\s*(.*))?$")
 FENCE = re.compile(r"^```(markdown|html|files)[ \t]+(fail|pass)(?:[ \t]+\d+)?[ \t]*$", re.MULTILINE)
@@ -14,7 +14,7 @@ FENCE = re.compile(r"^```(markdown|html|files)[ \t]+(fail|pass)(?:[ \t]+\d+)?[ \
 
 def options(cls) -> list[tuple[str, str, str]]:
     """(option name, default, description), read from the rule's `Options` class."""
-    if cls.Options is registry.RuleOptions:
+    if cls.Options is RuleOptions:
         return []
     out = []
     for line in inspect.getsource(cls.Options).splitlines()[1:]:
@@ -57,25 +57,25 @@ def rule_text(cls, settings: Settings | None = None, doc_rel: str | None = None)
     return "\n".join(lines).rstrip() + "\n"
 
 
-def catalogue_table(settings: Settings | None = None) -> str:
+def catalogue_table(rules: RuleSet, settings: Settings | None = None) -> str:
     rows = [("Code", "Name", "Default", "Here", "Fix", "Status", "Summary")]
-    for cls in registry.catalogue():
+    for cls in rules:
         here = settings.level(cls) if settings is not None else ""
         rows.append((cls.code, cls.name, cls.default, here, cls.fix or "", cls.status, cls.summary()))
     widths = [max(len(r[i]) for r in rows) for i in range(6)]
     return "\n".join("  ".join(r[i].ljust(widths[i]) for i in range(6)) + "  " + r[6] for r in rows)
 
 
-def catalogue_markdown() -> str:
+def catalogue_markdown(rules: RuleSet) -> str:
     out = ["# Rules", "",
            "Every rule wutt ships, generated from the rule modules by `wutt rule --all --format md`. Each rule "
            "has a code, a name, a default level and, for some, a fix and options. The examples are the rule's "
            "tests: wutt's test suite runs every one of them.", ""]
     by_cat: dict[str, list] = {}
-    for cls in registry.catalogue():
+    for cls in rules:
         by_cat.setdefault(cls.category(), []).append(cls)
     for cat, classes in by_cat.items():
-        out += [f"## {registry.CATEGORIES.get(cat, cat)} ({cat})", "",
+        out += [f"## {CATEGORIES.get(cat, cat)} ({cat})", "",
                 "| Code | Name | Default | Fix | Summary |", "|---|---|---|---|---|"]
         out += [f"| [{c.code}](#{c.code.lower()}-{c.name}) | {c.name} | {c.default} | {c.fix or '—'} | "
                 f"{c.summary()} |" for c in classes]

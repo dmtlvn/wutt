@@ -30,7 +30,7 @@ def scratch(files_: dict[str, str]):
 
 def settings_for(facts, select=("all",)):
     config = facts.config.model_copy(update={"preview": True})
-    return Settings(config, facts.config_path, facts.config_lines, select=list(select))
+    return Settings(facts.rules, config, facts.config_path, facts.config_lines, select=list(select))
 
 
 def check(r: Repo, select=("all",)):

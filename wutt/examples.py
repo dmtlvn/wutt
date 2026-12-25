@@ -20,6 +20,7 @@ from pathlib import Path
 
 from .config import Layer, Setting, Settings
 from .diagnostics import OFF, WARN, Diagnostic
+from .rules import RuleSet, built_in
 
 EXAMPLE_GLOSSARY = {
     "mem_channel": "name: memory channel\n"
@@ -80,17 +81,20 @@ def write_project(root: Path, files: dict[str, str]) -> None:
     (root / "docs/glossary").mkdir(parents=True, exist_ok=True)
 
 
-def run_example(rule, example: Example, folder: Path | None = None) -> list[Diagnostic]:
-    """Run one example in a scratch project and return the diagnostics of the rule under test."""
+def run_example(rule, example: Example, rules: RuleSet | None = None) -> list[Diagnostic]:
+    """Run one example in a scratch project and return the diagnostics of the rule under test.
+
+    `rules` are those that the example may use, by default the built-in ones.
+    """
     from .engine import run
-    from .facts import load
+    from .project import load
 
     with tempfile.TemporaryDirectory() as tmp:
-        root = folder or Path(tmp)
+        root = Path(tmp)
         write_project(root, example.files)
-        facts = load(root / "wutt.yaml")
+        facts = load(root / "wutt.yaml", use=rules or built_in())
         config = facts.config.model_copy(update={"preview": True})
-        settings = Settings(config, facts.config_path, facts.config_lines,
+        settings = Settings(facts.rules, config, facts.config_path, facts.config_lines,
                             base_layers=[Layer("example", [Setting("example", "all", OFF)])])
         if settings.level(rule) == OFF:
             settings.layers.append(Layer("example", [Setting("example", rule.code, WARN)]))

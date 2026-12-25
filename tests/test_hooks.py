@@ -7,10 +7,9 @@ import subprocess
 import sys
 
 import pytest
-from conftest import LONG
+from conftest import LONG, Repo
 
 from wutt import files, hooks, watch
-from wutt import rules as registry
 
 DEFINITION = f"The [tiler](def:tiler) {LONG}.\n"
 BAD = "The [x](term:nope).\n"
@@ -176,8 +175,6 @@ def broken_rule(repo):
     repo.write("wutt.yaml", "version: 1\nplugins: [tools/plugin.py]\n")
     repo.write("tools/plugin.py", BROKEN_RULE)
     repo.write("docs/a.md", BAD)
-    yield
-    registry.BY_NAME.pop(registry.REGISTRY.pop("LOCAL902").name)
 
 
 def test_a_rule_that_fails_does_not_turn_the_hooks_off(repo, hook, broken_rule):
@@ -186,6 +183,32 @@ def test_a_rule_that_fails_does_not_turn_the_hooks_off(repo, hook, broken_rule):
     assert code == 2 and FAILED in err
     code, err, told = hook("stop")
     assert (code, err) == (0, "") and f"wutt couldn't check the docs: {FAILED}" in told
+
+
+def test_a_rule_of_one_project_does_not_run_in_another(tmp_path_factory, hook, codex):
+    """An earlier version kept all rules in one place, so a patch that changed two projects ran them in both."""
+    pages = []
+    for name in ("one", "two"):
+        r = Repo(tmp_path_factory.mktemp(name))
+        r.write("wutt.yaml", "version: 1\nplugins: [tools/plugin.py]\n" if name == "one" else "version: 1\n")
+        r.write("tools/plugin.py", """
+            from wutt.rules import Rule, rule
+
+            @rule("LOCAL906", "only-in-one", "error")
+            class OnlyInOne(Rule):
+                \"\"\"Reports every page.\"\"\"
+
+                def check(self, facts):
+                    for pf in facts.pages.values():
+                        yield self.at_line(pf.rel, 1, "Seen.")
+            """)
+        r.write("docs/glossary/tiler.yaml", "name: tiler\nsummary: The pass that splits tensors.\n")
+        pages.append(r.write("docs/a.md", DEFINITION))
+    for page, code in zip(pages, (2, 0), strict=True):    # one after the other in this process
+        assert hook("post-edit", page)[0] == code
+        page.write_text(page.read_text() + "\nMore.\n")
+    _, said, _ = codex("post-edit", *(f"*** Update File: {p}" for p in pages))
+    assert said.count("LOCAL906") == 1
 
 
 def test_a_rule_that_fails_is_no_error_in_the_docs(repo, broken_rule):
