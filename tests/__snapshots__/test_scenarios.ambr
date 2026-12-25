@@ -174,21 +174,19 @@
 # name: test_scenario[config/preview-rule-runs-with-preview-on]
   list([
     dict({
-      'at': 'docs/index.md:1:26',
-      'code': 'V103',
+      'at': 'docs/b.md:1:6',
+      'code': 'O111',
       'details': list([
       ]),
       'edits': list([
       ]),
-      'fingerprint': '0c4b8939371f8ef4',
+      'fingerprint': '781332a391bba6fb',
       'fix': None,
       'level': 'warn',
-      'message': '"tile engine" looks like a term (2 mentions on 1 page), but it isn\'t in the glossary.',
-      'term': None,
+      'message': 'This page introduces 3 terms through links to a.md: tiler, compute_queue, dma_queue.',
+      'term': 'tiler',
       'ways': list([
-        'add it: wutt term new ID --name "tile engine" --summary ...',
-        "or add it to an existing term's forms or rejected forms",
-        "or list it in this rule's `ignore` option",
+        'add a.md to `requires`, and drop the links that only introduce',
       ]),
     }),
   ])
@@ -3460,146 +3458,6 @@
         'add the term: wutt term new tiller --name ... --summary ...',
       ]),
     }),
-  ])
-# ---
-# name: test_scenario[vocabulary/candidate-acronym-once-or-registered]
-  list([
-  ])
-# ---
-# name: test_scenario[vocabulary/candidate-cue-and-repetition-reported-once]
-  list([
-    dict({
-      'at': 'docs/index.md:1:30',
-      'code': 'V103',
-      'details': list([
-      ]),
-      'edits': list([
-      ]),
-      'fingerprint': '0a01e87adc31774e',
-      'fix': None,
-      'level': 'warn',
-      'message': '"tile engine" looks like a term (2 mentions on 1 page), but it isn\'t in the glossary.',
-      'term': None,
-      'ways': list([
-        'add it: wutt term new ID --name "tile engine" --summary ...',
-        "or add it to an existing term's forms or rejected forms",
-        "or list it in this rule's `ignore` option",
-      ]),
-    }),
-  ])
-# ---
-# name: test_scenario[vocabulary/candidate-ignore-option-ignores-case]
-  list([
-  ])
-# ---
-# name: test_scenario[vocabulary/candidate-naming-cue]
-  list([
-    dict({
-      'at': 'docs/index.md:1:51',
-      'code': 'V103',
-      'details': list([
-      ]),
-      'edits': list([
-      ]),
-      'fingerprint': 'e135f8668e327ad0',
-      'fix': None,
-      'level': 'warn',
-      'message': '"tile ledger" looks like a term (introduced with a naming cue), but it isn\'t in the glossary.',
-      'term': None,
-      'ways': list([
-        'add it: wutt term new ID --name "tile ledger" --summary ...',
-        "or add it to an existing term's forms or rejected forms",
-        "or list it in this rule's `ignore` option",
-      ]),
-    }),
-  ])
-# ---
-# name: test_scenario[vocabulary/candidate-naming-cues-for-two-phrases]
-  list([
-    dict({
-      'at': 'docs/index.md:1:51',
-      'code': 'V103',
-      'details': list([
-      ]),
-      'edits': list([
-      ]),
-      'fingerprint': 'b37763aabbb2a233',
-      'fix': None,
-      'level': 'warn',
-      'message': '"tile ledger" looks like a term (introduced with a naming cue), but it isn\'t in the glossary.',
-      'term': None,
-      'ways': list([
-        'add it: wutt term new ID --name "tile ledger" --summary ...',
-        "or add it to an existing term's forms or rejected forms",
-        "or list it in this rule's `ignore` option",
-      ]),
-    }),
-    dict({
-      'at': 'docs/index.md:3:39',
-      'code': 'V103',
-      'details': list([
-      ]),
-      'edits': list([
-      ]),
-      'fingerprint': '2d777f91f3647336',
-      'fix': None,
-      'level': 'warn',
-      'message': '"tile archive" looks like a term (introduced with a naming cue), but it isn\'t in the glossary.',
-      'term': None,
-      'ways': list([
-        'add it: wutt term new ID --name "tile archive" --summary ...',
-        "or add it to an existing term's forms or rejected forms",
-        "or list it in this rule's `ignore` option",
-      ]),
-    }),
-  ])
-# ---
-# name: test_scenario[vocabulary/candidate-phrase-ignores-case-and-leading-stop-words]
-  list([
-    dict({
-      'at': 'docs/index.md:1:17',
-      'code': 'V103',
-      'details': list([
-      ]),
-      'edits': list([
-      ]),
-      'fingerprint': 'f3ec547260f401ac',
-      'fix': None,
-      'level': 'warn',
-      'message': '"Tile Engine" looks like a term (2 mentions on 1 page), but it isn\'t in the glossary.',
-      'term': None,
-      'ways': list([
-        'add it: wutt term new ID --name "Tile Engine" --summary ...',
-        "or add it to an existing term's forms or rejected forms",
-        "or list it in this rule's `ignore` option",
-      ]),
-    }),
-  ])
-# ---
-# name: test_scenario[vocabulary/candidate-repeated-acronym]
-  list([
-    dict({
-      'at': 'docs/index.md:1:6',
-      'code': 'V103',
-      'details': list([
-      ]),
-      'edits': list([
-      ]),
-      'fingerprint': 'abf4abb207169791',
-      'fix': None,
-      'level': 'warn',
-      'message': '"PE" looks like a term (2 mentions on 1 page), but it isn\'t in the glossary.',
-      'term': None,
-      'ways': list([
-        'add it: wutt term new ID --name "PE" --summary ...',
-        "or add it to an existing term's forms or rejected forms",
-        "or list it in this rule's `ignore` option",
-      ]),
-    }),
-  ])
-# ---
-# name: test_scenario[vocabulary/candidate-skips-rejected-forms-in-every-block]
-  list([
   ])
 # ---
 # name: test_scenario[vocabulary/common-word-rejected-form-always-detected]

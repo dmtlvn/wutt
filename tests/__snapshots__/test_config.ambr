@@ -30,7 +30,6 @@
   H104   highlight-density              off    preset team.yaml:3
   V101   rejected-form                  warn   default
   V102   deprecated-term                warn   default
-  V103   candidate-term                 off    preview rule; set `preview: true` to run it
   D101   thin-definition                warn   default
   D102   unused-term                    warn   default
   D103   missing-definition             warn   default
@@ -72,7 +71,6 @@
   H104   highlight-density              off    preset team.yaml:3
   V101   rejected-form                  warn   default
   V102   deprecated-term                warn   default
-  V103   candidate-term                 off    preview rule; set `preview: true` to run it
   D101   thin-definition                warn   default
   D102   unused-term                    warn   default
   D103   missing-definition             warn   default

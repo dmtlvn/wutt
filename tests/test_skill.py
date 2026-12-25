@@ -13,7 +13,8 @@ from wutt import rules as registry
 from wutt.parse import parse_page
 
 # What the skill may run without asking: commands that only read
-READ_ONLY = {"skill context", "scope", "term show", "rule", "config show", "ignores", "spine"}
+ALLOWED = {"skill context", "scope", "term list", "term show", "rule", "config show", "ignores", "spine",   # these read
+           "term new"}                                                             # and this only adds a file
 
 
 def split(text):
@@ -25,7 +26,7 @@ def test_frontmatter(repo):
     front, body = split(repo.cli("skill", "show").output)
     assert front["name"] == "wutt" and len(front["description"]) <= 1024
     assert "docs/" in front["description"] and front["metadata"]["generated-by"] == f"wutt {__version__}"
-    assert {re.fullmatch(r"Bash\(wutt (.+) \*\)", t).group(1) for t in front["allowed-tools"]} <= READ_ONLY
+    assert {re.fullmatch(r"Bash\(wutt (.+) \*\)", t).group(1) for t in front["allowed-tools"]} <= ALLOWED
     assert re.findall(r"^!`(.*)`$", body, re.MULTILINE) == [f"wutt skill context --skill-version {__version__}"]
     assert "$" not in body  # Claude Code substitutes $ARGUMENTS and $0 in skills
 

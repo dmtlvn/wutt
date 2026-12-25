@@ -1,9 +1,0 @@
-title: Naming cues for two different phrases that share a first word flag each phrase
-rules: [V103]
-expect:
-  - V103 docs/index.md:1:51 ~ "tile ledger"
-  - V103 docs/index.md:3:39 ~ "tile archive"
---- docs/index.md ---
-Finished tiles go to a structure that we call the tile ledger.
-
-Spare tiles go to a list known as the tile archive.

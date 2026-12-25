@@ -645,16 +645,20 @@ def _from_project(root: Path, agent: str, command: str) -> str:
     return "/".join(['"$(git rev-parse --show-toplevel)"', *root.relative_to(top).parts, command])
 
 
+ReviewOpt = Annotated[bool, typer.Option("--review/--no-review", help="At stop, ask the agent to look for names in "
+                                        "its text that a newcomer wouldn't know.")]
+
+
 @hook_app.command("claude")
-def hook_claude(event: Annotated[str, typer.Option(help="post-edit or stop")]):
+def hook_claude(event: Annotated[str, typer.Option(help="post-edit or stop")], review: ReviewOpt = True):
     """Claude Code hook: reads the hook JSON on stdin."""
-    raise typer.Exit(hooks.claude(event, sys.stdin.read()))
+    raise typer.Exit(hooks.claude(event, sys.stdin.read(), review))
 
 
 @hook_app.command("codex")
-def hook_codex(event: Annotated[str, typer.Option(help="pre-shell, post-edit or stop")]):
+def hook_codex(event: Annotated[str, typer.Option(help="pre-shell, post-edit or stop")], review: ReviewOpt = True):
     """Codex hook: reads the hook JSON on stdin."""
-    raise typer.Exit(hooks.codex(event, sys.stdin.read()))
+    raise typer.Exit(hooks.codex(event, sys.stdin.read(), review))
 
 
 @skill_app.command("show")

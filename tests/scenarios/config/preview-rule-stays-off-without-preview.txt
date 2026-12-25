@@ -3,6 +3,10 @@ title: A preview rule set to warn doesn't run while preview is off
 version: 1
 rules:
   all: off
-  V103: warn
---- docs/index.md ---
-Tiles stream through the tile engine. The tile engine is fast.
+  O111: warn
+--- docs/a.md ---
+The [tiler](def:tiler), the [compute queue](def:compute_queue) and the
+[DMA queue](def:dma_queue) are explained here together in one long paragraph.
+--- docs/b.md ---
+The [tiler](term:tiler) feeds the [compute queue](term:compute_queue) and the
+[DMA queue](term:dma_queue).

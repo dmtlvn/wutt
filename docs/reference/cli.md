@@ -146,8 +146,8 @@ wutt skill context [--skill-version VERSION]
 ## wutt hook
 
 ```sh
-wutt hook claude --event post-edit|stop
-wutt hook codex --event pre-shell|post-edit|stop
+wutt hook claude --event post-edit|stop [--no-review]
+wutt hook codex --event pre-shell|post-edit|stop [--no-review]
 ```
 
-Reads the hook input of Claude Code or Codex as JSON on standard input. It answers with exit code 0 to let the step proceed, or 2 to send the report on standard error back to the agent. A message for the user goes to standard output, as `systemMessage` in JSON. After an edit in Codex, the exit code is always 0 and the report goes to standard output as `additionalContext`, because Codex would otherwise show the report instead of the result of the edit. In a folder without `wutt.yaml`, it always lets the step proceed. [Working with agents](../working-with-agents.md) explains what each event does.
+Reads the hook input of Claude Code or Codex as JSON on standard input. It answers with exit code 0 to let the step proceed, or 2 to send the report on standard error back to the agent. A message for the user goes to standard output, as `systemMessage` in JSON. After an edit in Codex, the exit code is always 0 and the report goes to standard output as `additionalContext`, because Codex would otherwise show the report instead of the result of the edit. In a folder without `wutt.yaml`, it always lets the step proceed. `--no-review` leaves out the question about new names that `stop` asks an agent that wrote new text. [Working with agents](../working-with-agents.md) explains what each event does.

@@ -27,6 +27,7 @@ These records explain why wutt works the way it does. Each one covers a single d
 | [0021](0021-codex.md) | Give Codex the same hooks through a thin adapter |
 | [0022](0022-containers.md) | Read admonitions, tabs and HTML blocks in place |
 | [0023](0023-shell-edits.md) | See what a shell command changed by when files changed |
+| [0024](0024-finding-terms.md) | Ask the agent to find unregistered terms |
 
 ## Adding a record
 

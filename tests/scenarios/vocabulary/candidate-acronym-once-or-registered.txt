@@ -1,4 +1,0 @@
-title: An acronym used once, or inside a registered form, is not a candidate term
-rules: [V103]
---- docs/index.md ---
-Each PE reads its tiles from the DMA queue, and the DMA queue refills.

@@ -1,6 +1,0 @@
-title: A repeated phrase is counted regardless of case, and starts after leading words such as "the"
-rules: [V103]
-expect:
-  - V103 docs/index.md:1:17 ~ "Tile Engine" looks like a term (2 mentions on 1 page)
---- docs/index.md ---
-Tiles reach the Tile Engine first. Then the tile engine stores them.

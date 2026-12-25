@@ -51,7 +51,7 @@ To load it, list it in `wutt.yaml`:
 plugins: [tools/wutt_local.py]
 ```
 
-A plugin is Python code, and every wutt command in the project runs it, including the agent hooks. So review `plugins` in a repository you don't know before running wutt there, as you would its build scripts.
+A plugin is Python code, and every wutt command in the project runs it, including the [agent hooks](term:hook). So review `plugins` in a repository you don't know before running wutt there, as you would its build scripts.
 
 A Python package can register rules the same way, through the `wutt.rules` entry point. The parts of a rule:
 

@@ -5,6 +5,8 @@ from __future__ import annotations
 import codecs
 import json
 import os
+import subprocess
+import time
 from pathlib import Path
 from typing import Any
 
@@ -62,3 +64,25 @@ def write_cache(root: Path, name: str, value: Any) -> None:
     if not ignore.exists():
         ignore.write_text("# Written by wutt: this folder is a cache.\n*\n", encoding="utf-8")
     path.write_text(json.dumps(value, sort_keys=True), encoding="utf-8")
+
+
+def recall(root: Path, name: str, key: str | None) -> Any:
+    """What `remember` stored last under this key, or None."""
+    entry = (read_cache(root, name) or {}).get(key)
+    return entry["value"] if isinstance(entry, dict) and "value" in entry else None
+
+
+def remember(root: Path, name: str, key: str, value: Any, limit: int) -> None:
+    """Store a value under a key in a cache file, which keeps the last `limit` of them."""
+    entries = {k: e for k, e in (read_cache(root, name) or {}).items() if isinstance(e, dict) and "at" in e}
+    entries[key] = {"at": time.time(), "value": value}
+    write_cache(root, name, dict(sorted(entries.items(), key=lambda e: e[1]["at"])[-limit:]))
+
+
+def git(root: Path, *args: str) -> str | None:
+    """What a Git command prints when it runs in this folder, or None if it fails or there is no Git."""
+    try:
+        return subprocess.run(["git", "-C", str(root), *args], capture_output=True,  # noqa: S603, S607
+                              encoding="utf-8", timeout=10, check=True).stdout
+    except (OSError, subprocess.SubprocessError, UnicodeDecodeError):
+        return None

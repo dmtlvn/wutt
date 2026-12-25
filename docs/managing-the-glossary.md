@@ -115,4 +115,4 @@ That is a policy for the project, not something wutt enforces. In GitHub, a `COD
 /docs/glossary/  @docs-maintainers
 ```
 
-An agent can still add terms as it writes, and review is where a bad name is caught. A wording an agent keeps using but nobody registered is invisible to most rules. V103, a preview rule, looks for likely candidates: repeated acronyms, repeated phrases ending in words like "queue" or "unit", and naming cues such as "we call X".
+An agent can still add terms as it writes, and review is where a bad name is caught. A wording that nobody registered is invisible to wutt's rules, so an agent's [hooks](term:hook) ask it to look for such names in its own text before it finishes. [Working with agents](working-with-agents.md#looking-for-new-terms) describes how.

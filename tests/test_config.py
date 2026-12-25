@@ -28,11 +28,11 @@ def test_project_overrides_presets_and_preview(repo):
     assert (s.level(R["O101"]), s.level(R["R101"])) == ("off", "error")
 
 
-PREVIEW = "V103 candidate-term is a preview rule, so it doesn't run. Set `preview: true` in wutt.yaml to use it."
+PREVIEW = "O111 missing-requirement is a preview rule, so it doesn't run. Set `preview: true` in wutt.yaml to use it."
 
 
-@pytest.mark.parametrize("kw", [{"select": ["V103"]}, {"select": ["O101", "candidate-term"]},
-                                {"extend_select": ["V103"]}])
+@pytest.mark.parametrize("kw", [{"select": ["O111"]}, {"select": ["O101", "missing-requirement"]},
+                                {"extend_select": ["O111"]}])
 def test_asking_for_a_preview_rule_without_preview_is_an_error(repo, kw):
     """An earlier version ran nothing and reported 0 errors."""
     with pytest.raises(ConfigError) as e:
@@ -42,16 +42,17 @@ def test_asking_for_a_preview_rule_without_preview_is_an_error(repo, kw):
 
 
 def test_a_preview_rule_turned_on_in_the_config_without_preview_is_named(repo):
-    text = ("version: 1\nrules:\n  V103: error\n  O111: {min-terms: 4}\n"
-            "per-file-rules:\n  'log/**': {candidate-term: warn, O111: off}\n")
-    assert settings(repo, text).not_run() == [f"wutt.yaml:3: {PREVIEW}", f"wutt.yaml:6: {PREVIEW}"]
+    text = "version: 1\nrules:\n  O111: error\nper-file-rules:\n  'log/**': {missing-requirement: warn}\n"
+    assert settings(repo, text).not_run() == [f"wutt.yaml:3: {PREVIEW}", f"wutt.yaml:5: {PREVIEW}"]
     assert settings(repo, text + "preview: true\n").not_run() == []
+    text = "version: 1\nrules:\n  O111: {min-terms: 4}\nper-file-rules:\n  'log/**': {O111: off}\n"
+    assert settings(repo, text).not_run() == []           # neither turns it on
 
 
 def test_a_category_leaves_preview_rules_out_quietly(repo):
-    s = settings(repo, "version: 1\nextends: [strict]\nrules:\n  V: warn\n  all: warn\n", select=["V"],
-                 extend_select=["all"], ignore=["V103"])
-    assert s.not_run() == [] and s.level(R["V103"]) == "off"
+    s = settings(repo, "version: 1\nextends: [strict]\nrules:\n  O: warn\n  all: warn\n", select=["O"],
+                 extend_select=["all"], ignore=["O111"])
+    assert s.not_run() == [] and s.level(R["O111"]) == "off"
 
 
 def test_per_file_rules(repo):
