@@ -27,6 +27,17 @@ def write(path: Path, text: str) -> None:
     path.write_bytes((codecs.BOM_UTF8 if old.startswith(codecs.BOM_UTF8) else b"") + text.encode("utf-8"))
 
 
+def plain(node: Any) -> Any:
+    """What a YAML file says, as ordinary Python values without the positions that ruamel.yaml keeps."""
+    if isinstance(node, dict):
+        return {str(k): plain(v) for k, v in node.items()}
+    if isinstance(node, list):
+        return [plain(v) for v in node]
+    if isinstance(node, str):
+        return str(node)
+    return node
+
+
 def docs_files(docs: Path, suffixes: tuple[str, ...] = ("",)) -> list[Path]:
     """Every file in the docs folder whose name ends in one of `suffixes`, in any case, apart from Git's data, wutt's
     cache and installed packages (ADR 0019).

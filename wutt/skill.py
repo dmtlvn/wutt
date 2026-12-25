@@ -15,7 +15,6 @@ from .diagnostics import ERROR, WARN, plural
 from .engine import run
 from .facts import Facts, load
 from .glossary import Term
-from .ruledocs import _order
 
 FOLDERS = {"claude": ".claude/skills", "codex": ".agents/skills"}   # where each agent looks, from the project
 SUMMARY_LIMIT = 100   # above this many terms, the term list leaves out summaries, forms and definition sites
@@ -73,10 +72,10 @@ def context(config_path: Path | None = None, skill_version: str | None = None) -
         out.append("The stop hook blocks on every error, including errors that were there before you started.")
 
     levels: dict[str, list[str]] = {ERROR: [], WARN: []}
-    for code, cls in sorted(registry.REGISTRY.items(), key=lambda kv: _order(kv[0])):
+    for cls in registry.catalogue():
         level = settings.level(cls)
         if level in levels:
-            levels[level].append(f"{code} {cls.name}")
+            levels[level].append(f"{cls.code} {cls.name}")
     out += ["", "Mandatory rules, reported as errors: " + (", ".join(levels[ERROR]) or "none") + ".",
             "Reminders, reported as warnings: " + (", ".join(levels[WARN]) or "none") + "."]
     if cfg.per_file_rules:

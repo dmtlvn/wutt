@@ -407,16 +407,6 @@ def _item_line(t: Term, key: str, index: int) -> int:
     return t.key_lines.get(f"{key}.{index}", t.line(key))
 
 
-def _plain(node: Any) -> Any:
-    if isinstance(node, dict):
-        return {str(k): _plain(v) for k, v in node.items()}
-    if isinstance(node, list):
-        return [_plain(v) for v in node]
-    if isinstance(node, str):
-        return str(node)
-    return node
-
-
 def _key_lines(data: Any) -> dict[str, int]:
     out: dict[str, int] = {}
     try:
@@ -470,7 +460,7 @@ def load_glossary(folder: Path, root: Path, zipf: float = 3.0, timeout: float = 
                 problems.append(Problem("G101", rel(path), 1, "The entry is not a mapping.", term_id))
                 continue
             lines = _key_lines(data)
-            plain = _plain(data)
+            plain = files.plain(data)
             if _has_surrogates(plain):  # from YAML escapes such as "\ud800"; they can't be written out
                 problems.append(Problem("G101", rel(path), 1, "The entry contains text that isn't valid Unicode.",
                                         term_id))

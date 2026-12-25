@@ -18,7 +18,7 @@ import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
-from .config import Entry, Layer, Settings
+from .config import Layer, Setting, Settings
 from .diagnostics import OFF, WARN, Diagnostic
 
 EXAMPLE_GLOSSARY = {
@@ -91,7 +91,7 @@ def run_example(rule, example: Example, folder: Path | None = None) -> list[Diag
         facts = load(root / "wutt.yaml")
         config = facts.config.model_copy(update={"preview": True})
         settings = Settings(config, facts.config_path, facts.config_lines,
-                            base_layers=[Layer("example", [Entry("example", "all", OFF)])])
+                            base_layers=[Layer("example", [Setting("example", "all", OFF)])])
         if settings.level(rule) == OFF:
-            settings.layers.append(Layer("example", [Entry("example", rule.code, WARN)]))
+            settings.layers.append(Layer("example", [Setting("example", rule.code, WARN)]))
         return [d for d in run(facts, settings).diagnostics if d.code == rule.code]
