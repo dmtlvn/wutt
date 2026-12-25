@@ -113,7 +113,7 @@ The wutt skill has two parts:
 For a small set of NPU docs, like the one in [Getting started](getting-started.md), the second part starts like this. The rule lists are cut short here:
 
 ```text
-wutt 0.9.0 reads 4 pages in docs/ (1 HTML, 3 Markdown) and 5 terms in docs/glossary/.
+wutt 0.10.0 reads 4 pages in docs/ (1 HTML, 3 Markdown) and 5 terms in docs/glossary/.
 Right now the docs have 0 errors and 8 warnings; `wutt check` lists them.
 
 Mandatory rules, reported as errors: G101 invalid-entry, G102 bad-deprecation, ...
