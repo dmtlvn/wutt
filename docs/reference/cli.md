@@ -15,7 +15,7 @@ Every command looks for `wutt.yaml` in the current folder and its parents, or ta
 | [`wutt export`](#wutt-export) | Export the terms and links as JSON |
 | [`wutt init`](#wutt-init) | Set up a project |
 | [`wutt skill`](#wutt-skill) | Show or install the agent skill |
-| [`wutt hook`](#wutt-hook) | The hook adapters for Claude Code, Codex and Antigravity |
+| [`wutt hook`](#wutt-hook) | What the hooks of Claude Code, Codex and Antigravity run |
 
 ## wutt check
 

@@ -59,7 +59,7 @@ To set up Antigravity, run:
 wutt init --agent antigravity
 ```
 
-This adds the hooks to `.agents/hooks.json`, in a group called `wutt`, and writes the skill to `.agents/skills/wutt/SKILL.md`, the same file that Codex uses. Antigravity runs a project's hooks only after you have trusted its folder. It may ask before the agent runs a wutt command, because the permissions in the skill are for Claude Code. You can allow the command in Antigravity's settings. Its sandbox may also keep the agent from starting a wutt that is installed outside the project; the agent then asks to run it without the sandbox. The hooks don't run in the sandbox.
+This adds the hooks to `.agents/hooks.json`, in a group called `wutt`, and writes the skill to `.agents/skills/wutt/SKILL.md`, the same file that Codex uses. Antigravity runs a project's hooks only after you have trusted its folder. It may ask before the agent runs a wutt command, because the permissions in the skill are for Claude Code. You can allow the command in Antigravity's settings. Antigravity also runs the agent's commands in a sandbox, which limits the files they can reach. If wutt is installed outside the project, the agent may have to ask you to run it without the sandbox. The hooks aren't limited in this way.
 
 If you use several agents, run `wutt init` once for each. After an upgrade of wutt, run it again: it updates the hooks it wrote, and leaves everything else in the file alone.
 
@@ -80,7 +80,7 @@ After a shell command, wutt has to work out who changed a page:
 - **An edit by another session** counts for that session, not for this one.
 - **Pages that Git brings in,** as `git pull` and `git switch` do, don't count, as long as they are the same as in the last commit.
 - **A command that keeps running in the background** goes unnoticed in Claude Code and Codex: the hook runs when it starts, and no hook runs when it ends. In Antigravity, the hook runs when the command ends.
-- **A subagent's edit** counts for the session it works for, in Claude Code and Antigravity.
+- **An edit by a subagent,** which is a second agent that the first one started to do a part of the work, counts for the first one's session in Claude Code and Antigravity.
 
 wutt finds the project from the edited file, so an edit in a Git worktree is checked by that worktree's docs. If `wutt.yaml` itself is broken, the agent hears about it when it edits that file or a page.
 
