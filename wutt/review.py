@@ -13,6 +13,7 @@ from pathlib import Path
 from .agents import MAX_SESSIONS
 from .files import git, read, recall, remember
 from .skill import default_command
+from .text import one_line
 
 STATE = "review"
 MIN_NEW_WORDS = 20   # on a page: about a sentence is worth another look
@@ -80,4 +81,4 @@ def ask(root: Path, session: str, again: bool) -> str:
         return ""
     if not remember(root, STATE, session, {**record, "asked": True}, MAX_SESSIONS):
         return ""   # otherwise the agent would hear the question each time it wants to stop
-    return QUESTION.format(pages=", ".join(sorted(pages)), wutt=default_command(root))
+    return QUESTION.format(pages=", ".join(one_line(p) for p in sorted(pages)), wutt=default_command(root))

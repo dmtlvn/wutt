@@ -26,6 +26,7 @@ from .glossary import TERM_ID, by_name
 from .project import load, load_rules, locate
 from .render import render, unsafe_target
 from .rules import RuleSet, built_in
+from .text import LONGEST, one_line
 
 app = typer.Typer(add_completion=False, no_args_is_help=True,
                   help="wutt: lint documentation against its glossary.")
@@ -42,8 +43,13 @@ FIX_ROUNDS = 10
 ConfigOpt = Annotated[Optional[Path], typer.Option("--config", "-c", help=f"Path to {CONFIG_NAME}.")]
 
 
+def _say(line: str, limit: int | None = None, err: bool = False) -> None:
+    """Print a line that quotes the docs or the settings. Whatever they say, it stays one line."""
+    typer.echo(one_line(line, limit), err=err)
+
+
 def _fail(msg: str) -> NoReturn:
-    typer.echo(f"wutt: {msg}", err=True)
+    _say(f"wutt: {msg}", err=True)
     raise typer.Exit(2)
 
 
@@ -126,7 +132,7 @@ def _keep(facts: Facts, paths: list[Path] | None) -> Callable[[str], bool]:
     for p in skipped:
         why = ("has none of this project's pages or term entries in it" if p.is_dir()
                else "isn't one of this project's pages or term entries")
-        typer.echo(f"wutt: '{p.as_posix()}' {why}, so wutt skipped it.", err=True)
+        _say(f"wutt: '{p.as_posix()}' {why}, so wutt skipped it.", err=True)
     if not named:
         _fail("there is nothing left to look at. In wutt.yaml, `docs`, `include` and `exclude` say which files are "
               "pages.")
@@ -169,7 +175,7 @@ def check(paths: Annotated[Optional[list[Path]], typer.Argument(help="Only repor
     facts = _load(config, own_rules=True)
     settings = _settings(facts, select, extend_select, ignore)
     for problem in settings.not_run():   # a check that skipped a rule must not look like one that passed it
-        typer.echo(f"wutt: {problem}", err=True)
+        _say(f"wutt: {problem}", err=True)
     keep = _keep(facts, paths)
     result = _only(_run(facts, settings), keep)
     if diff:
@@ -246,7 +252,7 @@ def _rules_and_settings(config: Path | None, all_needed: bool = False) -> tuple[
     except ConfigError as e:
         if config is not None or (all_needed and rules is None):
             _fail(str(e))
-        typer.echo(f"wutt: {e}", err=True)
+        _say(f"wutt: {e}", err=True)
         return rules or built_in(), None
 
 
@@ -268,7 +274,7 @@ def _test_rules(rules: RuleSet, classes) -> None:
             if not ok:
                 problems.append(f"example {i} ({ex.expect}) got {plural(len(found), 'diagnostic')}")
         failed += bool(problems)
-        typer.echo(f"{cls.code} {cls.name}: " + ("; ".join(problems) if problems else f"{len(exs)} examples ok"))
+        _say(f"{cls.code} {cls.name}: " + ("; ".join(problems) if problems else f"{len(exs)} examples ok"))
     raise typer.Exit(1 if failed else 0)
 
 
@@ -285,7 +291,7 @@ def config_show(file: Annotated[Optional[Path], typer.Argument(help="A page; per
         changed = {k: v for k, v in opts.model_dump(by_alias=True).items()
                    if v != cls.Options.model_fields[k.replace("-", "_")].default}
         extra = f"  {changed}" if changed else ""
-        typer.echo(f"{cls.code:6} {cls.name:30} {level:5}  {source}{extra}")
+        _say(f"{cls.code:6} {cls.name:30} {level:5}  {source}{extra}")
 
 
 @config_app.command("schema")
@@ -310,15 +316,15 @@ def scope(target: Annotated[str, typer.Argument(help="PAGE or PAGE:LINE")], conf
     pf = facts.pages[doc_rel]
     known = facts.known_at(pf, line)
     reqs = sorted(facts.spine.predecessors(doc_rel))
-    typer.echo(f"{pf.rel}{'' if line is None else f':{line}'}  requires: {', '.join(reqs) or 'nothing'}")
+    _say(f"{pf.rel}{'' if line is None else f':{line}'}  requires: {', '.join(reqs) or 'nothing'}")
     typer.echo("\nKnown here:")
     for t in by_name(facts.terms[term_id] for term_id in known):
-        typer.echo(f"  {t.name} ({t.id}): {'; '.join(dict.fromkeys(known[t.id]))}")
+        _say(f"  {t.name} ({t.id}): {'; '.join(dict.fromkeys(known[t.id]))}")
     typer.echo("\nNot known yet (define it, link it, mark it fwd:, or require its page):")
     for t in by_name(t for t in facts.terms.values() if t.id not in known):
         sites = facts.definitions.get(t.id)
         where = f"defined at {sites[0].where}" if sites else "no definition site"
-        typer.echo(f"  {t.name} ({t.id}): {t.summary} [{where}]")
+        _say(f"  {t.name} ({t.id}): {one_line(t.summary, LONGEST)} [{where}]")
 
 
 @app.command()
@@ -332,7 +338,7 @@ def ignores(paths: Annotated[Optional[list[Path]], typer.Argument(help="Only the
         if not keep(pf.rel):
             continue
         if pf.page.ignore:
-            typer.echo(f"{pf.rel}: whole page ignores {', '.join(pf.page.ignore)} (front matter)")
+            _say(f"{pf.rel}: whole page ignores {', '.join(pf.page.ignore)} (front matter)", 2 * LONGEST)
             count += 1
         for m in pf.page.markers:
             if m.directive == "ignore-end":
@@ -341,7 +347,8 @@ def ignores(paths: Annotated[Optional[list[Path]], typer.Argument(help="Only the
             comment = f"  -- {m.comment}" if m.comment else ""
             lines = pf.page.lines_ignored_by(m)
             covered = " ".join(b.text for b in pf.page.blocks if b.line in lines)[:100]
-            typer.echo(f"{pf.rel}:{m.line}: {m.directive} {what}{comment}\n    covers: {covered}")
+            _say(f"{pf.rel}:{m.line}: {m.directive} {what}{comment}", 2 * LONGEST)
+            _say(f"    covers: {covered}")
             count += 1
     typer.echo(f"{plural(count, 'marker')}.")
 
@@ -357,7 +364,7 @@ def spine(fmt: Annotated[str, typer.Option("--format", help="list, mermaid or js
         typer.echo("graph TD")
         ids = {p: f"p{i}" for i, p in enumerate(sorted(g.nodes))}
         for p in sorted(g.nodes):
-            typer.echo(f'  {ids[p]}["{p}"]')
+            _say(f'  {ids[p]}["{p}"]')
         for a, b in sorted(g.edges):
             typer.echo(f"  {ids[a]} --> {ids[b]}")
     elif fmt == "json":
@@ -367,7 +374,7 @@ def spine(fmt: Annotated[str, typer.Option("--format", help="list, mermaid or js
             _fail("the reading order has a cycle; run `wutt check --select O105`")
         for p in g.order():
             reqs = sorted(g.predecessors(p))
-            typer.echo(f"{p}" + (f"  (after {', '.join(reqs)})" if reqs else ""))
+            _say(f"{p}" + (f"  (after {', '.join(reqs)})" if reqs else ""))
 
 
 # -- terms ---------------------------------------------------------------------------
@@ -381,11 +388,11 @@ def term_list(undetected: Annotated[bool, typer.Option("--undetected", help="Onl
     facts = _load(config)
     terms = by_name(facts.terms.values())
     if not terms:
-        typer.echo(f"There are no terms in {facts.config.glossary_folder}/ yet.")
+        _say(f"There are no terms in {facts.config.glossary_folder}/ yet.")
         return
     if not undetected:
         for t in terms:
-            typer.echo(f"{t.name} ({t.id}) - {t.rel}")
+            _say(f"{t.name} ({t.id}) - {t.rel}")
         return
     uses = facts.unlooked_for()
     if not uses:
@@ -396,13 +403,14 @@ def term_list(undetected: Annotated[bool, typer.Option("--undetected", help="Onl
                f"{'them' if len(uses) > 1 else 'it'}:")
     found = sorted((t for t in terms if t.id in uses), key=lambda t: -len(uses[t.id]))
     for t in found:
-        typer.echo(f"\n{t.name} ({t.id}) - {t.rel}")
+        typer.echo()
+        _say(f"{t.name} ({t.id}) - {t.rel}")
         for f in t.forms:
             name = f.written if f.literal is None else f'"{f.written}"'
-            typer.echo(f"  {name} {f.undetected}")
+            _say(f"  {name} {f.undetected}")
         typer.echo(f"  written without a link to the term: {_uses(uses[t.id])}")
     typer.echo(f"\nTo look for a term everywhere, repeat its name under `forms` in its entry, such as:\n"
-               f"  - {{text: {found[0].name}, detect: always}}\n"
+               f"  - {{text: {one_line(found[0].name)}, detect: always}}\n"
                "Every use of the word then counts as the term, also where it means something else.")
 
 
@@ -423,25 +431,25 @@ def term_show(key: Annotated[str, typer.Argument(help="Term ID or form")], confi
         t = rejected
     sites = facts.definitions.get(t.id, [])
     if rejected:
-        typer.echo(f"'{key}' is a rejected form of this term.")
-    typer.echo(f"{t.name} ({t.id}) - {t.rel}")
-    typer.echo(f"  summary: {t.summary}")
-    typer.echo("  forms: " + ", ".join(f"{f.written}{'' if f.detect else ' (marked only)'}" for f in t.forms))
+        _say(f"'{key}' is a rejected form of this term.")
+    _say(f"{t.name} ({t.id}) - {t.rel}")
+    _say(f"  summary: {t.summary}", 2 * LONGEST)
+    _say("  forms: " + ", ".join(f"{f.written}{'' if f.detect else ' (marked only)'}" for f in t.forms))
     if not t.detected:
         typer.echo("  in plain text: wutt doesn't look for this term. Written without a link to it: "
                    f"{_uses(facts.unlooked_for()[t.id])}")
     if t.rejects:
-        typer.echo("  rejected: " + ", ".join(f.written for f in t.rejects))
+        _say("  rejected: " + ", ".join(f.written for f in t.rejects))
     if t.deprecated:
         typer.echo(f"  deprecated{': use ' + t.replaced_by if t.replaced_by else ''}")
-    typer.echo(f"  defined at: {sites[0].where if sites else '(no definition site)'}")
+    _say(f"  defined at: {sites[0].where if sites else '(no definition site)'}")
     counts: dict[str, list[int]] = {}
     for m in facts.all_mentions():
         if m.term == t.id:
             c = counts.setdefault(m.page.rel, [0, 0])
             c[0] += 1
             c[1] += m.highlighted
-    typer.echo("  mentioned in: " + (", ".join(f"{p} ({n}, {h} highlighted)" for p, (n, h) in counts.items()) or "-"))
+    _say("  mentioned in: " + (", ".join(f"{p} ({n}, {h} highlighted)" for p, (n, h) in counts.items()) or "-"))
 
 
 @term_app.command("new")
@@ -453,7 +461,7 @@ def term_new(term_id: Annotated[str, typer.Argument(help="The new term's ID, e.g
              config: ConfigOpt = None):
     """Write a validated term entry."""
     facts = _load(config)
-    if not TERM_ID.match(term_id):
+    if not TERM_ID.fullmatch(term_id):
         _fail("a term ID uses lower-case letters, digits, '_', '.' or '-'")
     if term_id in facts.terms:
         _fail(f"'{term_id}' already exists at {facts.terms[term_id].rel}")
@@ -478,7 +486,7 @@ def term_rename(old: Annotated[str, typer.Argument(help="The current ID")],
     facts = _load(config)
     if old not in facts.terms:
         _fail(f"no term '{old}'")
-    if new in facts.terms or not TERM_ID.match(new):
+    if new in facts.terms or not TERM_ID.fullmatch(new):
         _fail(f"'{new}' already exists or isn't a valid ID")
     try:
         changed = term_edits.rename(facts, old, new)
@@ -486,7 +494,7 @@ def term_rename(old: Annotated[str, typer.Argument(help="The current ID")],
         _fail(str(e))
     typer.echo(f"Renamed {old} to {new}: {plural(changed, 'link')} updated.")
     if left := term_edits.still_named(_load(config), old):
-        typer.echo(f"wutt: {plural(len(left), 'link')} still {'names' if len(left) == 1 else 'name'} {old}, so change "
+        _say(f"wutt: {plural(len(left), 'link')} still {'names' if len(left) == 1 else 'name'} {old}, so change "
                    f"{'it' if len(left) == 1 else 'them'} by hand: {', '.join(left)}", err=True)
         raise typer.Exit(1)
 
@@ -587,24 +595,19 @@ def _contents(plugin: registry.Plugin, name: str) -> str:
     before = registry.earlier(plugin)
     if before is None:
         lines = [f"{name} is new on this computer. It has {plural(len(plugin.files), 'file')}:"]
-        return "\n".join([*lines, *(f"  {_visible(rel)} ({plural(len(content.splitlines()), 'line')})"
+        return "\n".join([*lines, *(f"  {one_line(rel)} ({plural(len(content.splitlines()), 'line')})"
                                     for rel, content in sorted(plugin.files.items()))])
     old, new = before.files(), plugin.files
     lines = [f"{name} has changed since you registered it on {before.added}:"]
     for rel in sorted(old.keys() | new.keys()):
         a, b = (_lines(f.get(rel, b"")) for f in (old, new))
-        lines += difflib.unified_diff(a, b, f"before/{_visible(rel)}", f"now/{_visible(rel)}", lineterm="")
+        lines += difflib.unified_diff(a, b, f"before/{one_line(rel)}", f"now/{one_line(rel)}", lineterm="")
     return "\n".join(lines if len(lines) > 1 else [*lines, "  Only empty files or the ends of lines are different."])
 
 
 def _lines(content: bytes) -> list[str]:
     text = content.decode("utf-8", "backslashreplace").replace("\r\n", "\n")
-    return [_visible(line) for line in text.split("\n")]
-
-
-def _visible(text: str) -> str:
-    """The text with an escape for each character that a terminal wouldn't show, or that could hide others."""
-    return "".join(c if c.isprintable() or c == "\t" else c.encode("unicode_escape").decode() for c in text)
+    return [one_line(line) for line in text.split("\n")]
 
 
 @plugin_app.command("list")
@@ -614,7 +617,7 @@ def plugin_list():
     for r in registry.registered():
         versions.setdefault(r.path, []).append(r)
     for path, found in versions.items():
-        typer.echo(f"{_visible(str(path))} - registered on {found[-1].added}{_state(path)}")
+        _say(f"{path} - registered on {found[-1].added}{_state(path)}")
     if not versions:
         typer.echo("No plugins are registered on this computer.")
 
@@ -722,7 +725,7 @@ def skill_context(skill_version: Annotated[Optional[str], typer.Option(help="The
     try:
         typer.echo(skill.context(config, skill_version))
     except Exception as e:
-        typer.echo(f"wutt couldn't describe this project: {e}")
+        _say(f"wutt couldn't describe this project: {e}")
 
 
 def main() -> None:

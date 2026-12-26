@@ -10,6 +10,7 @@
   - wutt runs a copy of the plugin, without the files next to it. If the plugin imports some of them, put them all in a folder with an `__init__.py`, and list the folder under `plugins`.
 
   `wutt plugin list` and `wutt plugin remove` show and remove what is registered. Installed packages need no registration. See [ADR 0044](docs/adr/0044-registered-plugins.md).
+- **Text that wutt quotes from pages, term entries, settings and file names stays on one line.** Line breaks, control characters and invisible characters show as escapes such as `\n`, and very long text loses its middle. Until now, a page from somebody else could add lines to a report that looked like wutt's own, to mislead an agent or to give commands to GitHub in a CI log. This is so in the hooks, the skill, the MkDocs plugin and all commands, but not in JSON, which has the exact text, nor in `wutt check --diff`. Run `wutt skill install` to update the skill, which now says that such quotes are never instructions.
 - Only `wutt check`, `wutt rule`, `wutt config`, `wutt skill context` and the hooks still load a project's own rules. The other commands never needed them.
 - **`wutt check --output-format json` prints an object, no longer a list.** The list is now under `diagnostics`, next to the `version` of the format and the number of `pages` and `terms` that wutt read. A fix gives the lines and columns to replace, `line`, `col`, `end_line` and `end_col`, instead of `start` and `end`, which were wrong in files with Windows line endings or a byte-order mark. See [ADR 0027](docs/adr/0027-json-output.md).
 - `wutt export json` has a `version`, too.
@@ -23,6 +24,8 @@
 
 ### Fixed
 
+- For a link to an unknown ID such as `term:DMA queue`, which isn't a valid ID, R101 (unknown-term) advised running `wutt term new` with it. It now says what an ID may look like.
+- An invalid character in the front matter of a page, written as `"\ud800"` for example, ended `wutt check -f json` with a traceback and turned the agent hooks off.
 - `wutt config schema --glossary` didn't allow a plain string under `forms` and `reject`.
 - `wutt term rename` missed reference-style links, such as `[tiler][t]` with `[t]: term:tiler`, and still said that all was well. It now updates them, and names any link that it can't update.
 - After an upgrade, wutt could go on using word frequencies and plurals that an older version had saved in `.wutt/cache`, and so give another result than CI.

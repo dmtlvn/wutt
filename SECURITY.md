@@ -12,6 +12,7 @@ wutt runs on files that somebody else may have written, such as the docs in a pu
 
 - a page, a term entry, `wutt.yaml` or the cache in `.wutt/` can make wutt run code, apart from the plugins that you registered or installed
 - wutt changes or deletes a file that it has no business with
+- text from a page or a term entry can add lines to wutt's output that look like its own, or hide something in it
 - a page or a term entry can keep wutt busy for minutes, for example with a regular expression
 
 ## What isn't one

@@ -44,6 +44,8 @@ The formats:
 - **`json`** is an object with the `version` of this format, now 1, the number of `pages` and `terms` that wutt read, and the `diagnostics`. Each of these has `code`, `name`, `level`, `file`, `line`, `col`, `term`, `message`, `details`, `ways_out`, `fix` and `fingerprint`. If there is a fix, it has a `class`, `safe` or `unsafe`, and `edits`. Each edit replaces the text from `line` and `col` up to, but not including, `end_line` and `end_col` with `replacement`.
 - **`github`** prints workflow commands that GitHub shows as annotations.
 
+In every format but `json`, line breaks and invisible characters in quoted text show as escapes such as `\n`, and very long text loses its middle.
+
 Lines and columns count from 1. A column counts characters, not bytes, and a byte-order mark at the start of a file doesn't count. The version goes up when something in the JSON is removed or changes its meaning, not when something is added.
 
 The exit code is 0 when there are no errors, 1 when there are, and 2 when wutt couldn't run, for example because the docs folder doesn't exist, a rule of your own failed, or a plugin isn't [registered](#wutt-plugin).

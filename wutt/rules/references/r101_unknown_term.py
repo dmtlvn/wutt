@@ -1,4 +1,5 @@
 from ...diagnostics import closest
+from ...glossary import TERM_ID
 from .. import Rule, rule
 
 
@@ -25,6 +26,9 @@ class UnknownTerm(Rule):
                 link = site.link
                 guess = closest(link.target, ids)
                 ways = [f"did you mean '{guess}'?"] if guess else []
-                ways.append(f"add the term: wutt term new {link.target} --name ... --summary ...")
+                if TERM_ID.fullmatch(link.target):   # an agent may run this as it is, so nothing else may be in it
+                    ways.append(f"add the term: wutt term new {link.target} --name ... --summary ...")
+                else:
+                    ways.append("use the ID of a term, which has only lower-case letters, digits, '_', '.' and '-'")
                 yield self.at_link(pf, site, f"Unknown term ID '{link.target}' in a "
                                    f"`{link.kind}:` link.", term=link.target, ways=ways)

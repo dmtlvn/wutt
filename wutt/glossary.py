@@ -17,7 +17,7 @@ from .yaml_files import YamlError
 from .yaml_files import load as load_yaml
 
 ENTRY_FILES = (".yaml", ".yml")
-TERM_ID = re.compile(r"^[a-z0-9][a-z0-9_.-]*$")
+TERM_ID = re.compile(r"[a-z0-9][a-z0-9_.-]*")   # all of it
 
 
 def _or_plain_text(schema: dict[str, Any]) -> None:
@@ -48,7 +48,7 @@ class Entry(BaseModel):
     @field_validator("deprecated")
     @classmethod
     def _deprecated_id(cls, v: bool | str) -> bool | str:
-        if isinstance(v, str) and not TERM_ID.match(v):
+        if isinstance(v, str) and not TERM_ID.fullmatch(v):
             raise ValueError(f"'{v}' is not a term ID")
         return v
 
@@ -154,7 +154,7 @@ def _read_entry(path: Path, rel: str) -> Term | list[Problem]:
         data, lines = load_yaml(path)
     except YamlError as e:
         return invalid(f"YAML error: {e.problem}", e.line)
-    if not TERM_ID.match(term_id):
+    if not TERM_ID.fullmatch(term_id):
         return invalid(f"'{term_id}' is not a valid term ID: use lower-case letters, digits, '_', '.' or '-'")
     if not isinstance(data, dict):
         return invalid("The entry is not a mapping.")
