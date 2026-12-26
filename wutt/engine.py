@@ -10,12 +10,12 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import files
-from . import rules as registry
 from .config import CheckError, Settings
 from .diagnostics import OFF, Diagnostic, plural
 from .facts import Facts, PageFacts
 from .glossary import normalise
 from .parse import Marker
+from .rules import Rule, RuleSet
 
 
 @dataclass
@@ -26,13 +26,12 @@ class Result:
     def statistics(self) -> list[tuple[str, str, int, int]]:
         shown = Counter(d.code for d in self.diagnostics)
         hidden = Counter(d.code for d, _ in self.ignored)
-        codes = sorted(set(shown) | set(hidden))
-        return [(c, registry.REGISTRY[c].name, shown[c], hidden[c]) for c in codes]
+        names = {d.code: d.name for d in [*self.diagnostics, *(d for d, _ in self.ignored)]}
+        return [(c, names[c], shown[c], hidden[c]) for c in sorted(names)]
 
 
-def _marker_matches(marker_selectors: list[str], phrases: list[str], d: Diagnostic) -> bool:
-    rule = registry.REGISTRY.get(d.code)
-    if marker_selectors and not any(rule in registry.resolve(s) for s in marker_selectors):
+def _marker_matches(rules: RuleSet, marker_selectors: list[str], phrases: list[str], d: Diagnostic) -> bool:
+    if marker_selectors and not any(rules[d.code] in rules.resolve(s) for s in marker_selectors):
         return False
     if phrases:
         surface = normalise(d.surface or "").lower()
@@ -57,7 +56,7 @@ def _scopes(pf: PageFacts) -> list[tuple[Marker, int, int]]:
     return out
 
 
-def _diagnostics(rule: registry.Rule, facts: Facts) -> Iterator[Diagnostic]:
+def _diagnostics(rule: Rule, facts: Facts) -> Iterator[Diagnostic]:
     """What a rule reports. A rule that fails stops the check: without it, the result would look better than it is."""
     try:
         yield from rule.check(facts)
@@ -71,9 +70,10 @@ def _diagnostics(rule: registry.Rule, facts: Facts) -> Iterator[Diagnostic]:
 
 
 def run(facts: Facts, settings: Settings) -> Result:
+    rules = settings.rules
     doc_rels = list(facts.pages)
     by_rel = {pf.rel: pf for pf in facts.pages.values()}
-    active = [cls for cls in registry.REGISTRY.values() if settings.enabled_somewhere(cls, doc_rels)]
+    active = [cls for cls in rules if settings.enabled_somewhere(cls, doc_rels)]
     instances = [cls(settings.options(cls)) for cls in active]
 
     def level_of(cls, d: Diagnostic) -> str:
@@ -98,10 +98,10 @@ def run(facts: Facts, settings: Settings) -> Result:
         hit: Marker | None = None
         silenced = False
         if pf is not None:
-            if pf.page.ignore and any(registry.REGISTRY[d.code] in registry.resolve(s) for s in pf.page.ignore):
+            if pf.page.ignore and any(rules[d.code] in rules.resolve(s) for s in pf.page.ignore):
                 silenced = True
             for m, lo, hi in scopes[d.file]:
-                if lo <= d.line <= hi and _marker_matches(m.selectors, m.phrases, d):
+                if lo <= d.line <= hi and _marker_matches(rules, m.selectors, m.phrases, d):
                     usage[id(m)] += 1
                     hit, silenced = m, True
         if silenced:
@@ -124,7 +124,7 @@ def run(facts: Facts, settings: Settings) -> Result:
 
 def _inert(m: Marker, settings: Settings, doc_rel: str) -> bool:
     """Whether every rule a marker names is off on its page, so that it can't have been needed."""
-    named = [registry.resolve(s) for s in m.selectors]
+    named = [settings.rules.resolve(s) for s in m.selectors]
     return bool(named) and all(named) and all(settings.level(r, doc_rel) == OFF for rs in named for r in rs)
 
 
@@ -163,8 +163,7 @@ def apply_fixes(facts: Facts, settings: Settings, result: Result, unsafe: bool, 
     allowed = {"safe", "unsafe"} if unsafe else {"safe"}
     by_file: dict[str, list[Diagnostic]] = defaultdict(list)
     for d in result.diagnostics:
-        rule = registry.REGISTRY[d.code]
-        if d.edits and d.fix in allowed and not settings.unfixable(rule):
+        if d.edits and d.fix in allowed and not settings.unfixable(settings.rules[d.code]):
             by_file[d.file].append(d)
     total, diff = 0, []
     for rel, group in sorted(by_file.items()):

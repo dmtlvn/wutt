@@ -10,18 +10,19 @@ import posixpath
 import re
 import urllib.parse
 from collections import defaultdict
-from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
-
-import pathspec
+from typing import TYPE_CHECKING
 
 from . import files
-from .config import CONFIG_NAME, Config, ConfigError, find_config, load_config
+from .config import CONFIG_NAME, Config
 from .diagnostics import plural
-from .glossary import ENTRY_FILES, CForm, Glossary, Term, load_glossary
+from .glossary import CForm, Glossary, Term
 from .graph import Graph
-from .parse import HTML, MARKDOWN, TAGGED, Block, Link, Page, line_starts, parse_page, position
+from .parse import HTML, MARKDOWN, TAGGED, Block, Link, Page, line_starts, position
+
+if TYPE_CHECKING:
+    from .rules import RuleSet
 
 
 @dataclass
@@ -152,13 +153,16 @@ def _norm(path: str) -> str:
 
 
 class Facts:
+    """What the docs say. docs/writing-rules.md lists the parts that rules, also those of other projects, rely on."""
+
     def __init__(self, root: Path, config: Config, config_path: Path | None, config_lines: dict[str, int],
-                 glossary: Glossary, pages: dict[str, Page]):
+                 glossary: Glossary, pages: dict[str, Page], rules: RuleSet):
         self.root = root
         self.config = config
         self.config_path = config_path
         self.config_lines = config_lines
         self.glossary = glossary
+        self.rules = rules
         self.terms: dict[str, Term] = glossary.terms
         self.pages: dict[str, PageFacts] = {d: PageFacts(p, d) for d, p in sorted(pages.items())}
         self.link_graph = Graph()
@@ -318,11 +322,13 @@ class Facts:
         return out
 
     def ancestors(self, doc_rel: str) -> dict[str, int]:
+        """The pages that a page requires, also through others, each with its distance."""
         dist = self.spine.distances(doc_rel, reverse=True)
         dist.pop(doc_rel, None)
         return dist
 
     def descendants(self, doc_rel: str) -> dict[str, int]:
+        """The pages that require a page, also through others, each with its distance."""
         dist = self.spine.distances(doc_rel)
         dist.pop(doc_rel, None)
         return dist
@@ -436,85 +442,3 @@ class Facts:
         if rel not in self._line_starts:
             self._line_starts[rel] = line_starts(files.read(self.root / rel))
         return position(self._line_starts[rel], offset)
-
-
-# -- loading ---------------------------------------------------------------------
-
-
-HIDDEN = ".*/"   # folders such as .github and .claude: rarely docs, but a project may want them
-
-
-def folders(root: Path, config: Config) -> tuple[Path, Path]:
-    """The docs folder and the glossary folder."""
-    return (root / config.docs).resolve(), (root / (config.glossary or f"{config.docs}/glossary")).resolve()
-
-
-def discover(root: Path, config: Config) -> dict[str, Path]:
-    docs, _ = folders(root, config)
-    is_page = _page_test(root, config)
-    # A symlinked page keeps the place it has in the docs.
-    return {p.relative_to(docs).as_posix(): p for p in files.docs_files(docs, (*MARKDOWN, *HTML)) if is_page(p)}
-
-
-def concerns_docs(path: Path, root: Path, config: Config) -> bool:
-    """Whether a file is a page or a term entry. The hook asks after every edit, so this reads no other file."""
-    docs, glossary = folders(root, config)
-    if path.parent == glossary:
-        return path.suffix in ENTRY_FILES
-    return files.in_docs(path, docs) and _page_test(root, config)(path)
-
-
-def _page_test(root: Path, config: Config) -> Callable[[Path], bool]:
-    """A test for files in the docs folder: is this one a page?"""
-    docs, glossary = folders(root, config)
-    include = pathspec.GitIgnoreSpec.from_lines(config.include)
-    exclude = pathspec.GitIgnoreSpec.from_lines([HIDDEN, *config.exclude])   # so `!.github/` brings one back
-
-    def is_page(path: Path) -> bool:
-        if path.suffix.lower() not in (*MARKDOWN, *HTML) or glossary in path.resolve().parents:
-            return False
-        doc_rel = path.relative_to(docs).as_posix()
-        return include.match_file(doc_rel) and not exclude.match_file(doc_rel)
-    return is_page
-
-
-def locate(config_path: Path | None = None, start: Path | None = None) -> tuple[Path, Config, dict[str, int]]:
-    """Find and read `wutt.yaml`, and make sure that the folders it names exist."""
-    path = config_path or find_config((start or Path.cwd()).resolve())
-    if path is None:
-        raise ConfigError(f"No {CONFIG_NAME} found in this folder or its parents. Run `wutt init`.")
-    path = path.resolve()
-    root = path.parent
-    config, lines = load_config(path)
-    for key, folder in (("docs", config.docs), ("glossary", config.glossary)):   # a typo must not pass as clean docs
-        if folder is not None and not (root / folder).is_dir():
-            raise ConfigError(f"{path.name}:{lines.get(key, 1)}: {key}: there is no folder '{folder}'")
-    return path, config, lines
-
-
-def load_rules(root: Path, config: Config) -> None:
-    """The built-in rules and those of the project."""
-    from . import rules
-    rules.load_builtin()
-    if config.plugins:
-        try:
-            rules.load_plugins([(root / p).resolve() for p in config.plugins])
-        except Exception as e:
-            raise ConfigError(f"plugins: {type(e).__name__}: {e}") from None
-
-
-def load(config_path: Path | None = None, start: Path | None = None) -> Facts:
-    path, config, lines = locate(config_path, start)
-    root = path.parent
-    load_rules(root, config)
-    glossary = load_glossary(folders(root, config)[1], root,
-                             config.matching.common_word_zipf, config.matching.regex_timeout_ms / 1000)
-    pages = {d: _parse(p, _norm(posixpath.join(config.docs, d))) for d, p in discover(root, config).items()}
-    return Facts(root, config, path, lines, glossary, pages)
-
-
-def _parse(path: Path, rel: str) -> Page:
-    try:
-        return parse_page(path, rel)
-    except UnicodeDecodeError as e:
-        raise ConfigError(f"{rel} is not valid UTF-8: {e.reason} at byte {e.start}.") from None

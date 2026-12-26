@@ -42,8 +42,7 @@ def test_commands_rules_and_markup_exist(repo, tmp_path):
         assert res.exit_code == 0, span
         for opt in (w for w in words if w.startswith("--")):
             assert opt in usage, span
-    registry.load_builtin()
-    assert set(re.findall(r"\b[A-Z]\d{3}\b", body)) <= set(registry.REGISTRY)
+    assert set(re.findall(r"\b[A-Z]\d{3}\b", body)) <= {r.code for r in registry.built_in()}
     for i, span in enumerate(s for s in spans if re.search(r"(def|term|fwd):\w", s)):
         page = tmp_path / (f"p{i}.html" if span.startswith("<") else f"p{i}.md")
         page.write_text(span + "\n", encoding="utf-8")

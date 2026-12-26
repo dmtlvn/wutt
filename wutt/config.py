@@ -4,15 +4,18 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 import pathspec
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from ruamel.yaml import YAML
 
 from . import files
-from . import rules as registry
 from .diagnostics import LEVELS, OFF, WARN, yaml_problem
+from .rules import Rule, RuleSet
+
+if TYPE_CHECKING:
+    from .facts import Facts
 
 CONFIG_NAME = "wutt.yaml"
 PRESETS = Path(__file__).parent / "presets"
@@ -118,11 +121,11 @@ class Layer:
     files: Any = None         # a pathspec for per-file layers
 
 
-def _entries(source: str, table: dict, lines: dict[str, int], section: str) -> list[Setting]:
+def _entries(rules: RuleSet, source: str, table: dict, lines: dict[str, int], section: str) -> list[Setting]:
     out = []
     for selector, value in table.items():
         where = f"{source}:{lines.get(f'{section}.{selector}', '?')}"
-        if not registry.resolve(selector):
+        if not rules.resolve(selector):
             raise ConfigError(f"{where}: '{selector}' is not a rule, rule name, category or 'all'")
         if isinstance(value, bool) and value is False:   # YAML 1.1 habit: `off` written as false
             value = OFF
@@ -135,7 +138,7 @@ def _entries(source: str, table: dict, lines: dict[str, int], section: str) -> l
             level = value.pop("level", None)
             if level is not None and level not in LEVELS:
                 raise ConfigError(f"{where}: '{level}' is not a level; use off, warn or error")
-            if value and registry.specificity(selector) < 2:
+            if value and rules.specificity(selector) < 2:
                 raise ConfigError(f"{where}: options can only be set for one rule, not for '{selector}'")
             out.append(Setting(where, selector, level, value))
         else:
@@ -156,9 +159,10 @@ def _preset(name: str, base: Path, where: str) -> dict:
 class Settings:
     """The level and options of every rule, per file."""
 
-    def __init__(self, config: Config, config_path: Path | None, lines: dict[str, int] | None = None,
+    def __init__(self, rules: RuleSet, config: Config, config_path: Path | None, lines: dict[str, int] | None = None,
                  select: list[str] | None = None, extend_select: list[str] | None = None,
                  ignore: list[str] | None = None, base_layers: list[Layer] | None = None):
+        self.rules = rules
         self.config = config
         self.layers: list[Layer] = list(base_layers or [])
         base = config_path.parent if config_path else Path.cwd()
@@ -167,9 +171,9 @@ class Settings:
         if base_layers is None:
             for name in config.extends:
                 data = _preset(name, base, f"{src}:{lines.get('extends', '?')}")
-                self.layers.append(Layer(f"preset {name}", _entries(f"preset {name}", data["rules"],
+                self.layers.append(Layer(f"preset {name}", _entries(rules, f"preset {name}", data["rules"],
                                                                      data["lines"], "rules")))
-        self.layers.append(Layer(src, _entries(src, config.rules, lines, "rules")))
+        self.layers.append(Layer(src, _entries(rules, src, config.rules, lines, "rules")))
         for glob, table in config.per_file_rules.items():
             spec = pathspec.GitIgnoreSpec.from_lines([glob])
             for k, v in table.items():
@@ -177,50 +181,56 @@ class Settings:
                     where = f"{src}:{lines.get(f'per-file-rules.{glob}.{k}', '?')}"
                     raise ConfigError(f"{where}: per-file-rules take levels only; set options under `rules`")
             self.layers.append(Layer(f"{src} per-file-rules '{glob}'",
-                                     _entries(src, table, lines, f"per-file-rules.{glob}"), spec))
+                                     _entries(rules, src, table, lines, f"per-file-rules.{glob}"), spec))
         self.select, self.extend_select, self.ignore = select or [], extend_select or [], ignore or []
         for sel in [*self.select, *self.extend_select, *self.ignore]:
-            if not registry.resolve(sel):
+            if not rules.resolve(sel):
                 raise ConfigError(f"command line: '{sel}' is not a rule, rule name, category or 'all'")
         for sel in [*self.select, *self.extend_select]:
             if problem := self._preview_problem(sel):
                 raise ConfigError(f"command line: {problem}")
         self._options: dict[str, Any] = {}
 
+    @classmethod
+    def from_facts(cls, facts: Facts, select: list[str] | None = None, extend_select: list[str] | None = None,
+                   ignore: list[str] | None = None) -> Settings:
+        """The settings of the project that these facts are about."""
+        return cls(facts.rules, facts.config, facts.config_path, facts.config_lines, select, extend_select, ignore)
+
     def _preview_problem(self, selector: str) -> str | None:
         """Why a rule that someone asked for by its code or name doesn't run, if it doesn't."""
-        if self.config.preview or registry.specificity(selector) < 2:
+        if self.config.preview or self.rules.specificity(selector) < 2:
             return None
         return next((f"{r.code} {r.name} is a preview rule, so it doesn't run. Set `preview: true` in {CONFIG_NAME} "
-                     "to use it." for r in registry.resolve(selector) if r.status == "preview"), None)
+                     "to use it." for r in self.rules.resolve(selector) if r.status == "preview"), None)
 
     def not_run(self) -> list[str]:
         """The rules that the configuration turns on by their code or name and that don't run all the same."""
         asked = [e for layer in self.layers for e in layer.entries if e.level not in (None, OFF)]
         return [f"{e.source}: {problem}" for e in asked if (problem := self._preview_problem(e.selector))]
 
-    def _base_level(self, rule: type[registry.Rule], doc_rel: str | None) -> tuple[str, str]:
+    def _base_level(self, rule: type[Rule], doc_rel: str | None) -> tuple[str, str]:
         level, source = rule.default, "default"
         for layer in self.layers:
             if layer.files is not None and (doc_rel is None or not layer.files.match_file(doc_rel)):
                 continue
             best = -1
             for e in layer.entries:
-                specificity = registry.specificity(e.selector)
-                if e.level is not None and specificity >= best and rule in registry.resolve(e.selector):
+                specificity = self.rules.specificity(e.selector)
+                if e.level is not None and specificity >= best and rule in self.rules.resolve(e.selector):
                     best, level, source = specificity, e.level, e.source
         return level, source
 
-    def level(self, rule: type[registry.Rule], doc_rel: str | None = None) -> str:
+    def level(self, rule: type[Rule], doc_rel: str | None = None) -> str:
         return self.explain(rule, doc_rel)[0]
 
-    def explain(self, rule: type[registry.Rule], doc_rel: str | None = None) -> tuple[str, str]:
+    def explain(self, rule: type[Rule], doc_rel: str | None = None) -> tuple[str, str]:
         if rule.status == "preview" and not self.config.preview:
             return OFF, "preview rule; set `preview: true` to run it"
         level, source = self._base_level(rule, doc_rel)
 
         def hit(sels):
-            return any(rule in registry.resolve(s) for s in sels)
+            return any(rule in self.rules.resolve(s) for s in sels)
         if self.select and not hit(self.select):
             return OFF, "not in --select"
         if self.select and level == OFF:
@@ -231,10 +241,10 @@ class Settings:
             return OFF, "--ignore"
         return level, source
 
-    def enabled_somewhere(self, rule: type[registry.Rule], doc_rels: list[str]) -> bool:
+    def enabled_somewhere(self, rule: type[Rule], doc_rels: list[str]) -> bool:
         return any(self.level(rule, d) != OFF for d in [None, *doc_rels])
 
-    def options(self, rule: type[registry.Rule]):
+    def options(self, rule: type[Rule]):
         if rule.code not in self._options:
             merged: dict = {}
             where = "config"
@@ -242,7 +252,7 @@ class Settings:
                 if layer.files is not None:
                     continue
                 for e in layer.entries:
-                    if e.options and rule in registry.resolve(e.selector):
+                    if e.options and rule in self.rules.resolve(e.selector):
                         merged.update(e.options)
                         where = e.source
             try:
@@ -252,5 +262,5 @@ class Settings:
                 raise ConfigError(f"{where}: options for {rule.code} {rule.name}: {msg}") from err
         return self._options[rule.code]
 
-    def unfixable(self, rule: type[registry.Rule]) -> bool:
-        return any(rule in registry.resolve(s) for s in self.config.fix.unfixable)
+    def unfixable(self, rule: type[Rule]) -> bool:
+        return any(rule in self.rules.resolve(s) for s in self.config.fix.unfixable)

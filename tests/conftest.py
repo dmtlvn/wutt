@@ -10,7 +10,7 @@ from typer.testing import CliRunner
 from wutt.config import Settings
 from wutt.engine import run
 from wutt.examples import EXAMPLE_GLOSSARY
-from wutt.facts import load
+from wutt.project import load
 
 LONG = "which is explained here in enough words to satisfy the thin definition rule easily"
 
@@ -41,7 +41,7 @@ class Repo:
 
     def check(self, **kw):
         facts = self.facts()
-        return run(facts, Settings(facts.config, facts.config_path, facts.config_lines, **kw)).diagnostics
+        return run(facts, Settings.from_facts(facts, **kw)).diagnostics
 
     def codes(self, **kw) -> list[str]:
         return sorted(d.code for d in self.check(**kw))

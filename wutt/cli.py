@@ -16,13 +16,14 @@ from pydantic import ValidationError
 from ruamel.yaml import YAML
 
 from . import __version__, files, hooks, ruledocs, schema, skill
-from . import rules as registry
 from .config import CONFIG_NAME, CheckError, Config, ConfigError, Settings, find_config, load_config
 from .diagnostics import ERROR, FORMATTERS, JSON_VERSION, plural
 from .engine import Result, apply_fixes, run
-from .facts import Facts, load, load_rules, locate
+from .facts import Facts
 from .glossary import TERM_ID, Entry
+from .project import load, load_rules, locate
 from .render import render, unsafe_target
+from .rules import RuleSet, built_in
 
 app = typer.Typer(add_completion=False, no_args_is_help=True,
                   help="wutt: lint documentation against its glossary.")
@@ -86,8 +87,7 @@ def _split(values: list[str] | None) -> list[str]:
 
 def _settings(facts: Facts, select=None, extend_select=None, ignore=None) -> Settings:
     try:
-        return Settings(facts.config, facts.config_path, facts.config_lines, _split(select), _split(extend_select),
-                        _split(ignore))
+        return Settings.from_facts(facts, _split(select), _split(extend_select), _split(ignore))
     except ConfigError as e:
         _fail(str(e))
 
@@ -201,29 +201,30 @@ def rule_cmd(key: Annotated[Optional[str], typer.Argument(help="A rule code or n
              config: ConfigOpt = None):
     """Show a rule's documentation, or the whole catalogue, or test rules against their examples."""
     _one_of("--format", fmt, ("table", "md"))
-    registry.load_builtin()
-    settings = None
+    rules, settings = built_in(), None
     try:
         facts = load(config)
-        settings = Settings(facts.config, facts.config_path, facts.config_lines)
+        rules, settings = facts.rules, Settings.from_facts(facts)
     except ConfigError:
         pass
     if test:
-        _test_rules([registry.REGISTRY.get(key.upper()) or registry.BY_NAME.get(key)] if key else
-                    list(registry.REGISTRY.values()))
+        _test_rules(rules, [rules.find(key)] if key else list(rules))
         return
     if all_:
-        typer.echo(ruledocs.catalogue_markdown() if fmt == "md" else ruledocs.catalogue_table(settings), nl=fmt != "md")
+        if fmt == "md":
+            typer.echo(ruledocs.catalogue_markdown(rules), nl=False)
+        else:
+            typer.echo(ruledocs.catalogue_table(rules, settings))
         return
     if not key:
         _fail("give a rule code or name, or --all")
-    cls = registry.REGISTRY.get(key.upper()) or registry.BY_NAME.get(key)
+    cls = rules.find(key)
     if cls is None:
         _fail(f"unknown rule '{key}'")
     typer.echo(ruledocs.rule_text(cls, settings), nl=False)
 
 
-def _test_rules(classes) -> None:
+def _test_rules(rules: RuleSet, classes) -> None:
     from .examples import examples, run_example
     failed = 0
     for cls in classes:
@@ -233,7 +234,7 @@ def _test_rules(classes) -> None:
         problems = [] if {e.expect for e in exs} == {"fail", "pass"} else ["needs a fail and a pass example"]
         for i, ex in enumerate(exs, 1):
             try:
-                found = run_example(cls, ex)
+                found = run_example(cls, ex, rules)
             except CheckError as e:
                 problems.append(f"example {i} ({ex.expect}): {e}")
                 continue
@@ -252,7 +253,7 @@ def config_show(file: Annotated[Optional[Path], typer.Argument(help="A page; per
     facts = _load(config)
     settings = _settings(facts)
     doc_rel = _doc_rel(facts, file) if file else None
-    for cls in registry.catalogue():
+    for cls in facts.rules:
         level, source = settings.explain(cls, doc_rel)
         try:
             opts = settings.options(cls)
@@ -268,15 +269,14 @@ def config_show(file: Annotated[Optional[Path], typer.Argument(help="A page; per
 def config_schema(glossary: Annotated[bool, typer.Option("--glossary", help="The schema of a term entry.")] = False,
                   config: ConfigOpt = None):
     """JSON Schemas for wutt.yaml, with every rule and its options, and for term entries."""
+    rules = built_in()
     if not glossary:
         try:
-            path, settings, _ = locate(config)
-            load_rules(path.parent, settings)
+            rules = load_rules(*locate(config))
         except ConfigError as e:
             if config or find_config(Path.cwd()):   # without a project, there are only the built-in rules
                 typer.echo(f"wutt: this schema has only the built-in rules, because {e}", err=True)
-            registry.load_builtin()
-    typer.echo(json.dumps(schema.entry() if glossary else schema.config(), indent=2))
+    typer.echo(json.dumps(schema.entry() if glossary else schema.config(rules), indent=2))
 
 
 # -- reading aids ---------------------------------------------------------------------

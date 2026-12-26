@@ -9,7 +9,7 @@ from ruamel.yaml import YAML
 from wutt.config import Settings
 from wutt.engine import apply_fixes, run
 from wutt.examples import write_project
-from wutt.facts import load
+from wutt.project import load
 
 ROOT = Path(__file__).parent / "scenarios"
 SECTION = re.compile(r"^--- (?:(fixed) )?(\S+) ---[ \t]*$", re.MULTILINE)
@@ -66,7 +66,7 @@ def test_scenario(path, tmp_path, snapshot):
     facts = load(tmp_path / "wutt.yaml")
     config = facts.config.model_copy(update={"preview": True}) if head.get("rules") else facts.config
     select = [str(r) for r in head.get("rules") or []]
-    settings = Settings(config, facts.config_path, facts.config_lines, select=select)
+    settings = Settings(facts.rules, config, facts.config_path, facts.config_lines, select=select)
     result = run(facts, settings)
 
     unmatched = list(result.diagnostics)

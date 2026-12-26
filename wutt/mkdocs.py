@@ -20,9 +20,9 @@ from mkdocs.structure.files import File
 from mkdocs.utils import get_relative_url
 
 from .config import ConfigError
-from .facts import locate
 from .glossary import Glossary, load_glossary
 from .parse import HTML
+from .project import locate
 
 log = get_plugin_logger("wutt")
 

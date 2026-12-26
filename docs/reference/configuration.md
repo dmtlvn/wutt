@@ -60,7 +60,7 @@ fix:
 | `preview` | `false` | Also run preview rules |
 | `rules` | `{}` | Levels and options, by rule code, rule name, category or `all` |
 | `per-file-rules` | `{}` | Levels for the pages that match a pattern |
-| `plugins` | `[]` | Python files that define more rules. Their interface is unstable: any release may change it. |
+| `plugins` | `[]` | More rules: paths of Python files, and names of installed packages that [bring rules](../writing-rules.md). The interface for rules is unstable: any release may change it. |
 | `fix.unfixable` | `[]` | Rules whose fixes never run |
 
 Unknown keys, unknown rules, unknown options, invalid values, and a `docs` or `glossary` folder that doesn't exist are errors, reported with their line, and `wutt` exits with 2.

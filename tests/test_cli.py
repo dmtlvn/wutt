@@ -181,7 +181,6 @@ def test_rule_command(repo, tmp_path):
 
 
 def test_rule_test_reports_a_broken_plugin_example(repo):
-    from wutt import rules as registry
     repo.write("tools/plugin.py", '''
         from wutt.rules import Rule, rule
 
@@ -203,12 +202,9 @@ def test_rule_test_reports_a_broken_plugin_example(repo):
         ''')
     repo.write("wutt.yaml", "version: 1\nplugins: [tools/plugin.py]\n")
     repo.write("docs/a.md", "Text.\n")
-    try:
-        assert "LOCAL901" in repo.codes()
-        res = repo.cli("rule", "LOCAL901", "--test")
-        assert res.exit_code == 1 and "example 2 (pass) got 1 diagnostic" in res.output
-    finally:
-        registry.BY_NAME.pop(registry.REGISTRY.pop("LOCAL901").name)
+    assert "LOCAL901" in repo.codes()
+    res = repo.cli("rule", "LOCAL901", "--test")
+    assert res.exit_code == 1 and "example 2 (pass) got 1 diagnostic" in res.output
 
 
 def test_ignores_command(repo):
@@ -299,7 +295,6 @@ def test_a_term_with_one_form_that_counts_is_looked_for(repo):
 
 
 def test_rule_test_names_the_line_where_a_rule_fails(repo):
-    from wutt import rules as registry
     repo.write("wutt.yaml", "version: 1\nplugins: [tools/plugin.py]\n")
     path = repo.write("tools/plugin.py", '''
         from wutt.rules import Rule, rule
@@ -316,12 +311,9 @@ def test_rule_test_names_the_line_where_a_rule_fails(repo):
             def check(self, facts):
                 yield 1 / 0
         ''')
-    try:
-        res = repo.cli("rule", "LOCAL904", "--test")
-        assert res.exit_code == 1
-        assert f"example 1 (fail): rule LOCAL904 fails failed at {path}:13: ZeroDivisionError" in res.output
-    finally:
-        registry.BY_NAME.pop(registry.REGISTRY.pop("LOCAL904").name)
+    res = repo.cli("rule", "LOCAL904", "--test")
+    assert res.exit_code == 1
+    assert f"example 1 (fail): rule LOCAL904 fails failed at {path}:13: ZeroDivisionError" in res.output
 
 
 @pytest.mark.parametrize("encode", [str.encode, lambda s: s.replace("\n", "\r\n").encode("utf-8-sig")])

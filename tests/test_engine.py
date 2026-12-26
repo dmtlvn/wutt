@@ -27,7 +27,7 @@ def test_ignore_markers(repo):
 def test_unused_marker_and_statistics(repo):
     repo.write("docs/a.md", "<!-- wutt: ignore V101 -->\nThe [tiler](term:tiler) runs.\n\nThe IO queue.\n")
     facts = repo.facts()
-    result = run(facts, Settings(facts.config, facts.config_path, facts.config_lines))
+    result = run(facts, Settings.from_facts(facts))
     assert [(d.code, d.line) for d in result.diagnostics if d.code in ("I101", "V101")] == [("V101", 4), ("I101", 1)]
     assert ("V101", "rejected-form", 1, 0) in result.statistics()
 
@@ -38,7 +38,7 @@ def test_safe_and_unsafe_fixes(repo):
     original = "---\nwutt:\n  requires: [a.md]\n---\nThe tiler and the IO queue.\n\nThe IO queues *stay*.\n"
     repo.write("docs/b.md", original)
     facts = repo.facts()
-    settings = Settings(facts.config, facts.config_path, facts.config_lines)
+    settings = Settings.from_facts(facts)
     n, _ = apply_fixes(facts, settings, run(facts, settings), unsafe=False, write=True)
     assert n == 1 and repo.read("docs/b.md") == original.replace("The tiler", "The [tiler](term:tiler)")
     facts = repo.facts()
@@ -50,7 +50,7 @@ def test_unfixable(repo):
     repo.write("wutt.yaml", "version: 1\nfix:\n  unfixable: [V101]\n")
     repo.write("docs/a.md", "The IO queue.\n")
     facts = repo.facts()
-    settings = Settings(facts.config, facts.config_path, facts.config_lines)
+    settings = Settings.from_facts(facts)
     assert apply_fixes(facts, settings, run(facts, settings), unsafe=True, write=False)[0] == 0
 
 
@@ -60,7 +60,7 @@ def test_html_fixes(repo):
                               "<a href=\"term:tiler\">tiler</a> runs, the <a href=\"term:tiler\">tiler</a> "
                               "runs again, then the IO queue.</p>\n")
     facts = repo.facts()
-    settings = Settings(facts.config, facts.config_path, facts.config_lines)
+    settings = Settings.from_facts(facts)
     apply_fixes(facts, settings, run(facts, settings), unsafe=True, write=True)
     assert repo.read("docs/a.html").endswith('The <a href="term:tiler">tiler</a> runs, the tiler runs again, '
                                              "then the DMA queue.</p>\n")
@@ -75,7 +75,7 @@ def test_term_link_wraps_a_whole_code_span(repo):
     for rel, (text, _) in cases.items():
         repo.write(rel, text)
     facts = repo.facts()
-    settings = Settings(facts.config, facts.config_path, facts.config_lines, select=["H101"])
+    settings = Settings.from_facts(facts, select=["H101"])
     apply_fixes(facts, settings, run(facts, settings), unsafe=False, write=True)
     for rel, (_, fixed) in cases.items():
         assert repo.read(rel) == fixed
@@ -86,7 +86,7 @@ def test_term_link_skips_a_code_span_it_is_only_part_of(repo):
     repo.write("docs/b.html", "<p>Use <code>kind x</code>.</p>\n")
     repo.write("docs/c.html", "<p>Use <CODE>kind</CODE>.</p>\n")
     facts = repo.facts()
-    settings = Settings(facts.config, facts.config_path, facts.config_lines, select=["H101"])
+    settings = Settings.from_facts(facts, select=["H101"])
     apply_fixes(facts, settings, run(facts, settings), unsafe=False, write=True)
     assert repo.read("docs/a.md") == "Use `kind x` here.\n"
     assert repo.read("docs/b.html") == "<p>Use <code>kind x</code>.</p>\n"

@@ -3,14 +3,13 @@ import pytest
 from wutt import rules
 from wutt.config import ConfigError, Settings
 
-rules.load_builtin()
-R = rules.REGISTRY
+R = rules.built_in()
 
 
 def settings(repo, text, **kw):
     repo.write("wutt.yaml", text)
     facts = repo.facts()
-    return Settings(facts.config, facts.config_path, facts.config_lines, **kw)
+    return Settings.from_facts(facts, **kw)
 
 
 def test_defaults_and_specificity(repo):
