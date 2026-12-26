@@ -31,6 +31,11 @@ def write(path: Path, text: str) -> None:
     path.write_bytes((codecs.BOM_UTF8 if old.startswith(codecs.BOM_UTF8) else b"") + text.encode("utf-8"))
 
 
+def place_of(path: Path) -> Path:
+    """The full path of a file. A symlink keeps its own, because a symlinked page goes by its place in the docs."""
+    return path.parent.resolve() / path.name if path.is_symlink() else path.resolve()
+
+
 def docs_files(docs: Path, suffixes: tuple[str, ...] = ("",)) -> list[Path]:
     """Every file in the docs folder whose name ends in one of `suffixes`, in any case, apart from Git's data, wutt's
     cache and installed packages (ADR 0019).

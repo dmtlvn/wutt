@@ -30,12 +30,17 @@ def discover(root: Path, config: Config) -> dict[str, Path]:
     return {p.relative_to(docs).as_posix(): p for p in files.docs_files(docs, PAGES) if is_page(p)}
 
 
-def concerns_docs(path: Path, root: Path, config: Config) -> bool:
-    """Whether a file is a page or a term entry. The hook asks after every edit, so this reads no other file."""
+def docs_behind(path: Path, root: Path, config: Config) -> list[Path]:
+    """The pages and term entries that a file is: itself, or symlinks to it.
+
+    The hook asks after every edit, so this looks through the docs only for a file that a symlink there could lead to.
+    """
     docs, glossary = folders(root, config)
-    if path.parent == glossary:
-        return path.suffix in ENTRY_FILES
-    return files.in_docs(path, docs) and _page_test(root, config)(path)
+    is_entry = path.suffix in ENTRY_FILES
+    if (is_entry and path.parent == glossary) or (files.in_docs(path, docs) and _page_test(root, config)(path)):
+        return [path]
+    others = glossary.iterdir() if is_entry else discover(root, config).values() if is_page_name(path.name) else []
+    return [p for p in others if p.is_symlink() and p.resolve() == path.resolve()]
 
 
 def _page_test(root: Path, config: Config) -> Callable[[Path], bool]:

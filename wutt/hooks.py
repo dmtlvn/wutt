@@ -15,9 +15,9 @@ from .agents import ANTIGRAVITY, CLAUDE, CODEX, MAX_SESSIONS, Agent, HookCall
 from .config import CONFIG_NAME, CheckError, Settings, find_config, load_config
 from .diagnostics import ERROR, Diagnostic, format_agent, plural
 from .engine import run
-from .files import CACHE, read_cache, recall, remember, write_cache
+from .files import CACHE, place_of, read_cache, recall, remember, write_cache
 from .parse import is_page_name
-from .project import concerns_docs, load
+from .project import docs_behind, load
 from .skill import path_in
 
 MAX_COMMANDS = 50          # how many running commands to remember
@@ -99,7 +99,7 @@ def _after_edit(call: HookCall, agent: Agent) -> str:
         since = _command_started(call)
         edited = _changed_by_command(call, since)
     for name in call.edited:
-        path = (call.cwd / name.replace("\\", "/")).resolve()
+        path = place_of(call.cwd / name.replace("\\", "/"))
         config = find_config(path.parent)   # from the file, not the session, so an edit in a worktree is checked there
         if config is not None:              # otherwise it isn't a wutt project
             edited.setdefault(config, []).append(path)
@@ -114,7 +114,9 @@ def _check_edit(call: HookCall, config: Path, paths: list[Path], since: float) -
     docs: list[Path] = []
     try:
         settings, _ = load_config(config)
-        docs = [p for p in paths if p == config or (root in p.parents and concerns_docs(p, root, settings))]
+        inside = [p for p in paths if root in p.parents]
+        found = [q for p in inside for q in ([p] if p == config else docs_behind(p, root, settings))]
+        docs = [p for p in dict.fromkeys(found) if root in p.parents]
         if not docs:
             return ""
         rels = [p.relative_to(root).as_posix() for p in docs]
@@ -123,10 +125,11 @@ def _check_edit(call: HookCall, config: Path, paths: list[Path], since: float) -
             pages = [p for p in docs if is_page_name(p.name)]
             review.note(root, call.session, [p for p in pages if p.is_file()],
                         [p for p in pages if not p.exists()], since)
-        watch.answered_for(root, paths)
+        watch.answered_for(root, docs)
         diags = _check(config)
     except CheckError as e:
         if docs or any(p == config or is_page_name(p.name) for p in paths):
+            _note_edited(call, root)   # so that the user hears of it if the agent leaves it like this
             return f"wutt: {e}\nwutt can't check the docs until this is fixed."
         return ""
 

@@ -1,0 +1,11 @@
+title: A pattern that only compiles because of the parentheses that wutt puts around it is reported
+rules: [G104]
+expect:
+  - "G104 docs/glossary/loader.yaml:4 loader ~ doesn't compile"
+--- docs/glossary/loader.yaml ---
+name: loader
+summary: The part that loads tensors.
+forms:
+  - regex: 'load)|(er'
+--- docs/index.md ---
+Nothing to see here.

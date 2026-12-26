@@ -172,7 +172,7 @@
       ]),
       'fingerprint': '1ee90758873421f8',
       'fix': None,
-      'message': "/I/?O queues?(/: the pattern doesn't compile: missing ) at position 39.",
+      'message': "/I/?O queues?(/: the pattern doesn't compile: missing ) at position 13.",
       'term': 'dma_queue',
       'ways': list([
         'fix the pattern, and add `examples` for it',

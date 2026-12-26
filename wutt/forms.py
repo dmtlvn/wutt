@@ -108,11 +108,12 @@ def _compile_regex(term_id: str, spec: FormSpec, written: str, index: int, rejec
                         undetected="" if detect else "has `detect: never`")
     body = written if spec.raw else f"{BEFORE}(?:{written}){AFTER}"
     try:
+        alone = regex.compile(written)   # first, because the parentheses around it can complete it: `a)|(b`
         form.pattern = regex.compile(body, 0 if exact else regex.IGNORECASE)
     except regex.error as e:
         form.error = f"the pattern doesn't compile: {e}"
         return form
-    if form.pattern.search("") is not None or regex.compile(written).fullmatch("") is not None:
+    if form.pattern.search("") is not None or alone.fullmatch("") is not None:
         form.error = "the pattern matches the empty string"
     return form
 
