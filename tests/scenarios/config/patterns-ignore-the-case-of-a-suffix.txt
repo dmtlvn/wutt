@@ -1,0 +1,19 @@
+title: Patterns under `exclude` and `per-file-rules` also cover pages whose suffix is in capitals, but no other folder
+expect:
+  - R101 docs/log/c.md:1:6 [warn] ~ 'nope'
+  - R101 docs/log/d.MD:1:6 [warn] ~ 'nope'
+--- wutt.yaml ---
+version: 1
+extends: [minimal]
+exclude: ["drafts/*.md"]
+per-file-rules:
+  "log/*.md": {R101: warn}
+  "LOG/*.md": {R101: off}
+--- docs/drafts/a.md ---
+The [part](term:nope) runs.
+--- docs/drafts/b.MD ---
+The [part](term:nope) runs.
+--- docs/log/c.md ---
+The [part](term:nope) runs.
+--- docs/log/d.MD ---
+The [part](term:nope) runs.

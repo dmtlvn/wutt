@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import posixpath
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
@@ -77,6 +78,12 @@ class Config(_Model):
     @property
     def glossary_folder(self) -> str:
         return (self.glossary or f"{self.docs}/glossary").rstrip("/")
+
+
+def matches(patterns: pathspec.GitIgnoreSpec, doc_rel: str) -> bool:
+    """Whether a page is among these patterns. `*.md` covers README.MD too, which is a page like any other."""
+    stem, suffix = posixpath.splitext(doc_rel)
+    return patterns.match_file(doc_rel) or patterns.match_file(stem + suffix.lower())
 
 
 def find_config(start: Path) -> Path | None:
@@ -234,7 +241,7 @@ class Settings:
     def _base_level(self, rule: type[Rule], doc_rel: str | None) -> tuple[Level, str]:
         level, source = rule.default, "default"
         for layer in self.layers:
-            if layer.files is not None and (doc_rel is None or not layer.files.match_file(doc_rel)):
+            if layer.files is not None and (doc_rel is None or not matches(layer.files, doc_rel)):
                 continue
             best = -1
             for e in layer.entries:

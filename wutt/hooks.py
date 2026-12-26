@@ -26,19 +26,22 @@ DEFAULT_SECONDS = 10.0     # how long a command took if nothing says so
 
 def answer(agent: Agent, event: str, stdin: str, ask: bool = True) -> int:
     """Run a hook and return its exit code. `ask` allows the question about new terms."""
-    call = agent.read(_json_object(stdin))
+    data = _json_object(stdin)
+    call = agent.read_basics(data)   # enough for an answer if wutt can't read the rest
     if event == "pre-shell":
         with contextlib.suppress(Exception):   # the command must run in any case, and the hook after it reports a bug
-            _before_command(call)
+            _before_command(agent.read(data))
         return agent.before_command()
     if event == "post-edit":
         try:
+            call = agent.read(data)
             report = _after_edit(call, agent)
         except Exception as e:
             report = _once(call, f"wutt: {_problem(e)}\nSo wutt didn't check this change. Tell the user, and go on.")
         return agent.after_edit(call, report)
     if event == "stop":
         try:
+            call = agent.read(data)
             hold, tell = _at_stop(call, ask) if call.may_hold else ("", "")
         except Exception as e:
             hold, tell = "", f"wutt couldn't check the docs: {_problem(e)}"

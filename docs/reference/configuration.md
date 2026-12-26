@@ -49,7 +49,7 @@ fix:
 |---|---|---|
 | `version` | `1` | The version of this format. It is separate from the version of wutt. |
 | `docs` | `docs` | The docs folder. Page paths everywhere else are relative to it. |
-| `include`, `exclude` | all `.md` and `.html` files; nothing | Which pages to read, as gitignore-style patterns |
+| `include`, `exclude` | all `.md` and `.html` files; nothing | Which pages to read, as gitignore-style patterns. `*.md` also covers `.MD`. |
 | `glossary` | `<docs>/glossary` | The [glossary](term:glossary) folder. Its entries end in `.yaml` or `.yml`. |
 | `section-level` | `2` | A heading at this level or above starts a new [section](term:section) |
 | `term-style` | `link` | How `wutt render` and the MkDocs plugin write [term links](term:term_link). With `highlight`, a term link is only a visual mark, so it no longer introduces the term. `highlight` is unstable: any release may change it. |

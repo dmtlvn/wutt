@@ -82,6 +82,16 @@ def test_install(tmp_path):
     assert (r.root / "elsewhere/wutt/SKILL.md").is_file()
 
 
+def test_install_says_where_it_cannot_write(repo):
+    """It ended with a traceback."""
+    repo.write("skills/wutt", "mine\n")                    # a file in the place of the skill's folder
+    for folder, file in (("wutt.yaml", "version: 1\n"), ("skills", None)):
+        res = repo.cli("skill", "install", "--dir", folder)
+        assert res.exit_code == 2 and res.output.startswith(f"wutt: can't write '{folder}/wutt/SKILL.md': "), folder
+        assert file is None or repo.read(folder) == file
+    assert repo.read("skills/wutt") == "mine\n"
+
+
 def test_install_for_codex(tmp_path):
     r = Repo(tmp_path)
     (r.root / ".git").mkdir()

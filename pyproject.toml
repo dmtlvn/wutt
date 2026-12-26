@@ -100,6 +100,6 @@ venv = ".venv"
 typeCheckingMode = "basic"
 
 [tool.mutmut]
-paths_to_mutate = ["wutt/"]
-tests_dir = ["tests/"]
+source_paths = ["wutt/"]
+pytest_add_cli_args_test_selection = ["tests/"]
 also_copy = ["pyproject.toml"]

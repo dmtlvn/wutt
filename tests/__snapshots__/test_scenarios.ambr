@@ -184,6 +184,42 @@
     }),
   ])
 # ---
+# name: test_scenario[config/patterns-ignore-the-case-of-a-suffix]
+  list([
+    dict({
+      'at': 'docs/log/c.md:1:6',
+      'code': 'R101',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '49b8349f456bb22d',
+      'fix': None,
+      'level': 'warn',
+      'message': "Unknown term ID 'nope' in a `term:` link.",
+      'term': 'nope',
+      'ways': list([
+        'add the term: wutt term new nope --name ... --summary ...',
+      ]),
+    }),
+    dict({
+      'at': 'docs/log/d.MD:1:6',
+      'code': 'R101',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'a23073c669d69bfd',
+      'fix': None,
+      'level': 'warn',
+      'message': "Unknown term ID 'nope' in a `term:` link.",
+      'term': 'nope',
+      'ways': list([
+        'add the term: wutt term new nope --name ... --summary ...',
+      ]),
+    }),
+  ])
+# ---
 # name: test_scenario[config/per-file-rules-override-the-project-level]
   list([
     dict({
@@ -383,6 +419,42 @@
         'define it here: [DMA queue](def:dma_queue), followed by an explanation',
         'or mark it [DMA queue](fwd:dma_queue) if it is explained further down',
         'or link it: [DMA queue](term:dma_queue), which points at the glossary page until it is defined',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[config/the-case-of-a-suffix-does-not-matter]
+  list([
+    dict({
+      'at': 'docs/README.MD:1:6',
+      'code': 'R101',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'e6da6e57dfdbd33c',
+      'fix': None,
+      'level': 'error',
+      'message': "Unknown term ID 'nope' in a `term:` link.",
+      'term': 'nope',
+      'ways': list([
+        'add the term: wutt term new nope --name ... --summary ...',
+      ]),
+    }),
+    dict({
+      'at': 'docs/old/index.HTML:1:28',
+      'code': 'R101',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '396a836ab48c7f8b',
+      'fix': None,
+      'level': 'error',
+      'message': "Unknown term ID 'nada' in a `term:` link.",
+      'term': 'nada',
+      'ways': list([
+        'add the term: wutt term new nada --name ... --summary ...',
       ]),
     }),
   ])

@@ -1,0 +1,9 @@
+title: A page whose suffix is in capitals is read
+rules: [R101]
+expect:
+  - R101 docs/README.MD:1:6 ~ 'nope'
+  - R101 docs/old/index.HTML:1 ~ 'nada'
+--- docs/README.MD ---
+The [part](term:nope) runs.
+--- docs/old/index.HTML ---
+<p>The <a href="term:nada">part</a> runs.</p>

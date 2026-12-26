@@ -10,10 +10,11 @@ import json
 import os
 import re
 import sys
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
+from typing import Any
 
-from .config import find_config
+from .config import ConfigError, find_config
 from .files import recall, remember
 
 MAX_SESSIONS = 20   # how many sessions to remember
@@ -51,7 +52,12 @@ class Agent:
 
     # -- a hook runs ----------------------------------------------------------------------
 
+    def read_basics(self, data: dict) -> HookCall:
+        """What wutt needs for any answer. This works for every input, also if the agent has changed its form."""
+        raise NotImplementedError
+
     def read(self, data: dict) -> HookCall:
+        """All of the input. Fails if it has a form that wutt doesn't know."""
         raise NotImplementedError
 
     def before_command(self) -> int:
@@ -77,7 +83,7 @@ class Agent:
 
     def hooks_by_event(self, settings: dict) -> dict:
         """The part of the agent's settings that lists hooks by event."""
-        return settings.setdefault("hooks", {})
+        return part(settings, "hooks", dict)
 
     def runs_wutt(self, command: str, event: str = "") -> bool:
         """Whether a command is wutt's hook for this agent, wherever wutt is. On Windows, its name ends in .exe."""
@@ -98,14 +104,17 @@ class _ExitCodeAgent(Agent):
     """
     shells = ("Bash", "PowerShell")
 
+    def read_basics(self, data: dict) -> HookCall:
+        return HookCall(cwd=_folder(data.get("cwd")), session=_id(data.get("session_id")),
+                        held_before=bool(data.get("stop_hook_active")))
+
     def read(self, data: dict) -> HookCall:
         tool = data.get("tool_input") or {}
         took = data.get("duration_ms")
-        return HookCall(cwd=_folder(data.get("cwd")), session=data.get("session_id"), edited=self.edited(data, tool),
-                        command=str(tool.get("command") or "") if data.get("tool_name") in self.shells else None,
-                        command_id=data.get("tool_use_id"),
-                        seconds=took / 1000 if isinstance(took, int | float) else None,
-                        held_before=bool(data.get("stop_hook_active")))
+        return replace(self.read_basics(data), edited=self.edited(data, tool),
+                       command=str(tool.get("command") or "") if data.get("tool_name") in self.shells else None,
+                       command_id=_id(data.get("tool_use_id")),
+                       seconds=took / 1000 if isinstance(took, int | float) else None)
 
     def edited(self, data: dict, tool: dict) -> list[str]:
         raise NotImplementedError
@@ -143,7 +152,7 @@ class Claude(_ExitCodeAgent):
 
     def allow_skill(self, settings: dict) -> None:
         # The skill pre-approves read-only wutt commands, so Claude Code asks before the agent loads it.
-        allowed = settings.setdefault("permissions", {}).setdefault("allow", [])
+        allowed = part(part(settings, "permissions", dict), "allow", list)
         if "Skill(wutt)" not in allowed:
             allowed.append("Skill(wutt)")
 
@@ -189,19 +198,23 @@ class Antigravity(Agent):
              HookEntry("Stop", "stop"))
     after_install = ". Antigravity runs them once you trust the project's folder."
 
+    def read_basics(self, data: dict) -> HookCall:
+        # A subagent has its own conversation, and the one it works for answers for its edits.
+        session = data.get("rootConversationId") or data.get("conversationId")
+        is_subagent = data.get("conversationId") != session
+        workspaces = data.get("workspacePaths")
+        first = workspaces[0] if isinstance(workspaces, list) and workspaces else None
+        return HookCall(cwd=_folder(data.get("cwd") or first), session=_id(session),
+                        result=str(data.get("result") or ""), held_before=bool(data.get("continuationActive")),
+                        may_hold=not is_subagent and data.get("terminationReason", FINISHED[0]) in FINISHED)
+
     def read(self, data: dict) -> HookCall:
         tool = data.get("toolCall") or {}
         args = tool.get("args") or {}
         path = args.get("Path") if not data.get("error") else None
-        # A subagent has its own conversation, and the one it works for answers for its edits.
-        session = data.get("rootConversationId") or data.get("conversationId")
-        is_subagent = data.get("conversationId") != session
-        return HookCall(cwd=_folder(data.get("cwd") or next(iter(data.get("workspacePaths") or []), None)),
-                        session=session, edited=[str(path)] if path else [],
-                        command=str(args.get("CommandLine") or "") if tool.get("name") == "run_command" else None,
-                        command_id=tool.get("id"), result=str(data.get("result") or ""),
-                        held_before=bool(data.get("continuationActive")),
-                        may_hold=not is_subagent and data.get("terminationReason", FINISHED[0]) in FINISHED)
+        return replace(self.read_basics(data), edited=[str(path)] if path else [],
+                       command=str(args.get("CommandLine") or "") if tool.get("name") == "run_command" else None,
+                       command_id=_id(tool.get("id")))
 
     def before_command(self) -> int:
         print("{}")   # no decision, so Antigravity asks for permission as it would without wutt
@@ -232,15 +245,28 @@ class Antigravity(Agent):
 
     def hooks_by_event(self, settings: dict) -> dict:
         # Here, every group of hooks has a name, which the user may have changed.
-        ours = [group for group in settings.values() if self.runs_wutt(json.dumps(group))]
-        return ours[0] if ours else settings.setdefault("wutt", {})
+        ours = [g for g in settings.values() if isinstance(g, dict) and self.runs_wutt(json.dumps(g))]
+        return ours[0] if ours else part(settings, "wutt", dict)
 
     def settings_entry(self, matcher: str | None, hook: dict) -> dict:
         return super().settings_entry(matcher, hook) if matcher else hook
 
 
-def _folder(path: str | None) -> Path:
-    return Path(path or Path.cwd()).resolve()
+def part(settings: dict, key: str, kind: type[dict] | type[list]) -> Any:
+    """An object or a list in an agent's settings, which is new and empty if there is none."""
+    found = settings.setdefault(key, kind())
+    if not isinstance(found, kind):
+        raise ConfigError(f"`{key}` isn't {'an object' if kind is dict else 'a list'}")
+    return found
+
+
+def _folder(path: Any) -> Path:
+    """The folder that the agent names, or else the one it started the hook in."""
+    return Path(path if path and isinstance(path, str) else Path.cwd()).resolve()
+
+
+def _id(value: Any) -> str | None:
+    return str(value) if value and isinstance(value, str | int) else None
 
 
 CLAUDE, CODEX, ANTIGRAVITY = Claude(), Codex(), Antigravity()

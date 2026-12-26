@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import io
 import json
 import sys
@@ -41,6 +42,15 @@ ConfigOpt = Annotated[Optional[Path], typer.Option("--config", "-c", help=f"Path
 def _fail(msg: str) -> NoReturn:
     typer.echo(f"wutt: {msg}", err=True)
     raise typer.Exit(2)
+
+
+@contextlib.contextmanager
+def _writing(path: Path):
+    """Stop with a message if a file that the user named can't be written."""
+    try:
+        yield
+    except OSError as e:
+        _fail(f"can't write '{path.as_posix()}': {e.strerror}")
 
 
 def _one_of(option: str, value: str, choices: tuple[str, ...]) -> None:
@@ -527,7 +537,9 @@ def export(kind: Annotated[str, typer.Argument(help="json")],
     if out is None:
         typer.echo(text)
     else:
-        files.write(out, text + "\n")
+        with _writing(out):
+            out.parent.mkdir(parents=True, exist_ok=True)
+            files.write(out, text + "\n")
 
 
 # -- setup and hooks -------------------------------------------------------------------
@@ -549,17 +561,18 @@ def init(agent: Annotated[Optional[str], typer.Option(help="Also set up this age
     root = Path.cwd()
     chosen = AGENTS[agent] if agent else None
     try:
-        settings = install.read_agent_settings(root, chosen) if chosen else {}   # first: a problem must change nothing
+        command = command or skill.default_command(root)
+        settings = install.settings_with_hooks(root, chosen, command) if chosen else {}   # a problem changes nothing
         if install.create_config(root, docs):
             typer.echo(f"Created {CONFIG_NAME}.")
         if chosen:
-            _init_agent(root, chosen, settings, command or skill.default_command(root))
+            _init_agent(root, chosen, settings, command)
     except ConfigError as e:
         _fail(str(e))
 
 
 def _init_agent(root: Path, agent: Agent, settings: dict, command: str) -> None:
-    install.install_hooks(root, agent, settings, command)
+    install.write_agent_settings(root, agent, settings)
     typer.echo(f"Installed hooks in {agent.settings_file}{agent.after_install}")
     path = f"{agent.skills}/wutt/SKILL.md"
     if install.install_skill(root, agent, command):
@@ -603,7 +616,8 @@ def skill_install(folder: Annotated[Optional[Path], typer.Option("--dir", help="
     """Write the skill to DIR/wutt/SKILL.md, replacing an earlier copy."""
     facts = _load(config)
     for target in [folder] if folder else skill.installed(facts.root):
-        path = skill.install(facts, target, command or skill.default_command(facts.root))
+        with _writing(skill.path_in(target)):
+            path = skill.install(facts, target, command or skill.default_command(facts.root))
         typer.echo(f"Wrote {path}.")
 
 

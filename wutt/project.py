@@ -9,7 +9,7 @@ from pathlib import Path
 import pathspec
 
 from . import files, plugins
-from .config import CONFIG_NAME, Config, ConfigError, find_config, load_config
+from .config import CONFIG_NAME, Config, ConfigError, find_config, load_config, matches
 from .facts import Facts
 from .glossary import ENTRY_FILES, load_glossary
 from .parse import PAGES, Page, is_page_name, parse_page
@@ -53,7 +53,7 @@ def _page_test(root: Path, config: Config) -> Callable[[Path], bool]:
         if not is_page_name(path.name) or glossary in path.resolve().parents:
             return False
         doc_rel = path.relative_to(docs).as_posix()
-        return include.match_file(doc_rel) and not exclude.match_file(doc_rel)
+        return matches(include, doc_rel) and not matches(exclude, doc_rel)
     return is_page
 
 

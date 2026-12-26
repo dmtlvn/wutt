@@ -473,6 +473,16 @@ def test_term_list_follows_the_advice_and_an_empty_glossary(tmp_path):
     assert r.cli("term", "list", "--undetected").output == "wutt looks for the only term in plain text.\n"
 
 
+def test_export_makes_the_folder_and_says_what_it_cannot_write(repo):
+    """Both ended with a traceback."""
+    assert repo.cli("export", "json", "--out", "build/docs/terms.json").exit_code == 0
+    assert "tiler" in json.loads(repo.read("build/docs/terms.json"))["terms"]
+    for out in ("docs", "wutt.yaml/terms.json"):          # a folder, and a file in the place of one
+        res = repo.cli("export", "json", "--out", out)
+        assert res.exit_code == 2 and res.output.startswith(f"wutt: can't write '{out}': "), out
+    assert repo.read("wutt.yaml") == "version: 1\n"
+
+
 def test_export_json_to_stdout_and_unknown_kind(repo):
     repo.write("docs/a.md", "The [tiler](def:tiler) splits tensors.\n")
     data = json.loads(repo.cli("export", "json").output)
