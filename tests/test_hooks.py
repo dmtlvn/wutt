@@ -3,8 +3,10 @@ user, and stderr with exit code 0 reaches nobody."""
 
 import json
 import os
+import re
 import subprocess
 import sys
+import sysconfig
 from pathlib import Path
 
 import pytest
@@ -555,6 +557,15 @@ def test_without_a_start_wutt_assumes_a_short_command(repo, shell):
     assert not (repo.root / ".wutt/cache/sessions").exists()
 
 
+@pytest.mark.parametrize("agent", [CODEX, ANTIGRAVITY])
+def test_a_page_that_changed_at_the_start_of_a_long_command_is_checked(repo, shell, agent):
+    """These agents don't say how long a command ran. Only the hook before it knows that this one took over a minute."""
+    def a_minute():
+        shell.clock["now"] += 60
+    _, said = shell("echo ... > docs/a.md && pytest", {"docs/a.md": BAD}, agent=agent, during=a_minute)
+    assert "docs/a.md:1:6 error R101" in said
+
+
 def test_a_shell_command_in_a_worktree_this_session_knows(repo, hook, shell):
     tree = ".claude/worktrees/w1"
     repo.write(f"{tree}/wutt.yaml", "version: 1\n")
@@ -715,6 +726,37 @@ def test_antigravity_without_a_folder_of_its_own(repo, antigravity, monkeypatch)
     (repo.root / ".agents").mkdir()
     monkeypatch.chdir(repo.root / ".agents")
     assert antigravity("stop", **hooks_folder)["decision"] == "continue"
+
+
+# -- the commands that `wutt init` installs -------------------------------------------------
+
+
+@pytest.mark.parametrize("agent, edit, after_edit, at_stop", [
+    ("claude", {"session_id": "s1", "tool_name": "Write", "tool_input": {"file_path": "docs/a.md"}},
+     (2, "wutt: the wutt skill explains "), (2, "wutt: the docs have 1 error ")),   # `init` installs the skill, too
+    ("codex", {"session_id": "s1", "tool_name": "apply_patch",
+               "tool_input": {"command": patch("*** Add File: docs/a.md", f"+{BAD}")}},
+     (0, '{"hookSpecificOutput": '), (2, "wutt: the docs have 1 error ")),
+    ("antigravity", {"conversationId": "s1", "toolCall": {"name": "write_file", "args": {"Path": "docs/a.md"}}},
+     (0, '{"overwriteResult": '), (0, '{"decision": "continue", ')),
+])
+def test_the_installed_hooks_answer_their_agent(repo, agent, edit, after_edit, at_stop):
+    """Runs the commands from the agent's settings as the agent does. The other tests call the functions behind them."""
+    assert repo.cli("init", "--agent", agent, "--command", "wutt").exit_code == 0
+    installed = re.findall(r'"command": "(wutt hook .* --event ([\w-]+))"', repo.read(AGENTS[agent].settings_file))
+    commands = {event: command for command, event in installed}
+    env = {**os.environ, "PATH": os.pathsep.join([sysconfig.get_path("scripts"), os.environ["PATH"]])}
+
+    def run(event, **data):
+        done = subprocess.run(commands[event], shell=True, cwd=repo.root, env=env, check=False, capture_output=True,
+                              input=json.dumps({"cwd": str(repo.root), **data}), encoding="utf-8")
+        return done.returncode, done.stderr + done.stdout
+
+    if agent != "claude":                                 # Claude Code says how long a command ran
+        assert run("pre-shell") == (0, "{}\n" if agent == "antigravity" else "")
+    repo.write("docs/a.md", BAD)
+    for (code, said), (expected, start) in ((run("post-edit", **edit), after_edit), (run("stop", **edit), at_stop)):
+        assert code == expected and said.startswith(start) and "docs/a.md:1:6 error R101 " in said
 
 
 # -- the review before the agent stops (ADR 0024) -----------------------------------------
