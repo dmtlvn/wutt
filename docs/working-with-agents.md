@@ -82,6 +82,8 @@ After a shell command, wutt has to work out who changed a page:
 - **A command that keeps running in the background** goes unnoticed in Claude Code and Codex: the hook runs when it starts, and no hook runs when it ends. In Antigravity, the hook runs when the command ends.
 - **An edit by a subagent,** which is a second agent that the first one started to do a part of the work, counts for the first one's session in Claude Code and Antigravity.
 
+Start the agent in the project's folder or somewhere below it, because wutt keeps its notes about a session there. If a session starts above the project, wutt still reports after each edit, but it doesn't notice what shell commands change, and it doesn't hold the agent at the end.
+
 wutt finds the project from the edited file, so an edit in a Git worktree is checked by that worktree's docs. If `wutt.yaml` itself is broken, the agent hears about it when it edits that file or a page, and you hear about it if it is still broken when the agent stops. A page or a term entry may be a symlink to a file elsewhere in the project, such as the README. An edit of that file then counts as an edit of the page.
 
 If a rule of your own or wutt itself fails, there is no check, and wutt says so: the agent hears it after an edit, and you hear it when the agent stops. wutt doesn't hold the agent for that.

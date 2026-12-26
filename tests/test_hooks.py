@@ -11,7 +11,7 @@ import pytest
 from conftest import LONG, Repo
 
 from wutt import files, hooks, watch
-from wutt.agents import MAX_SESSIONS
+from wutt.agents import AGENTS, ANTIGRAVITY, CLAUDE, CODEX, MAX_SESSIONS
 
 DEFINITION = f"The [tiler](def:tiler) {LONG}.\n"
 BAD = "The [x](term:nope).\n"
@@ -23,7 +23,7 @@ def hook(repo, capsys):
         data = {"cwd": str(cwd or repo.root), "session_id": "s1", **data}
         if page:
             data["tool_input"] = {"file_path": str(repo.root / page)}
-        code = hooks.claude(event, json.dumps(data))
+        code = hooks.answer(CLAUDE, event, json.dumps(data))
         out = capsys.readouterr()
         return code, out.err, json.loads(out.out)["systemMessage"] if out.out else ""
     return call
@@ -295,9 +295,9 @@ def no_cache(repo):
 def test_commands_are_left_alone_without_a_cache(repo, shell, no_cache, agent):
     """After every command, the agent heard that wutt had failed. Antigravity got no answer at all."""
     for _ in range(2):
-        code, said = shell("ls", agent=getattr(hooks, agent))
+        code, said = shell("ls", agent=AGENTS[agent])
         assert (code, said) == (0, "{}\n" if agent == "antigravity" else "")
-    _, said = shell("echo", {"docs/a.md": BAD}, agent=getattr(hooks, agent))
+    _, said = shell("echo", {"docs/a.md": BAD}, agent=AGENTS[agent])
     assert "R101" in said
 
 
@@ -348,16 +348,16 @@ def test_a_bug_in_wutt_is_reported_but_holds_nobody(repo, capsys, monkeypatch, a
             "tool_input": {"file_path": page, "command": f"*** Update File: {page}"},
             "toolCall": {"name": "edit_file", "args": {"Path": page}}, "result": "Done."}
     for expected in (True, False):                        # once is enough, because the agent can't repair wutt
-        getattr(hooks, agent)("post-edit", json.dumps(data))
+        hooks.answer(AGENTS[agent], "post-edit", json.dumps(data))
         out = capsys.readouterr()
         assert ("wutt itself failed: RuntimeError: boom" in out.err + out.out) == expected
-    code = getattr(hooks, agent)("stop", json.dumps(data))
+    code = hooks.answer(AGENTS[agent], "stop", json.dumps(data))
     out = capsys.readouterr()
     assert code == 0 and "wutt itself failed: RuntimeError: boom" in out.out
 
 
 def test_a_hook_that_cannot_even_answer_holds_nobody(repo, monkeypatch):
-    monkeypatch.setattr(hooks, "claude", lambda *args: 1 / 0)
+    monkeypatch.setattr(hooks, "answer", lambda *args: 1 / 0)
     res = repo.cli("hook", "claude", "--event", "stop", stdin="{}")
     assert res.exit_code == 1 and "ZeroDivisionError" in res.output
 
@@ -386,16 +386,16 @@ def shell(repo, capsys, monkeypatch):
         touch(path)
         clock["now"] += 60
 
-    def call(command, files=(), session="s1", agent=hooks.claude, failed=False, during=lambda: None, **data):
+    def call(command, files=(), session="s1", agent=CLAUDE, failed=False, during=lambda: None, **data):
         clock["now"] += 60                                # the agent thinks, and starts the command
         data = {"cwd": str(repo.root), "session_id": session, "tool_name": "Bash", "tool_use_id": f"t{clock['now']}",
                 "tool_input": {"command": command}, **data}
-        if agent is hooks.antigravity:
+        if agent is ANTIGRAVITY:
             data = {"cwd": data["cwd"], "conversationId": session, "result": "Command exited with code 0.\n",
                     "toolCall": {"id": data["tool_use_id"], "name": "run_command", "args": {"CommandLine": command}}}
-        if agent is not hooks.claude:
-            assert agent("pre-shell", json.dumps(data)) == 0
-            assert capsys.readouterr().out == ("{}\n" if agent is hooks.antigravity else "")
+        if agent is not CLAUDE:
+            assert hooks.answer(agent, "pre-shell", json.dumps(data)) == 0
+            assert capsys.readouterr().out == ("{}\n" if agent is ANTIGRAVITY else "")
         clock["now"] += 5
         for path, text in dict(files).items():
             if text is None:
@@ -405,9 +405,9 @@ def shell(repo, capsys, monkeypatch):
             touch(path)
         during()
         clock["now"] += 5
-        if agent is hooks.claude:
+        if agent is CLAUDE:
             data |= {"duration_ms": 10_000, "hook_event_name": "PostToolUseFailure" if failed else "PostToolUse"}
-        code = agent("post-edit", json.dumps(data))
+        code = hooks.answer(agent, "post-edit", json.dumps(data))
         out = capsys.readouterr()
         return code, out.err + out.out
     call.write, call.touch, call.clock = write, touch, clock
@@ -415,13 +415,13 @@ def shell(repo, capsys, monkeypatch):
 
 
 
-@pytest.mark.parametrize("agent", [hooks.claude, hooks.codex, hooks.antigravity])
+@pytest.mark.parametrize("agent", [CLAUDE, CODEX, ANTIGRAVITY])
 def test_a_page_that_a_shell_command_changed_is_checked(repo, hook, shell, agent):
     shell.write("docs/a.md", "Text.\n")
     code, said = shell("echo ... >> docs/a.md", {"docs/a.md": BAD}, agent=agent)
-    assert code == (2 if agent is hooks.claude else 0) and "docs/a.md:1:6 error R101" in said
+    assert code == (2 if agent is CLAUDE else 0) and "docs/a.md:1:6 error R101" in said
     assert hook("stop")[0] == 2
-    quiet = "{}\n" if agent is hooks.antigravity else ""
+    quiet = "{}\n" if agent is ANTIGRAVITY else ""
     assert shell("ls", agent=agent) == (0, quiet)         # and it hears of each problem once
 
 
@@ -551,7 +551,7 @@ def test_with_the_real_clock(repo, hook):
 def test_without_a_start_wutt_assumes_a_short_command(repo, shell):
     shell.write("docs/a.md", BAD)
     data = {"cwd": str(repo.root), "session_id": "s1", "tool_name": "Bash", "tool_input": {"command": "x"}}
-    assert hooks.codex("post-edit", json.dumps(data)) == 0
+    assert hooks.answer(CODEX, "post-edit", json.dumps(data)) == 0
     assert not (repo.root / ".wutt/cache/sessions").exists()
 
 
@@ -578,7 +578,7 @@ def codex(repo, capsys):
         data = {"cwd": str(repo.root), "session_id": "s1", **data}
         if changes:
             data |= {"tool_name": tool, "tool_input": {"command": patch(*changes)}}
-        code = hooks.codex(event, json.dumps(data))
+        code = hooks.answer(CODEX, event, json.dumps(data))
         out = capsys.readouterr()
         said = json.loads(out.out) if out.out else {}
         context = said.get("hookSpecificOutput", {}).get("additionalContext", "")
@@ -622,7 +622,7 @@ def test_codex_input_that_is_no_patch(repo, codex):
     repo.write("docs/a.md", "The [x](term:nope).\n")
     assert codex("post-edit", tool_input=None) == (0, "", "")
     assert codex("post-edit", "*** Update File: src/main.py", "@@") == (0, "", "")
-    assert hooks.codex("post-edit", "not json") == 0
+    assert hooks.answer(CODEX, "post-edit", "not json") == 0
 
 
 def test_codex_hears_about_a_broken_config(repo, codex):
@@ -648,7 +648,7 @@ def antigravity(repo, capsys):
         data = {"cwd": str(repo.root), "conversationId": "c1", "rootConversationId": "c1", **data}
         if page:
             data["toolCall"] = {"id": "t1", "name": tool, "args": {"Path": str(repo.root / page), "Target": "x"}}
-        assert hooks.antigravity(event, json.dumps(data)) == 0         # it ignores the answer of a hook that fails
+        assert hooks.answer(ANTIGRAVITY, event, json.dumps(data)) == 0         # it ignores the answer of a hook that fails
         out = capsys.readouterr()
         assert out.err == ""
         return json.loads(out.out)

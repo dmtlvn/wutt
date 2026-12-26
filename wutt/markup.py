@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from typing import TYPE_CHECKING
+from urllib.parse import quote
 
 from .diagnostics import Edit
 
@@ -21,6 +22,11 @@ def term_link(text: str, kind: TermLinkKind, term_id: str, html: bool) -> str:
 
 def page_link(text: str, href: str, html: bool) -> str:
     return f'<a href="{href}">{text}</a>' if html else f"[{text}]({href})"
+
+
+def address(path: str) -> str:
+    """The path of a page as a link needs it, in Markdown and in HTML: `my%20page.md`. Letters stay as they are."""
+    return re.sub(r"[^\w/.~-]", lambda m: quote(m[0]), path)
 
 
 def unwrap_edit(source: str, link: Link | None) -> Edit | None:

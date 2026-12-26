@@ -1,4 +1,4 @@
-from ...forms import SHORT_TEXT_TIMEOUT
+from ...forms import SHORT_TEXT_TIMEOUT, SIMPLIFY
 from ...words import variants
 from .. import Rule, rule
 
@@ -66,8 +66,7 @@ class AmbiguousForm(Rule):
             except TimeoutError:
                 yield self.at_term(t, "forms", f"The regex /{regex.source}/ of '{t.id}' took too long on \"{v}\", "
                                    f"a form of '{other.id}', so wutt can't tell whether it matches that too.",
-                                   line=regex.line, ways=["simplify the pattern: avoid nested quantifiers such as "
-                                                          "(a+)+"])
+                                   line=regex.line, ways=[SIMPLIFY])
                 return   # one wait is enough: the pattern has to change anyway
             if matches:
                 yield self.at_term(t, "forms", f"The regex /{regex.source}/ of '{t.id}' matches \"{v}\", "

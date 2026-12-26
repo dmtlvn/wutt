@@ -38,6 +38,13 @@
 - If an agent broke `wutt.yaml` and stopped, nobody told you. The stop hook now does.
 - `wutt rule --test` tested the built-in rules, and passed, if wutt couldn't load the project's own.
 - A regular expression in a term entry with its parentheses the wrong way round, such as `load)|(er`, ended every command with a traceback. G104 (unsafe-regex) now reports it, and gives the position of any mistake in the pattern as you wrote it.
+- `wutt render` wrote links that didn't work to pages with a space, `%`, `#` or `?` in their path.
+- On Windows, each run of `wutt init --agent` added the hooks once more if wutt was installed in the project.
+- A misspelled rule under `fix.unfixable`, or an impossible pattern such as `!` under `exclude`, is now an error that names the line in `wutt.yaml`. The first went unnoticed, and the second ended every command with a traceback.
+- `{level: false}` under `rules` turns a rule off, as `false` alone does and as `wutt config schema` allows.
+- A mistake in the front matter of a page was reported at the wrong line if another tool had a key of the same name there. Tags that only another tool knows, such as `!ENV`, no longer keep wutt from reading the page's settings.
+- `wutt term rename` missed a link that follows a `[` written as `&#91;`.
+- G105 (regex-example-failed) and G106 (reject-conflict) took a regular expression that is too slow to test for one that doesn't match. They now report it.
 
 ## 0.10.0
 

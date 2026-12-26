@@ -1,3 +1,4 @@
+from ...forms import SIMPLIFY
 from ...words import variants
 from .. import Rule, rule
 
@@ -33,8 +34,13 @@ class RejectConflict(Rule):
                 for other in facts.terms.values():
                     texts = [v for f in other.forms if f.literal for v, _ in variants(f.literal, f.plural)]
                     texts += [x for f in other.forms if f.pattern is not None for x in f.examples]
-                    hit = next((x for x in texts if r.matches(x)), None)
-                    if hit:
+                    matches, hit = next(((m, x) for x in texts if (m := r.matches(x)) is not False), (False, ""))
+                    if matches is None:
+                        yield self.at_term(t, "reject", f'The rejected form "{r.source}" took too long on "{hit}", a '
+                                           f"form of '{other.id}', so wutt can't tell whether it matches that.",
+                                           line=r.line, ways=[SIMPLIFY])
+                        break
+                    if matches:
                         yield self.at_term(t, "reject", f'The rejected form "{r.source}" matches "{hit}", a form of '
                                            f"'{other.id}'.", line=r.line,
                                            ways=["narrow the rejected form", "or remove the form it matches"])
