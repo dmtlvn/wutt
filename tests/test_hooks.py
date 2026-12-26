@@ -122,6 +122,7 @@ def test_an_edit_in_a_worktree_is_checked_there(repo, hook):
 def test_old_sessions_are_forgotten(repo, hook):
     repo.write("docs/a.md", "Text.\n")
     for i in range(hooks.SESSIONS + 5):
+        repo.age_cache("sessions")
         hook("post-edit", "docs/a.md", session_id=f"s{i}")
     assert len(list((repo.root / ".wutt/cache/sessions").iterdir())) == hooks.SESSIONS
     assert files.recall(repo.root, "sessions", f"s{hooks.SESSIONS + 4}")

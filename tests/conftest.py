@@ -30,6 +30,12 @@ class Repo:
     def read(self, rel: str) -> str:
         return (self.root / rel).read_text(encoding="utf-8")
 
+    def age_cache(self, name: str) -> None:
+        """Make what the cache holds under a name ten seconds older. On Windows, files written at once can have the
+        same time, and then nothing says which one is the oldest."""
+        for path in (self.root / ".wutt/cache" / name).glob("*"):
+            os.utime(path, (0, path.stat().st_mtime - 10))
+
     def facts(self):
         return load(self.root / "wutt.yaml")
 

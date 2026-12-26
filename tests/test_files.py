@@ -138,6 +138,7 @@ def test_a_planted_cache_never_runs_code(repo, monkeypatch):
 def test_remembering_replaces_a_file_in_one_step_and_deletes_only_its_own(repo, monkeypatch):
     folder = repo.root / ".wutt/cache/notes"
     for i in range(5):
+        repo.age_cache("notes")
         remember(repo.root, "notes", f"../{i}", i, 3)     # a key comes from outside, and must not lead out of the folder
     repo.write(".wutt/cache/notes/mine.json", "{}")
     remember(repo.root, "notes", "../5", 5, 3)
