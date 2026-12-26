@@ -24,7 +24,7 @@ wutt check [PATHS...] [--fix] [--unsafe-fixes] [--diff] [--select RULES] [--exte
            [--ignore RULES] [--output-format text|agent|json|github] [--statistics] [--exit-zero]
 ```
 
-Checks the whole doc set. Some rules need every page, so wutt always reads everything. `PATHS` limits what is reported and what is fixed. A path that doesn't exist is an error. A path without any page or [term entry](term:term_entry), such as an image or a page that `exclude` leaves out, is named on standard error and skipped. If that leaves nothing to check, wutt stops with exit code 2.
+Checks the whole doc set. Some rules need every page, so wutt always reads everything. `PATHS` limits what is reported and what is fixed. A path that doesn't exist is an error. A path without any page or [term entry](term:term_entry), such as an image or a page that `exclude` in `wutt.yaml` leaves out, is named on standard error and skipped. If that leaves nothing to check, wutt stops with exit code 2.
 
 | Option | Effect |
 |---|---|
