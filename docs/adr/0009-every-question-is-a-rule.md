@@ -1,29 +1,32 @@
-# 0009. Make every judgement call a rule
+# 0009. Every judgement about the docs is a rule that a project can set
 
 **Status:** accepted, 2026-11-01
 
 ## Context
 
-Every project will disagree with some of wutt's opinions, and new questions keep coming up. Opinions built into the engine can't be switched off one at a time. In the first prototype, a hand-written table of rules also drifted away from what the code did.
+Projects disagree about what good docs are, and new questions keep coming up. Whatever wutt assumes, some project will want it otherwise.
 
 ## Decision
 
-Each question is a rule with a code, a name, a level (`off`, `warn` or `error`) and sometimes options.
-
-- **One rule is one module.** Its docstring is its documentation, and the examples in the docstring are its tests. The rules reference is generated from them.
+- **Each question is a rule** with a code, a name, a level (`off`, `warn` or `error`) and sometimes options.
 - **The engine does the rest:** which rules run, at what level, ignore markers, fixes and output. A rule knows nothing about any of it.
-- **A new rule or an option?** A new rule when the question judges a different fact, or when projects will want a different level for it. An option when it only moves a threshold. Never a global mode.
-- **Presets** are files of rule levels that a project starts from: `minimal`, `recommended` and `strict`, or a file of its own. `strict` turns on every stable rule except O110. On docs that form one long chain of pages, O110 reports nearly every mention: 2,139 of them in the first real set of docs.
-- **Preview.** A new rule runs only in projects that set `preview: true`, so an upgrade doesn't change anyone's results.
-- **Plugins** let a project add rules for its own questions, with the same shape and the same tests.
+- **A new question gets a new rule** if it judges a different fact, or if projects will want a different level for it. It gets an option if it only moves a threshold. It never gets a mode for the whole tool.
+- **A project's own questions are rules, too.** It adds them as plugins, which are Python files or packages, and they have the same shape.
+
+Presets are files of rule levels that a project starts from, so that it doesn't have to set each rule.
+
+## Alternatives
+
+- **Opinions built into the engine.** A project couldn't switch them off one at a time.
+- **Fixed kinds of pages,** each with its own set of rules. The first draft had four. Levels for the files that match a pattern do the same and more.
 
 ## Consequences
 
-- Adding a rule means adding one file, and its documentation can't drift from its behaviour.
-- The catalogue is long. Presets and categories keep it manageable.
-- A code never changes its meaning.
+- **Good:** A project can turn off any opinion of wutt without losing the others. A new question is one new file.
+- **Bad:** The list of rules is long, 36 at the moment. Presets and categories keep it manageable.
+- **Risks and follow-ups:** Two rules can contradict each other if a project sets them so ([issue 48](https://github.com/dmtlvn/wutt/issues/48)). Page settings may need a category of their own ([issue 46](https://github.com/dmtlvn/wutt/issues/46)).
+- **Revisit if:** most projects end up with the same long list of changed levels.
 
-## Open questions
+## Notes
 
-- O112 checks page settings, which are about more than order. A category for settings may fit better once there are more such rules.
-- G103 reports the second of two conflicting terms by file name, which is arbitrary.
+- **2026-12-26:** Moved to the template of [0030](0030-which-decisions-get-a-record.md). The decision is the same. That a rule's documentation and tests live in its module moved to [0033](0033-docs-of-a-rule.md), and preview and the codes of rules to [0043](0043-new-rules-start-in-preview.md). Why the preset `strict` leaves out O110 is in `wutt/presets/strict.yaml` and, with numbers, in [pull request 5](https://github.com/dmtlvn/wutt/pull/5). Two open questions became issues [45](https://github.com/dmtlvn/wutt/issues/45) and [46](https://github.com/dmtlvn/wutt/issues/46). The earlier text is in commit `a4b946f`.

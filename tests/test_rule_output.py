@@ -1,6 +1,6 @@
 """What every rule says for its failing docstring examples: messages, details, ways out, fixes and fingerprints.
 
-The wording is part of the interface, for people and for agents, so a change to it should be deliberate:
+The wording is part of the interface, for people and for agents (ADR 0040), so a change to it should be deliberate:
 `pytest tests/test_rule_output.py --snapshot-update` records it, and the diff shows up in review.
 """
 

@@ -1,5 +1,5 @@
 # wutt's own docs as a site, with wutt's own plugin. `mkdocs serve` shows it while you write.
-# .github/workflows/docs.yml publishes it from `main`, once the repository is public.
+# .github/workflows/docs.yml publishes it from `main`.
 site_name: wutt
 site_description: A linter that catches unexplained terms and invented names in documentation.
 site_url: https://dmtlvn.github.io/wutt/
@@ -7,7 +7,12 @@ repo_url: https://github.com/dmtlvn/wutt
 edit_uri: edit/main/docs/
 site_dir: build/site
 
-theme: readthedocs   # it comes with MkDocs, so the site needs no other package
+# GitHub shows wutt's term links as plain text, so the docs need a site to be readable. It is also the only place where
+# this project uses its own MkDocs plugin.
+# The theme comes with MkDocs, so the site needs no other package, but it loads its syntax highlighting from a public
+# CDN. In December 2026, the others didn't fit: Material looks better, but reaches its end of life in May 2027. Zensical,
+# its successor, was at version 0.1 and doesn't run plugins, so it would need `wutt render` and leave ours untried.
+theme: readthedocs
 extra_css: [assets/site.css]
 plugins: [search, wutt]
 

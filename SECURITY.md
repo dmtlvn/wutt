@@ -16,8 +16,6 @@ wutt runs on files that somebody else may have written, such as the docs in a pu
 
 ## What isn't one
 
-**Plugins run code.** The `plugins` setting in `wutt.yaml` names Python files with a project's own rules. Every wutt command that reads the docs runs them, and so do wutt's hooks for coding agents. Before you run wutt in a project you don't trust, look at that setting, as you would look at its build scripts.
-
-wutt also loads rules from installed Python packages that offer them.
+**Plugins run code.** The `plugins` setting in `wutt.yaml` names Python files and installed packages with a project's own rules. Every wutt command that reads the docs runs them, and so do wutt's hooks for coding agents. Before you run wutt in a project you don't trust, look at that setting, as you would look at its build scripts.
 
 **HTML in the docs stays HTML.** A Markdown page may contain any HTML, also a script, and `wutt render` and the MkDocs plugin pass it on, as site generators do. Whoever can change the docs can change what the site does.

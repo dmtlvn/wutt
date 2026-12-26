@@ -1,4 +1,4 @@
-"""Executable rule examples (ADR 0009).
+"""Executable rule examples (ADR 0033).
 
 The fenced code blocks in a rule's docstring are its examples. A block's info string says what it
 contains and what to expect:

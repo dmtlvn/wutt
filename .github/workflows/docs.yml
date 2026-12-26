@@ -1,5 +1,6 @@
 # Publishes the docs at https://dmtlvn.github.io/wutt/. A fork has no such site, so this is skipped there.
 # tools/check.py builds the same site in every pull request.
+# It shows the docs of `main`, not of the last release, because people install wutt from `main` until it is on PyPI.
 name: Docs site
 
 on:

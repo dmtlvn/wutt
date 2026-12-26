@@ -1,4 +1,4 @@
-# 0029. Run the rules of a package only if the settings name it
+# 0029. Rules from a package run only if the settings name it
 
 **Status:** accepted, 2026-12-26
 
@@ -16,10 +16,16 @@ wutt did so only in projects that also listed a plugin file, a file with rules o
 
 ## Alternatives
 
-- **Run the rules of every installed package.** pytest works like this. But then the result depends on what else is installed, so CI and a laptop could disagree, and code would run that nobody can see in `wutt.yaml`. [ADR 0015](0015-local-and-fast.md) relies on a reviewer seeing it there.
+- **Run the rules of every installed package.** pytest works like this. But then the result depends on what else is installed, so CI and a laptop could disagree, and code would run that nobody can see in `wutt.yaml` ([0036](0036-no-code-from-the-docs.md)).
 - **A setting of its own for packages.** It would be a second place to look for code that runs.
 
 ## Consequences
 
-- A project that relied on a package next to a plugin file has to add its name.
-- A plugin file next to `wutt.yaml` has to end in `.py`. With any other ending, wutt takes it for a package, and says that no such package is installed.
+- **Good:** `wutt.yaml` shows where all the rules of a project come from.
+- **Bad:** Installing a package isn't enough, so a team has to name it in each project. A project that relied on a package next to a plugin file has to add its name.
+- **Risks and follow-ups:** A plugin file next to `wutt.yaml` has to end in `.py`. With any other ending, wutt takes it for a package, and says that no such package is installed.
+- **Revisit if:** projects often install a package with rules and forget to name it.
+
+## Notes
+
+- **2026-12-26:** Moved to the template of [0030](0030-which-decisions-get-a-record.md) on the day of the decision, which is the same. The earlier text is in commit `a4b946f`.

@@ -96,6 +96,7 @@ def load(config_path: Path | None = None, start: Path | None = None, use: RuleSe
 
 
 def _parse(path: Path, rel: str) -> Page:
+    """Read and parse a page. This happens on every run, without a cache (ADR 0037)."""
     try:
         return parse_page(path, rel)
     except UnicodeDecodeError as e:

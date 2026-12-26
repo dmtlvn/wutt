@@ -3,6 +3,8 @@
 These are MkDocs admonitions (`!!! note`, `??? note`), content tabs (`=== "Tab"`) and HTML elements with a
 `markdown` attribute. The rule only finds where a container starts and ends. markdown-it then parses the lines in
 between, in place, so everything inside keeps its position in the source.
+
+The title of an admonition or a tab counts as a heading, because a reader sees it as one, but it starts no section.
 """
 
 from __future__ import annotations

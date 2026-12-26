@@ -1,4 +1,4 @@
-"""The agent hooks (ADR 0012, 0021 and 0025). They read the hook's JSON on stdin.
+"""The agent hooks (ADR 0012 and 0039). They read the hook's JSON on stdin.
 
 This module decides what to say, which is the same for every agent. `agents.py` knows how each one is told.
 """

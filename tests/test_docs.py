@@ -49,3 +49,33 @@ def test_the_installed_skill_is_current():
         pytest.skip("not in the source archive")
     expected = Repo(ROOT).cli("skill", "show", "--command", ".venv/bin/wutt").output
     assert installed.read_text(encoding="utf-8") == expected, "run `.venv/bin/wutt skill install`"
+
+
+RECORDS = sorted((ROOT / "docs/adr").glob("0*.md"))
+
+
+@pytest.mark.parametrize("path", RECORDS, ids=[p.stem for p in RECORDS])
+def test_a_decision_record_has_the_form_of_the_template(path):
+    """The template is in `.claude/skills/adr/SKILL.md` (ADR 0030)."""
+    text = path.read_text(encoding="utf-8")
+    title = re.match(r"# (\d{4})\. (.+)\n\n\*\*Status:\*\* (.+), \d{4}-\d\d-\d\d\n", text)
+    assert title, "a record starts with its number and title, and then its status with a date"
+    number, decision, status = title.groups()
+    assert path.name.startswith(f"{number}-")
+    assert re.fullmatch(r"proposed|accepted|deprecated|superseded by \[(\d{4})\]\(\1-[\w-]+\.md\)", status)
+
+    _, *parts = re.split(r"^## (.+)\n", text, flags=re.MULTILINE)
+    sections = dict(zip(parts[::2], parts[1::2], strict=True))
+    required = ["Context", "Decision", "Alternatives", "Consequences"]
+    assert list(sections) in (required, [*required, "Notes"], [*required, "Related"], [*required, "Notes", "Related"])
+    assert "\n- **" in sections["Alternatives"], "a record names at least one option that was rejected"
+    labels = re.findall(r"^- \*\*(.+?):\*\* \S", sections["Consequences"], re.MULTILINE)
+    assert labels == ["Good", "Bad", "Risks and follow-ups", "Revisit if"]
+
+    index = (ROOT / "docs/adr/README.md").read_text(encoding="utf-8")
+    assert f"| [{number}]({path.name}) | {decision} | {status} |" in index.splitlines()
+
+
+def test_the_index_lists_every_decision_record():
+    index = (ROOT / "docs/adr/README.md").read_text(encoding="utf-8")
+    assert re.findall(r"^\| \[\d{4}\]\((.+?)\)", index, re.MULTILINE) == [p.name for p in RECORDS]

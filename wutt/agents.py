@@ -1,7 +1,7 @@
 """What differs from one agent to the next: how to read and answer its hooks, and how to install them.
 
-What to say is the same for all of them, and `hooks.py` decides it (ADR 0012, 0021 and 0025). To support another agent,
-add a class here. `wutt hook` and `wutt init` then know it.
+What to say is the same for all of them, and `hooks.py` decides it (ADR 0039). To support another agent, add a class
+here. `wutt hook` and `wutt init` then know it.
 """
 
 from __future__ import annotations
@@ -177,7 +177,10 @@ class Codex(_ExitCodeAgent):
 
 
 class Antigravity(Agent):
-    """It reads only JSON on stdout, and nothing a hook says at the end reaches the user."""
+    """It reads only JSON on stdout and ignores exit codes. One key that it doesn't know makes the whole answer invalid.
+
+    Nothing a hook says at the end reaches the user.
+    """
     name = "antigravity"
     skills = ".agents/skills"
     settings_file = ".agents/hooks.json"

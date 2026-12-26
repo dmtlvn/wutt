@@ -1,4 +1,4 @@
-# 0017. Resolve term links in the HTML that MkDocs makes
+# 0017. The MkDocs plugin changes the finished HTML, not the Markdown
 
 **Status:** accepted, 2026-12-23
 
@@ -10,15 +10,23 @@ MkDocs itself is changing. Version 1.6 has had no feature release since 2024. Mk
 
 ## Decision
 
-- **A small plugin, inside the wutt package.** It registers through an entry point and imports MkDocs only when MkDocs loads it, so wutt gets no new dependency.
-- **It works on the finished HTML, not on the Markdown.** A `term:` link survives MkDocs' Markdown conversion unchanged, so the plugin finds it wherever it came from: an admonition, a tab, a snippet or a macro. Rewriting the Markdown would have needed wutt's own parser, which skips all of those.
-- **It finds the definitions in the HTML too.** An anchor then exists for every link that points to one.
-- **It doesn't run the rules.** `wutt check` does that, with its own output and exit code. The plugin warns only about what it can't render: a link to an unknown term and an invalid entry.
-- **`wutt render` stays** for every generator without such a plugin.
+- **A small plugin comes with the wutt package.** It imports MkDocs only when MkDocs loads it, so wutt gets no new dependency.
+- **It works on the HTML that MkDocs has made.** A `term:` link survives the conversion of the Markdown unchanged, so the plugin finds it wherever it came from: an admonition, a tab, a snippet or a macro. It finds the definitions there too, so every link that points to one has a target.
+- **It doesn't run the rules.** `wutt check` does that, with its own output and exit code. The plugin warns only about what it can't render: a link to an unknown term, or an invalid entry.
+
+## Alternatives
+
+- **Change the Markdown before MkDocs reads it,** as the first draft planned. It needs wutt's own parser, which didn't know admonitions, tabs, snippets or macros.
+- **Only `wutt render`.** It stays for every generator without such a plugin, but it keeps the extra step.
 
 ## Consequences
 
-- The plugin needs only the settings and the glossary, not the facts, so it adds little to a build.
-- The plugin and `wutt render` are two implementations of the same idea, and their HTML differs a little.
-- A link that wutt's parser skips works on a MkDocs site, but not in a rendered copy.
-- In `mkdocs serve --dirty`, a definition on a page that wasn't rebuilt is unknown, so links to it lead to the glossary page.
+- **Good:** A MkDocs project needs one line in `mkdocs.yml`. The plugin needs only the settings and the glossary, so it adds little to a build.
+- **Bad:** The plugin and `wutt render` are two implementations of the same idea, and their HTML differs a little. A link that wutt's parser skips works on a MkDocs site, but not in a rendered copy.
+- **Risks and follow-ups:** The plugin interface of MkDocs may have no future. In `mkdocs serve --dirty`, a definition on a page that wasn't built again is unknown, so links to it lead to the glossary page.
+- **Revisit if:** MkDocs drops plugins, or Zensical supports them.
+
+## Notes
+
+- **2026-12-24:** wutt's parser reads admonitions and tabs now ([0022](0022-containers.md)), but still no snippets or macros.
+- **2026-12-26:** Moved to the template of [0030](0030-which-decisions-get-a-record.md). The decision is the same. The earlier text is in commit `a4b946f`.

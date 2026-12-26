@@ -1,20 +1,28 @@
-# 0015. Stay local, deterministic and fast enough for a hook
+# 0015. wutt uses no network and no language model, so the same docs give the same result
 
-**Status:** accepted, 2026-11-01; the page cache was removed on 2026-12-23
+**Status:** accepted, 2026-11-01
 
 ## Context
 
-wutt runs after every edit an agent makes in the docs, and in CI. A check that sometimes gives a different answer teaches people to ignore it, and a slow one gets removed.
+wutt runs in CI, and after every edit that an agent makes in the docs. People learn to ignore a check that sometimes gives a different answer, and they remove a slow one.
 
 ## Decision
 
-- wutt makes no network calls and uses no language model. The same docs always give the same result.
-- Slow libraries are imported only when needed. `inflect` takes about a second to load, so its answers are cached as JSON in `.wutt/cache/`, together with the word frequencies.
-- The cache holds only JSON. wutt used to cache parsed pages with `pickle`, which runs code when it loads a file. A repository could carry such a file, and an ordinary `wutt check` would have run it.
-- Pages are parsed on every run. The page cache saved about a quarter of the time on 38 pages, and its cleanup made the first run on large docs very slow.
+wutt makes no network calls and asks no language model. The same version of wutt, with the same versions of its libraries, gives the same result for the same docs.
+
+The exception is a time limit: a regular expression in the glossary may take only so long ([0006](0006-regular-expressions.md)). A slow pattern can stay below the limit on one computer and pass it on another. wutt then reports the pattern as an error, so the difference shows.
+
+## Alternatives
+
+- **A language model as part of the check.** It could judge whether an explanation is good, but its answer can change from one run to the next. wutt asks the agent instead, which is a language model anyway ([0024](0024-finding-terms.md)).
 
 ## Consequences
 
-- A deterministic tool can't judge whether an explanation is good.
-- If parsing becomes too slow for large docs, a page cache may return, but never with `pickle`.
-- `plugins` are code from the project, and they do run. That is their purpose, and they are named in `wutt.yaml`, where a reviewer can see them.
+- **Good:** A result from CI can be repeated on any computer. wutt works offline, and the docs stay where they are.
+- **Bad:** wutt can't judge whether an explanation is good, and doesn't see terms that nobody registered.
+- **Risks and follow-ups:** A project's own rules can do what they like, also give a different answer each time.
+- **Revisit if:** a language model can run locally, fast enough for a hook, and always gives the same answer.
+
+## Notes
+
+- **2026-12-26:** Moved to the template of [0030](0030-which-decisions-get-a-record.md). The decision is the same. New: the exception for the time limit and the versions of the libraries, which the old text left out. That the cache can't run code moved to [0036](0036-no-code-from-the-docs.md), and that there is no page cache to [0037](0037-no-page-cache.md). The earlier text is in commit `a4b946f`.

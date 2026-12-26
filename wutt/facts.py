@@ -327,7 +327,7 @@ class Facts:
         return min(hops) if hops else None
 
     def _link_mentions(self, pf: PageFacts) -> None:
-        """Page links whose text names a term introduce it (ADR 0008)."""
+        """Page links whose text names a term introduce it (ADR 0032)."""
         added: list[Mention] = []
         for site in pf.page_links:
             for h in self.glossary.forms.find(site.block.views(), detected_only=False,
