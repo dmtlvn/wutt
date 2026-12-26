@@ -45,6 +45,7 @@
 - A mistake in the front matter of a page was reported at the wrong line if another tool had a key of the same name there. Tags that only another tool knows, such as `!ENV`, no longer keep wutt from reading the page's settings.
 - `wutt term rename` could miss a link that follows a bracket written as `&#91;` or `&#93;`.
 - G105 (regex-example-failed) and G106 (reject-conflict) took a regular expression that is too slow to test for one that doesn't match. They now report it.
+- wutt could be installed next to older libraries that it doesn't work with. With typer 0.12, every command ended with a traceback, and up to 0.15, some did with `--help`. With markdown-it-py 3, an ignore marker with a comment, such as `<!-- wutt: ignore O101 -- why -->`, did nothing inside a paragraph. wutt now needs typer 0.16, markdown-it-py 4.0 and mdit-py-plugins 0.5, or later.
 
 ## 0.10.0
 

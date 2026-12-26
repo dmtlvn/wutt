@@ -26,19 +26,19 @@ classifiers = [
   "Topic :: Software Development :: Quality Assurance",
   "Topic :: Text Processing :: Markup :: Markdown",
 ]
-dependencies = [
-  "typer>=0.12",
+dependencies = [   # the CI job "Oldest dependencies" tests exactly these lowest versions
+  "typer>=0.16",
   "pydantic>=2.6",
   "ruamel.yaml>=0.18",
-  "markdown-it-py>=3.0",
-  "mdit-py-plugins>=0.4",
+  "markdown-it-py>=4.0",   # 3 doesn't find an ignore marker with a comment (`--`) inside a paragraph
+  "mdit-py-plugins>=0.5",
   "inflect>=7.0",
   "regex>=2024.0",
   "pathspec>=0.12",
 ]
 
 [project.optional-dependencies]
-test = ["pytest>=8", "hypothesis>=6", "pytest-cov>=7", "syrupy>=4", "mkdocs>=1.6"]
+test = ["pytest>=8", "hypothesis>=6.86", "pytest-cov>=7", "syrupy>=4", "mkdocs>=1.6"]
 dev = ["wutt[test]", "ruff>=0.8", "pyright>=1.1.390", "mutmut>=3.8", "build>=1.2"]
 
 [project.urls]

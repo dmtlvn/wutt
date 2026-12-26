@@ -12,6 +12,8 @@ def accepts(schema, value, root=None):
         return accepts(root["$defs"][schema["$ref"].removeprefix("#/$defs/")], value, root)
     if "anyOf" in schema:
         return any(accepts(s, value, root) for s in schema["anyOf"])
+    if "allOf" in schema:   # pydantic 2.6 writes an option with a type of its own like this
+        return all(accepts(s, value, root) for s in schema["allOf"])
     if "enum" in schema:
         return any(value == e and type(value) is type(e) for e in schema["enum"])
     if "const" in schema:
