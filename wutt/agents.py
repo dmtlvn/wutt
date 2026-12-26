@@ -1,7 +1,7 @@
 """What differs from one agent to the next: how to read and answer its hooks, and how to install them.
 
 What to say is the same for all of them, and `hooks.py` decides it (ADR 0012, 0021 and 0025). To support another agent,
-add a class here and a `wutt hook` command.
+add a class here. `wutt hook` and `wutt init` then know it.
 """
 
 from __future__ import annotations
@@ -78,6 +78,11 @@ class Agent:
     def hooks_by_event(self, settings: dict) -> dict:
         """The part of the agent's settings that lists hooks by event."""
         return settings.setdefault("hooks", {})
+
+    def runs_wutt(self, command: str, event: str = "") -> bool:
+        """Whether a command is wutt's hook for this agent, wherever wutt is. On Windows, its name ends in .exe."""
+        event = f" --event {event}" if event else ""
+        return re.search(rf"\bwutt(?:\.exe)?\W* hook {self.name}{event}\b", command, re.IGNORECASE) is not None
 
     def settings_entry(self, matcher: str | None, hook: dict) -> dict:
         return {"matcher": matcher, "hooks": [hook]} if matcher else {"hooks": [hook]}
@@ -224,7 +229,7 @@ class Antigravity(Agent):
 
     def hooks_by_event(self, settings: dict) -> dict:
         # Here, every group of hooks has a name, which the user may have changed.
-        ours = [group for group in settings.values() if f"wutt hook {self.name}" in json.dumps(group)]
+        ours = [group for group in settings.values() if self.runs_wutt(json.dumps(group))]
         return ours[0] if ours else settings.setdefault("wutt", {})
 
     def settings_entry(self, matcher: str | None, hook: dict) -> dict:

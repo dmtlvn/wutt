@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 from . import review, watch
-from .agents import ANTIGRAVITY, CLAUDE, CODEX, MAX_SESSIONS, Agent, HookCall
+from .agents import MAX_SESSIONS, Agent, HookCall
 from .config import CONFIG_NAME, CheckError, Settings, find_config, load_config
 from .diagnostics import ERROR, Diagnostic, format_agent, plural
 from .engine import run
@@ -24,19 +24,7 @@ MAX_COMMANDS = 50          # how many running commands to remember
 DEFAULT_SECONDS = 10.0     # how long a command took if nothing says so
 
 
-def claude(event: str, stdin: str, ask: bool = True) -> int:
-    return _answer(CLAUDE, event, stdin, ask)
-
-
-def codex(event: str, stdin: str, ask: bool = True) -> int:
-    return _answer(CODEX, event, stdin, ask)
-
-
-def antigravity(event: str, stdin: str, ask: bool = True) -> int:
-    return _answer(ANTIGRAVITY, event, stdin, ask)
-
-
-def _answer(agent: Agent, event: str, stdin: str, ask: bool) -> int:
+def answer(agent: Agent, event: str, stdin: str, ask: bool = True) -> int:
     """Run a hook and return its exit code. `ask` allows the question about new terms."""
     call = agent.read(_json_object(stdin))
     if event == "pre-shell":

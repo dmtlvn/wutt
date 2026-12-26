@@ -1,0 +1,14 @@
+title: A regex that takes too long on its example or counterexample is reported, not taken as tested
+rules: [G105]
+expect:
+  - "G105 docs/glossary/alpha.yaml:4 alpha ~ took too long on its example"
+  - "G105 docs/glossary/alpha.yaml:4 alpha ~ took too long on its counterexample"
+--- docs/glossary/alpha.yaml ---
+name: alpha
+summary: Something short.
+forms:
+  - regex: '(x|xx)+y'
+    examples: [xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx]
+    counterexamples: [xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx]
+--- docs/index.md ---
+Nothing here.

@@ -53,11 +53,10 @@ def install_hooks(root: Path, agent: Agent, settings: dict, wutt: str) -> None:
 
 
 def _add_hook(entries: list[dict], agent: Agent, wanted: HookEntry, wutt: str) -> None:
-    arguments = f"hook {agent.name} --event {wanted.wutt_event}"
-    hook = {"type": "command", "command": f"{wutt} {arguments}"}
+    hook = {"type": "command", "command": f"{wutt} hook {agent.name} --event {wanted.wutt_event}"}
     # An entry lists its hooks, except that Antigravity's entry without a matcher is the hook itself.
     ours = [(entry, h) for entry in entries for h in entry.get("hooks", [entry])
-            if f"wutt {arguments}" in h.get("command", "")]
+            if agent.runs_wutt(h.get("command", ""), wanted.wutt_event)]
     outdated = [(entry, h) for entry, h in ours if entry.get("matcher") in OLD_MATCHERS]
     for entry, old in outdated:   # the user may have other hooks in this entry, so take only ours out
         hook = old                # with what the user changed in it, such as a time limit

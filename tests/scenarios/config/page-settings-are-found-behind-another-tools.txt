@@ -1,0 +1,15 @@
+title: A mistake in a page's settings is reported at its line, although another tool has a key of the same name
+rules: [I103, O112]
+expect:
+  - "I103 docs/a.md:6"
+  - "O112 docs/a.md:7 ~ level"
+--- docs/a.md ---
+---
+level: 3
+ignore: [everything]
+wutt:
+  requires: []
+  ignore: [V10]
+  level: 3
+---
+A.

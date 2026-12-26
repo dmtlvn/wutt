@@ -22,13 +22,22 @@ class YamlError(Exception):
 def load(path: Path) -> tuple[Any, dict[str, int]]:
     """What a file says, as ordinary Python values, and the line of each key and list item, such as `rules.O101`."""
     try:
-        data = YAML(typ="rt").load(files.read(path))
-    except Exception as e:   # also a file that isn't UTF-8
-        raise YamlError(*yaml_problem(e)) from e
+        text = files.read(path)
+    except (OSError, UnicodeDecodeError) as e:
+        raise YamlError(1, str(e)) from e
+    return parse(text)
+
+
+def parse(text: str) -> tuple[Any, dict[str, int]]:
+    """The same for a text."""
+    try:
+        data = YAML(typ="rt").load(text)
+    except Exception as e:
+        raise YamlError(*_problem(e)) from e
     return _plain(data), _key_lines(data, LEVELS)
 
 
-def yaml_problem(e: Exception) -> tuple[int, str]:
+def _problem(e: Exception) -> tuple[int, str]:
     """The 1-based line of a YAML error and what went wrong, without the parser's echo of the text."""
     mark, problem = getattr(e, "problem_mark", None), getattr(e, "problem", None)
     if mark is None or not problem:

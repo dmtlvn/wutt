@@ -11,7 +11,7 @@ from .diagnostics import Edit, replace_spans
 from .facts import Facts, Mention, PageFacts
 from .files import docs_files
 from .glossary_page import anchor, html_page, markdown_page
-from .markup import unwrap_edit
+from .markup import address, unwrap_edit
 from .parse import TAGGED, Link
 from .project import folders
 
@@ -22,7 +22,7 @@ def _href(facts: Facts, here: str, term_id: str, glossary: str) -> str:
     sites = facts.definitions.get(term_id)
     target = sites[0].page.doc_rel if sites else glossary
     rel = "" if target == here else posixpath.relpath(target, posixpath.dirname(here) or ".")
-    return f"{rel}#{anchor(term_id)}"
+    return f"{address(rel)}#{anchor(term_id)}"
 
 
 def _link_edit(facts: Facts, m: Mention, link: Link, glossary: str) -> Edit:

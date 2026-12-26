@@ -6,7 +6,6 @@ import io
 import json
 import sys
 import traceback
-from collections.abc import Callable
 from pathlib import Path
 from typing import Annotated, NoReturn, Optional
 
@@ -28,11 +27,9 @@ app = typer.Typer(add_completion=False, no_args_is_help=True,
                   help="wutt: lint documentation against its glossary.")
 term_app = typer.Typer(no_args_is_help=True, help="Inspect and change glossary terms.")
 config_app = typer.Typer(no_args_is_help=True, help="Inspect the configuration.")
-hook_app = typer.Typer(no_args_is_help=True, help="Adapters for agent hooks.")
 skill_app = typer.Typer(no_args_is_help=True, help="The agent skill: how to write docs that wutt checks.")
 app.add_typer(term_app, name="term")
 app.add_typer(config_app, name="config")
-app.add_typer(hook_app, name="hook")
 app.add_typer(skill_app, name="skill")
 
 FIX_ROUNDS = 10
@@ -519,8 +516,8 @@ CommandOpt = Annotated[Optional[str], typer.Option("--command", help="How the ag
 
 
 @app.command()
-def init(agent: Annotated[Optional[str], typer.Option(help="Also set up this agent: claude, codex or "
-                                                                   "antigravity")] = None,
+def init(agent: Annotated[Optional[str], typer.Option(help="Also set up this agent: "
+                                                                   f"{', '.join(AGENTS)}")] = None,
          docs: Annotated[Optional[str], typer.Option(help="The docs folder; docs by default")] = None,
          command: CommandOpt = None):
     """Create wutt.yaml and the glossary folder in the current folder."""
@@ -552,32 +549,20 @@ ReviewOpt = Annotated[bool, typer.Option("--review/--no-review", help="At stop, 
                                         "its text that a newcomer wouldn't know.")]
 
 
-def _answer(hook: Callable[[str, str, bool], int], event: str, review: bool) -> NoReturn:
+@app.command("hook")
+def hook_cmd(agent: Annotated[str, typer.Argument(help=f"The agent that runs the hook: {', '.join(AGENTS)}")],
+             event: Annotated[str, typer.Option(help="pre-shell, post-edit or stop")], review: ReviewOpt = True):
+    """Answer an agent's hook: read its JSON on stdin, and tell the agent what is wrong in the docs."""
+    # The exit code is never 2 for a mistake in the hook's setup or in wutt: it would hold the agent.
+    if agent not in AGENTS:
+        typer.echo(f"wutt: hook: '{agent}' is not one of {', '.join(AGENTS)}", err=True)
+        raise typer.Exit(1)
     try:
-        code = hook(event, sys.stdin.read(), review)
+        code = hooks.answer(AGENTS[agent], event, sys.stdin.read(), review)
     except Exception:
         traceback.print_exc()
-        code = 1   # not 2, which would hold the agent for a mistake of wutt's
+        code = 1
     raise typer.Exit(code)
-
-
-@hook_app.command("claude")
-def hook_claude(event: Annotated[str, typer.Option(help="post-edit or stop")], review: ReviewOpt = True):
-    """Claude Code hook: reads the hook JSON on stdin."""
-    _answer(hooks.claude, event, review)
-
-
-@hook_app.command("codex")
-def hook_codex(event: Annotated[str, typer.Option(help="pre-shell, post-edit or stop")], review: ReviewOpt = True):
-    """Codex hook: reads the hook JSON on stdin."""
-    _answer(hooks.codex, event, review)
-
-
-@hook_app.command("antigravity")
-def hook_antigravity(event: Annotated[str, typer.Option(help="pre-shell, post-edit or stop")],
-                     review: ReviewOpt = True):
-    """Antigravity hook: reads the hook JSON on stdin."""
-    _answer(hooks.antigravity, event, review)
 
 
 @skill_app.command("show")

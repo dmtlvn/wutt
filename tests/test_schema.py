@@ -36,9 +36,10 @@ def test_the_schema_of_the_settings_knows_every_rule():
     for good in ({}, {"version": 1, "docs": "docs", "term-style": "link", "matching": {"common-word-zipf": 3.5}},
                  {"rules": {"O101": "error", "undefined-term": "off", "H": "warn", "all": {"level": "warn"}, "D102": False}},
                  {"rules": {"H101": {"level": "warn", "scope": "section"}, "indirect-introduction": {"max-depth": 2}}},
+                 {"rules": {"O101": {"level": False}}, "fix": {"unfixable": ["V101", "rejected-form", "H"]}},
                  {"per-file-rules": {"log/**": {"O": "off", "V101": "warn"}}, "extends": ["strict"]}):
         assert accepts(s, good), good
-    for bad in ({"rulez": {}}, {"rules": {"O101": "eror"}}, {"rules": {"O999": "warn"}}, {"rules": {"O101": True}},
+    for bad in ({"rulez": {}}, {"fix": {"unfixable": ["rejected-from"]}}, {"rules": {"O101": "eror"}}, {"rules": {"O999": "warn"}}, {"rules": {"O101": True}},
                 {"rules": {"H101": {"scope": "chapter"}}}, {"rules": {"H101": {"scop": "page"}}},
                 {"rules": {"H": {"scope": "page"}}}, {"per-file-rules": {"log/**": {"H101": {"scope": "page"}}}}):
         assert not accepts(s, bad), bad

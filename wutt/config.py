@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
 
 import pathspec
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 from . import yaml_files
 from .diagnostics import LEVELS, OFF, WARN, Level
@@ -60,6 +60,16 @@ class Config(_Model):
     plugins: list[str] = []
     fix: FixConfig = Field(default_factory=FixConfig)
 
+    @field_validator("include", "exclude", "per_file_rules")
+    @classmethod
+    def _patterns(cls, patterns: Any) -> Any:
+        for pattern in patterns:
+            try:
+                pathspec.GitIgnoreSpec.from_lines([pattern])
+            except ValueError:
+                raise ValueError(f"'{pattern}' is not a pattern as in .gitignore") from None
+        return patterns
+
     @property
     def docs_folder(self) -> str:
         return self.docs.rstrip("/")
@@ -94,7 +104,8 @@ def load_config(path: Path) -> tuple[Config, dict[str, int]]:
         problems = []
         for err in e.errors():
             key = str(err["loc"][0]) if err["loc"] else ""
-            problems.append(f"{path.name}:{lines.get(key, 1)}: {'.'.join(map(str, err['loc']))}: {err['msg']}")
+            problems.append(f"{path.name}:{lines.get(key, 1)}: {'.'.join(map(str, err['loc']))}: "
+                            + err["msg"].removeprefix("Value error, "))
         raise ConfigError("; ".join(problems)) from e
 
 
@@ -116,21 +127,25 @@ class Layer:
     files: Any = None         # a pathspec for per-file layers
 
 
+def _level(value: Any) -> Any:
+    """A YAML 1.1 habit: `off` written as false."""
+    return OFF if value is False else value
+
+
 def _entries(rules: RuleSet, source: str, table: dict, lines: dict[str, int], section: str) -> list[Setting]:
     out = []
     for selector, value in table.items():
         where = f"{source}:{lines.get(f'{section}.{selector}', '?')}"
         if not rules.resolve(selector):
             raise ConfigError(f"{where}: '{selector}' is not a rule, rule name, category or 'all'")
-        if value is False:   # YAML 1.1 habit: `off` written as false
-            value = OFF
+        value = _level(value)
         if isinstance(value, str):
             if value not in LEVELS:
                 raise ConfigError(f"{where}: '{value}' is not a level; use off, warn or error")
             out.append(Setting(where, selector, value))
         elif isinstance(value, dict):
             value = dict(value)
-            level = value.pop("level", None)
+            level = _level(value.pop("level", None))
             if level is not None and level not in LEVELS:
                 raise ConfigError(f"{where}: '{level}' is not a level; use off, warn or error")
             if value and rules.specificity(selector) < 2:
@@ -177,6 +192,10 @@ class Settings:
                     raise ConfigError(f"{where}: per-file-rules take levels only; set options under `rules`")
             self.layers.append(Layer(f"{src} per-file-rules '{glob}'",
                                      _entries(rules, src, table, lines, f"per-file-rules.{glob}"), spec))
+        for i, sel in enumerate(config.fix.unfixable):
+            if not rules.resolve(sel):
+                raise ConfigError(f"{src}:{lines.get(f'fix.unfixable.{i}', '?')}: '{sel}' is not a rule, rule name, "
+                                  "category or 'all'")
         self.select, self.extend_select, self.ignore = select or [], extend_select or [], ignore or []
         for sel in [*self.select, *self.extend_select, *self.ignore]:
             if not rules.resolve(sel):

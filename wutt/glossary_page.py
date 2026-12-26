@@ -7,6 +7,7 @@ import re
 from collections.abc import Callable
 
 from .glossary import Term, by_name
+from .markup import address
 
 CODE = re.compile(r"(`[^`]+`)")
 MARKUP = re.compile(r"[\\`*\[\]]|(?<![^\W_])_|_(?![^\W_])")   # an underscore inside a word, as in dma_queue, is text
@@ -24,7 +25,7 @@ def markdown_page(terms: dict[str, Term], homes: dict[str, str]) -> str:
         lines += [f'<a id="{anchor(t.id)}"></a>', "", f"**{_markdown(t.name)}**{note}: {_markdown(t.summary)}", ""]
         about = []
         if home := homes.get(t.id):
-            about.append(f"Defined in [{home}]({home}#{anchor(t.id)}).")
+            about.append(f"Defined in [{_markdown(home)}]({address(home)}#{anchor(t.id)}).")
         if new := _replacement(terms, t):
             about.append(f"Use [{_markdown(new.name)}](#{anchor(new.id)}) instead.")
         if about:
@@ -35,8 +36,8 @@ def markdown_page(terms: dict[str, Term], homes: dict[str, str]) -> str:
 def html_page(terms: dict[str, Term], homes: dict[str, str]) -> str:
     """The page for a site written in HTML only."""
     def defined_in(t: Term) -> str:
-        home = html.escape(homes.get(t.id, ""))
-        return f' <a href="{home}#{anchor(t.id)}">Defined in {home}</a>.' if home else ""
+        home = homes.get(t.id, "")
+        return f' <a href="{address(home)}#{anchor(t.id)}">Defined in {html.escape(home)}</a>.' if home else ""
 
     entries = html_entries(terms, lambda term_id: f"#{anchor(term_id)}", after=defined_in)
     return ('<!doctype html>\n<html><head><meta charset="utf-8"><title>Glossary</title></head><body>\n'

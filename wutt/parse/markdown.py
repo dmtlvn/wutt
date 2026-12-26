@@ -6,6 +6,7 @@ token's children are aligned against the block's raw source to recover columns.
 
 from __future__ import annotations
 
+import html
 import re
 from itertools import zip_longest
 from pathlib import Path
@@ -13,10 +14,8 @@ from typing import Any, ClassVar
 
 from markdown_it import MarkdownIt
 from mdit_py_plugins.front_matter import front_matter_plugin
-from ruamel.yaml import YAML
 
-from .. import files
-from ..yaml_files import yaml_problem
+from .. import files, yaml_files
 from .containers import containers_plugin
 from .html import parse_fragment
 from .model import (
@@ -37,6 +36,7 @@ from .model import (
 
 _MARKUP = set("*_~ \t\n\\")
 BACKTICKS = re.compile(r"`+")
+ENTITY = re.compile(r"&(?:#\d{1,7}|#[xX][0-9a-fA-F]{1,6}|[a-zA-Z][a-zA-Z0-9]{1,31});")
 _md = MarkdownIt("commonmark").enable("table").use(front_matter_plugin).use(containers_plugin)
 
 
@@ -67,11 +67,8 @@ class _BlockBuilder:
     def _text(self, child) -> None:
         if self.in_autolink:
             return
-        positions = self._align(child.content, self.cur)
+        positions, self.cur = self._align(child.content, self.cur)
         self._emit(child.content, positions)
-        found = [p for p in positions if p >= 0]
-        if found:
-            self.cur = found[-1] + 1
 
     def _line_break(self, child) -> None:
         self.tb.emit(" ", [-1])
@@ -83,7 +80,7 @@ class _BlockBuilder:
             self.tb.gap()
             return
         start, self.cur = self._code_span(opening)
-        self._emit(child.content, self._align(child.content, start), code=True)
+        self._emit(child.content, self._align(child.content, start, in_code=True)[0], code=True)
 
     def _image(self, child) -> None:
         start = self.content.find("![", self.cur)
@@ -159,18 +156,35 @@ class _BlockBuilder:
         if p >= 0:
             self.cur = p + 1
 
-    def _align(self, text: str, start: int) -> list[int]:
-        """Where in the content each character of a child's text is, or -1."""
+    def _align(self, text: str, start: int, in_code: bool = False) -> tuple[list[int], int]:
+        """Where in the content each character of a child's text is, or -1, and where the text ends."""
         at = self.content.find(text, start)
         if at >= 0 and set(self.content[start:at]) <= _MARKUP:
-            return list(range(at, at + len(text)))
-        positions = []  # escapes or entities: align character by character
+            return list(range(at, at + len(text))), at + len(text)
+        positions = []  # escapes, entities or line breaks: align character by character
         for ch in text:
-            at = self.content.find(ch, start, start + 16)
+            at, start = self._character(ch, start, in_code)
             positions.append(at)
-            if at >= 0:
-                start = at + 1
-        return positions
+        return positions, start
+
+    def _character(self, ch: str, start: int, in_code: bool) -> tuple[int, int]:
+        """Where the source of a character is, and where it ends, or -1 and `start`.
+
+        Outside code, it may be an entity, such as `&#91;` for a "[" that would otherwise start a link.
+        """
+        at = start
+        while at < min(start + 16, len(self.content)):
+            entity = None if in_code else ENTITY.match(self.content, at)
+            written = html.unescape(entity[0]) if entity else ""
+            if entity and written != entity[0]:
+                if written.startswith(ch):
+                    return at, entity.end()
+                at = entity.end()
+            elif self.content[at] == ch:
+                return at, at + 1
+            else:
+                at += 1
+        return -1, start
 
     def _code_span(self, opening: int) -> tuple[int, int]:
         """Where the content starts, and the end, of the code span whose first backtick is at `opening`."""
@@ -224,11 +238,6 @@ def _html_lines(tok, src_lines: list[str]) -> list[str]:
     return out
 
 
-def _key_line(lines: list[str], key: str) -> int:
-    """The line of a front-matter key, or the first line of the front matter."""
-    return next((i for i, ln in enumerate(lines, 1) if re.search(rf"\b{re.escape(key)}\s*:", ln)), 1)
-
-
 def _strings(value) -> list[str]:
     """A front-matter list; a single value is a list of one."""
     if value is None:
@@ -249,26 +258,28 @@ def _references(env: dict, source: str, starts: list[int]) -> list[Link]:
     return out
 
 
-def _page_settings(front_matter, src_lines: list[str]) -> dict[str, Any]:
+def _page_settings(front_matter) -> dict[str, Any]:
     """What the front matter of a page sets, as arguments for `Page`."""
-    lines = src_lines[:front_matter.map[1]]
+    above = front_matter.map[0] + 1   # the lines before its text
     try:
-        front = YAML(typ="safe").load(front_matter.content)
-    except Exception as e:
-        line, problem = yaml_problem(e)
-        message = f"The front matter isn't valid YAML, so wutt can't read this page's settings: {problem}"
-        return {"settings_problems": [SettingsProblem(front_matter.map[0] + 1 + line, message, [])]}
+        front, lines = yaml_files.parse(front_matter.content)
+    except yaml_files.YamlError as e:
+        message = f"The front matter isn't valid YAML, so wutt can't read this page's settings: {e.problem}"
+        return {"settings_problems": [SettingsProblem(above + e.line, message, [])]}
     settings = front.get("wutt") if isinstance(front, dict) else None
+
+    def line(key: str) -> int:
+        """The line of a page setting. Other tools may have a key of the same name."""
+        return above + lines.get(f"wutt.{key}", lines.get("wutt", 1))
     if settings is None:
         return {}
     if not isinstance(settings, dict):
         return {"settings_problems": [SettingsProblem(
-            _key_line(lines, "wutt"), "`wutt` must be a mapping, so wutt ignores it.",
+            line(""), "`wutt` must be a mapping, so wutt ignores it.",
             ["write it as `wutt: {requires: [a.md]}`"])]}
-    return {"requires": _strings(settings.get("requires")), "requires_line": _key_line(lines, "requires"),
-            "ignore": _strings(settings.get("ignore")), "ignore_line": _key_line(lines, "ignore"),
-            "settings_problems": [unknown_setting(_key_line(lines, str(key)), str(key))
-                                  for key in settings if key not in PAGE_SETTINGS]}
+    return {"requires": _strings(settings.get("requires")), "requires_line": line("requires"),
+            "ignore": _strings(settings.get("ignore")), "ignore_line": line("ignore"),
+            "settings_problems": [unknown_setting(line(key), key) for key in settings if key not in PAGE_SETTINGS]}
 
 
 def parse_markdown(path: Path, rel: str) -> Page:
@@ -287,7 +298,7 @@ def parse_markdown(path: Path, rel: str) -> Page:
                 marker.next_lines = (tok.map[0] + 1, tok.map[1])
             waiting = []
         if tok.type == "front_matter":
-            settings = _page_settings(tok, src_lines)
+            settings = _page_settings(tok)
         elif tok.type == "html_block" and tok.map:
             html_blocks, html_markers, still_waiting = parse_fragment(source, starts, tok.map[0] + 1,
                                                                       _html_lines(tok, src_lines))

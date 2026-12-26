@@ -98,6 +98,12 @@ def test_config_errors(repo, text, match):
      "wutt.yaml:5: per-file-rules take levels only; set options under `rules`"),
     ("version: 1\nper-file-rules:\n  'log/**':\n    O101: warn\n    X1: off\n",
      "wutt.yaml:5: 'X1' is not a rule, rule name, category or 'all'"),
+    ("version: 1\nfix:\n  unfixable:\n    - V101\n    - rejected-from\n",
+     "wutt.yaml:5: 'rejected-from' is not a rule, rule name, category or 'all'"),
+    ("version: 1\nexclude: [log/, '!']\n", "wutt.yaml:2: exclude: '!' is not a pattern as in .gitignore"),
+    ("version: 1\ninclude: ['\\']\n", "wutt.yaml:2: include: '\\' is not a pattern as in .gitignore"),
+    ("version: 1\nper-file-rules:\n  '!': {O: off}\n",
+     "wutt.yaml:2: per-file-rules: '!' is not a pattern as in .gitignore"),
 ])
 def test_config_errors_say_where(repo, text, message):
     with pytest.raises(ConfigError) as e:
@@ -119,9 +125,11 @@ def test_unknown_command_line_selector(repo):
 
 
 def test_false_is_off_in_rules_and_per_file_rules(repo):
-    s = settings(repo, "version: 1\nrules:\n  O104: false\nper-file-rules:\n  'log/**': {O101: false}\n")
+    s = settings(repo, "version: 1\nrules:\n  O104: false\n  O102: {level: false}\nper-file-rules:\n"
+                       "  'log/**': {O101: false}\n")
     assert s.explain(R["O104"]) == ("off", "wutt.yaml:3")
-    assert s.explain(R["O101"], "log/a.md") == ("off", "wutt.yaml:5")
+    assert s.explain(R["O102"]) == ("off", "wutt.yaml:4")          # the schema allowed it, but wutt didn't
+    assert s.explain(R["O101"], "log/a.md") == ("off", "wutt.yaml:6")
 
 
 def test_config_show_names_the_source_of_every_setting(repo, snapshot):

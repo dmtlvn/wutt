@@ -148,6 +148,42 @@
   list([
   ])
 # ---
+# name: test_scenario[config/page-settings-are-found-behind-another-tools]
+  list([
+    dict({
+      'at': 'docs/a.md:7:1',
+      'code': 'O112',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'f5bc62decc4207f4',
+      'fix': None,
+      'level': 'error',
+      'message': "'level' is not a page setting, so wutt ignores it.",
+      'term': None,
+      'ways': list([
+        'use requires or ignore',
+      ]),
+    }),
+    dict({
+      'at': 'docs/a.md:6:1',
+      'code': 'I103',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'd6b66ea4f5de6550',
+      'fix': None,
+      'level': 'warn',
+      'message': "'V10' is not a rule, rule name, category or 'all', so the page ignores nothing for it.",
+      'term': None,
+      'ways': list([
+        '`wutt rule --all` lists the rules',
+      ]),
+    }),
+  ])
+# ---
 # name: test_scenario[config/per-file-rules-override-the-project-level]
   list([
     dict({
@@ -1120,6 +1156,42 @@
   list([
   ])
 # ---
+# name: test_scenario[glossary/regex-too-slow-for-its-own-tests]
+  list([
+    dict({
+      'at': 'docs/glossary/alpha.yaml:4:1',
+      'code': 'G105',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '04245e515d0c2249',
+      'fix': None,
+      'level': 'error',
+      'message': '/(x|xx)+y/ took too long on its example "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", so wutt can\'t tell whether it matches.',
+      'term': 'alpha',
+      'ways': list([
+        'simplify the pattern: avoid nested quantifiers such as (a+)+',
+      ]),
+    }),
+    dict({
+      'at': 'docs/glossary/alpha.yaml:4:1',
+      'code': 'G105',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '04245e515d0c2249',
+      'fix': None,
+      'level': 'error',
+      'message': '/(x|xx)+y/ took too long on its counterexample "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", so wutt can\'t tell whether it matches.',
+      'term': 'alpha',
+      'ways': list([
+        'simplify the pattern: avoid nested quantifiers such as (a+)+',
+      ]),
+    }),
+  ])
+# ---
 # name: test_scenario[glossary/regex-too-slow-to-compare-with-a-form]
   list([
     dict({
@@ -1185,6 +1257,26 @@
       'ways': list([
         'narrow the rejected form',
         'or remove the form it matches',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[glossary/rejected-regex-too-slow-to-compare-with-a-form]
+  list([
+    dict({
+      'at': 'docs/glossary/alpha.yaml:4:1',
+      'code': 'G106',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '34f714c534653ddd',
+      'fix': None,
+      'level': 'error',
+      'message': 'The rejected form "(x|xx)+y" took too long on "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", a form of \'long\', so wutt can\'t tell whether it matches that.',
+      'term': 'alpha',
+      'ways': list([
+        'simplify the pattern: avoid nested quantifiers such as (a+)+',
       ]),
     }),
   ])
@@ -2723,6 +2815,26 @@
       'term': None,
       'ways': list([
         'correct the path; paths are relative to the docs folder',
+      ]),
+    }),
+  ])
+# ---
+# name: test_scenario[order/cycle-is-reported-at-wutts-own-requires]
+  list([
+    dict({
+      'at': 'docs/a.md:7:1',
+      'code': 'O105',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'a9f4ba4cfad194fc',
+      'fix': None,
+      'level': 'error',
+      'message': 'Reading-order cycle: a.md → b.md → a.md (each page requires the one before it).',
+      'term': None,
+      'ways': list([
+        "drop one `requires` edge: a page that needs a later page's content should link to it instead",
       ]),
     }),
   ])
