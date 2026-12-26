@@ -4,13 +4,13 @@ wutt:
 ---
 # Writing rules
 
-Every project eventually has a question about its docs that no built-in rule asks. In wutt, the answer is another rule. This page shows how to write one, as a local plugin or as a contribution to wutt.
+Every project eventually has a question about its docs that no built-in rule asks. In wutt, the answer is another rule. This page shows how to write one, for your own project or as a contribution to wutt.
 
 The interface for rules is unstable: any release of wutt may change it. A project with rules of its own should therefore install a fixed version of wutt, and run `wutt rule --test` after each upgrade.
 
 ## A rule is one module
 
-Here is a complete rule that a project could keep in `tools/wutt_local.py`:
+A file with a project's own rules is called a [plugin](def:plugin). It is an ordinary Python file, and one plugin can hold several rules. Here is a complete rule that a project could keep in `tools/wutt_local.py`:
 
 ````python
 from wutt.rules import Rule, rule
@@ -57,9 +57,9 @@ wutt plugin add tools/wutt_local.py
 
 ### Registering a plugin
 
-A plugin is Python code, and it runs with all your permissions. `wutt.yaml` comes with the repository, so it can only say which plugins the project needs. Whether they may run on your computer is your decision, and `wutt plugin add` is how you make it. The command shows what it is about to register, and asks. Register only a plugin whose source you trust.
+A plugin runs with all your permissions. `wutt.yaml` comes with the repository, so it can only say which plugins the project needs. Whether they may run on your computer is your decision, and `wutt plugin add` is how you make it. The command shows what it is about to register, and asks. Register only a plugin whose source you trust.
 
-wutt copies the plugin to a folder in your home, and runs only that copy. So a new version of the plugin, from you or from a branch that you check out, doesn't run until you register it again. wutt then shows what has changed. The same plugin in another worktree or clone needs no second registration.
+wutt copies the plugin to a folder in your home, and runs only that copy. So a new version of the plugin, from you or from a branch that you check out, doesn't run until you register it again. wutt then shows what has changed. The same plugin in another Git worktree or clone needs no second registration.
 
 Everybody who works on the project registers its plugins once, and so does [CI](adopting.md#in-ci). Until then, `wutt check` stops with exit code 2, because a check without some of its rules could pass by mistake. The [agent hooks](term:hook) go on with the other rules and tell you what they left out. Commands that need no rules, such as `wutt scope` and `wutt render`, never run a plugin.
 

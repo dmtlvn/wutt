@@ -109,7 +109,7 @@ wutt plugin list                  # every registered plugin, and whether it has 
 wutt plugin remove PATH           # stop running it
 ```
 
-wutt runs a plugin file only after you have [registered](../writing-rules.md#registering-a-plugin) it. `PATH` is a Python file, or a folder with an `__init__.py`. `add` shows the files, or what has changed in them since the last time, and asks. `--yes` answers for you, for example in CI. Without an answer, it registers nothing and exits with 1.
+wutt runs a [plugin](term:plugin) file only after you have [registered](../writing-rules.md#registering-a-plugin) it. `PATH` is a Python file, or a folder with an `__init__.py`. `add` shows the files, or what has changed in them since the last time, and asks. `--yes` answers for you, for example in CI. Without an answer, it registers nothing and exits with 1.
 
 The copies that wutt runs are in `plugins`, in wutt's own folder: `~/Library/Application Support/wutt` on macOS, `~/.config/wutt` on Linux and `%APPDATA%\wutt` on Windows. `remove` deletes every version that came from `PATH`, and leaves your own file alone.
 
@@ -131,7 +131,7 @@ This command is unstable: any release may change what it writes.
 
 It also writes a `glossary.md`, or `glossary.html` for docs written in HTML only, with every term, its summary and where it is defined. If the docs already have a file with that name, the generated page is `_glossary.md` or `_glossary.html`.
 
-A MkDocs site doesn't need this command: a [plugin](../publishing.md) does the same during the build.
+A MkDocs site doesn't need this command: there, wutt [does the same during the build](../publishing.md).
 
 ## wutt export
 

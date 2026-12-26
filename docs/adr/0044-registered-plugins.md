@@ -14,7 +14,7 @@ To read the plugin first didn't help for certain. Python can keep a compiled cop
 
 - **wutt runs a plugin file only if the user has registered it with `wutt plugin add`.** This is so for every command, in the hooks and in CI. The command says what registering means, shows the files or what has changed in them, and asks.
 - **Registering copies the source to a folder in the user's home, and wutt runs only that copy.** A plugin with several files is a folder, and is copied as a whole.
-- **A plugin is known by its content.** After a change, it isn't registered any more. The same plugin in another worktree is.
+- **A plugin is known by its content.** After a change, it isn't registered any more. The same plugin in another Git worktree is.
 - **`plugins` in `wutt.yaml` still says which rules a project needs.** If a plugin isn't registered, `wutt check` stops with exit code 2. The hooks go on with the other rules and tell the user, because an agent can't decide this for the user.
 - **An installed package needs no registration.** Whoever installed it has already made that decision ([0029](0029-rules-from-packages.md)).
 
