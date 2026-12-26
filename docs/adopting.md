@@ -42,6 +42,12 @@ jobs:
       - run: wutt check --output-format github
 ```
 
+If the project has a [plugin](writing-rules.md#registering-a-plugin) with rules of its own, the job has to register it before the check, in the version that it checks out:
+
+```yaml
+      - run: wutt plugin add tools/wutt_local.py --yes
+```
+
 ## With pre-commit
 
 The order rules need the whole doc set, so the hook checks everything rather than the changed files:

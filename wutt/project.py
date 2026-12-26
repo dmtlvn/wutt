@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 import posixpath
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from pathlib import Path
 
 import pathspec
 
-from . import files, plugins
+from . import files, plugins, registry
 from .config import CONFIG_NAME, Config, ConfigError, find_config, load_config, matches
 from .facts import Facts
 from .glossary import ENTRY_FILES, load_glossary
@@ -71,23 +71,54 @@ def locate(config_path: Path | None = None, start: Path | None = None) -> tuple[
     return path, config, lines
 
 
-def load_rules(path: Path, config: Config, lines: dict[str, int]) -> RuleSet:
-    """The built-in rules and those of the project with this `wutt.yaml`."""
+def load_rules(path: Path, config: Config, lines: dict[str, int], skip_unregistered: bool = False) -> RuleSet:
+    """The built-in rules and those of the project with this `wutt.yaml`.
+
+    A plugin that the user hasn't registered is an error, or is left out and named in the `missing` of the result.
+    """
     where = f"{path.name}:{lines.get('plugins', 1)}: plugins"
     own = [p for p in config.plugins if "/" in p or p.endswith(".py")]
+    copies: dict[Path, Path] = {}
+    missing = []
     try:
-        return plugins.load([(path.parent / p).resolve() for p in own], [p for p in config.plugins if p not in own])
+        for name in own:
+            plugin = registry.read((path.parent / name).resolve())
+            if copy := registry.find(plugin):
+                copies[copy] = plugin.path
+            elif skip_unregistered:
+                missing.append(registry.why_not(plugin, name))
+            else:
+                raise ConfigError(f"{where}: {registry.why_not(plugin, name)}")
+        return plugins.load(copies, [p for p in config.plugins if p not in own], missing)
+    except ConfigError:
+        raise
+    except registry.NotAPlugin as e:
+        raise ConfigError(f"{where}: {name} {e}") from None
     except plugins.NoSuchPackage as e:
         raise ConfigError(f"{where}: {e}") from None
     except Exception as e:
-        raise ConfigError(f"{where}: {type(e).__name__}: {e}") from None
+        raise ConfigError(f"{where}: {type(e).__name__}: {e}{_left_behind(e, copies.values())}") from None
 
 
-def load(config_path: Path | None = None, start: Path | None = None, use: RuleSet | None = None) -> Facts:
-    """Read a project. `use` takes the place of the rules that its settings name."""
+def _left_behind(error: Exception, originals: Iterable[Path]) -> str:
+    """What to do if a plugin imports a file next to it, which isn't in the copy that wutt runs."""
+    wanted = (error.name or "").partition(".")[0] if isinstance(error, ModuleNotFoundError) else ""
+    for path in originals:
+        if wanted and ((path.parent / f"{wanted}.py").is_file() or (path.parent / wanted).is_dir()):
+            return (f". wutt runs a copy of {path.name} without the files next to it. To use several files, put them "
+                    "in a folder with an `__init__.py`, and list the folder.")
+    return ""
+
+
+def load(config_path: Path | None = None, start: Path | None = None, use: RuleSet | None = None,
+         skip_unregistered: bool = False) -> Facts:
+    """Read a project. `use` takes the place of the rules that its settings name.
+
+    `skip_unregistered` is for whoever can go on without a plugin and says so. A check has to stop.
+    """
     path, config, lines = locate(config_path, start)
     root = path.parent
-    rule_set = use or load_rules(path, config, lines)
+    rule_set = use or load_rules(path, config, lines, skip_unregistered)
     glossary = load_glossary(folders(root, config)[1], root,
                              config.matching.common_word_zipf, config.matching.regex_timeout_ms / 1000)
     pages = {d: _parse(p, posixpath.normpath(posixpath.join(config.docs, d)))

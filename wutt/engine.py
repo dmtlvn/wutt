@@ -15,7 +15,7 @@ from .config import LEFT_OUT, CheckError, Settings
 from .diagnostics import OFF, Diagnostic, plural, replace_spans
 from .facts import Facts
 from .parse import Marker
-from .rules import MarkerRule, Rule, RuleSet
+from .rules import MarkerRule, Rule, RuleSet, original
 from .text import normalise
 
 
@@ -79,7 +79,7 @@ def _reports(rule: Rule, facts: Facts, settings: Settings, unused: set[Marker] |
         module = sys.modules.get(type(rule).__module__)   # gone if another project's plugins have run since
         own = [c for c in calls if module and c.filename == module.__file__]
         at = own[-1] if own else calls[-1]
-        path = Path(at.filename)
+        path = original(Path(at.filename), settings.rules.originals)
         where = path.relative_to(facts.root).as_posix() if path.is_relative_to(facts.root) else str(path)
         raise CheckError(f"rule {rule.code} {rule.name} failed at {where}:{at.lineno}: {type(e).__name__}: {e}") from e
 
@@ -105,8 +105,11 @@ def _apply_markers(found: list[Diagnostic], facts: Facts, rules: RuleSet) -> tup
 def _can_be_judged(m: Marker, settings: Settings, doc_rel: str) -> bool:
     """Whether a marker that silenced nothing is known to be needed by nobody.
 
-    It isn't if every rule it names is off on its page, nor if it may be there for a rule that `--ignore` left out.
+    It isn't if every rule it names is off on its page, nor if it may be there for a rule that `--ignore` left out or
+    that comes from a plugin which didn't run.
     """
+    if settings.rules.missing:
+        return False
     named = [settings.rules.resolve(s) for s in m.selectors]
     covered = [r for rs in named or [settings.rules] for r in rs if not issubclass(r, MarkerRule)]
     if any(settings.explain(r, doc_rel)[1] == LEFT_OUT for r in covered):

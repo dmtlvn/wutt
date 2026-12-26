@@ -219,7 +219,7 @@ def test_rule_command(repo, tmp_path):
 
 
 def test_rule_test_reports_a_broken_plugin_example(repo):
-    repo.write("tools/plugin.py", '''
+    repo.plugin('''
         from wutt.rules import Rule, rule
 
         @rule("LOCAL901", "always-fires", "warn")
@@ -238,7 +238,6 @@ def test_rule_test_reports_a_broken_plugin_example(repo):
                 for pf in facts.pages.values():
                     yield self.at_line(pf.rel, 1, "Fired.")
         ''')
-    repo.write("wutt.yaml", "version: 1\nplugins: [tools/plugin.py]\n")
     repo.write("docs/a.md", "Text.\n")
     assert "LOCAL901" in repo.codes()
     res = repo.cli("rule", "LOCAL901", "--test")
@@ -320,12 +319,11 @@ def test_text_that_windows_cannot_encode(repo):
 
 def test_rules_that_cannot_be_loaded_do_not_pass_their_tests(repo):
     """It tested the built-in rules instead, and said that all was well."""
-    repo.write("wutt.yaml", "version: 1\nplugins: [tools/plugin.py]\n")
-    repo.write("tools/plugin.py", "import no_such_module\n")
+    repo.plugin("import no_such_module\n")
     res = repo.cli("rule", "--test")
     assert res.exit_code == 2
     assert res.output == "wutt: wutt.yaml:2: plugins: ModuleNotFoundError: No module named 'no_such_module'\n"
-    repo.write("tools/plugin.py", "")
+    repo.plugin("")
     repo.write("wutt.yaml", "version: 1\nplugins: [tools/plugin.py]\nrules: {nope: warn}\n")
     assert repo.cli("rule", "--test", "O101").exit_code == 0     # the rules are all there, only a setting is wrong
 
@@ -379,8 +377,7 @@ def test_a_term_with_one_form_that_counts_is_looked_for(repo):
 
 
 def test_rule_test_names_the_line_where_a_rule_fails(repo):
-    repo.write("wutt.yaml", "version: 1\nplugins: [tools/plugin.py]\n")
-    path = repo.write("tools/plugin.py", '''
+    path = repo.plugin('''
         from wutt.rules import Rule, rule
 
         @rule("LOCAL904", "fails", "warn")
@@ -533,7 +530,7 @@ def test_render_variants(repo):
 def test_a_bug_in_wutt_does_not_look_like_an_error_in_the_docs(monkeypatch, capsys):
     """Exit code 1 says that the docs have errors."""
     from wutt import cli
-    monkeypatch.setattr(cli, "load", lambda config: 1 / 0)
+    monkeypatch.setattr(cli, "load", lambda *args, **options: 1 / 0)
     monkeypatch.setattr("sys.argv", ["wutt", "check"])
     with pytest.raises(SystemExit) as e:
         cli.main()

@@ -27,6 +27,17 @@ class Repo:
         path.write_text(textwrap.dedent(text).lstrip("\n"), encoding="utf-8")
         return path
 
+    def plugin(self, text: str, rel: str = "tools/plugin.py") -> Path:
+        """Write a plugin, name it in the settings, and register it."""
+        self.write("wutt.yaml", f"version: 1\nplugins: [{rel}]\n")
+        path = self.write(rel, text)
+        self.register(rel)
+        return path
+
+    def register(self, rel: str) -> None:
+        res = self.cli("plugin", "add", rel, "--yes")
+        assert res.exit_code == 0, res.output
+
     def read(self, rel: str) -> str:
         return (self.root / rel).read_text(encoding="utf-8")
 
@@ -54,6 +65,20 @@ class Repo:
             return CliRunner().invoke(app, list(args), input=stdin)
         finally:
             os.chdir(cwd)
+
+
+def set_home(monkeypatch, folder: Path) -> None:
+    """Keep the plugins that wutt registers in this folder, on every system."""
+    for name in ("HOME", "USERPROFILE", "XDG_CONFIG_HOME", "APPDATA"):
+        monkeypatch.setenv(name, str(folder))
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _own_home(tmp_path_factory):
+    """No test may see or change what is registered on this computer."""
+    with pytest.MonkeyPatch.context() as m:
+        set_home(m, tmp_path_factory.mktemp("home"))
+        yield
 
 
 @pytest.fixture

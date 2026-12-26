@@ -55,14 +55,14 @@ def _problem(e: Exception) -> str:
     return str(e) if isinstance(e, CheckError) else f"wutt itself failed: {type(e).__name__}: {e}"
 
 
-def _once(call: HookCall, text: str) -> str:
-    """A text that a session needs to hear only once, or nothing if it has."""
+def _once(call: HookCall, text: str, name: str = "failed") -> str:
+    """A text that a session needs to hear only once, or nothing if it has. Each `name` has a last text of its own."""
     config = find_config(call.cwd)
     if config is None or not call.session:
         return text
-    if recall(config.parent, "failed", call.session) == text:
+    if recall(config.parent, name, call.session) == text:
         return ""
-    remember(config.parent, "failed", call.session, text, MAX_SESSIONS)
+    remember(config.parent, name, call.session, text, MAX_SESSIONS)
     return text
 
 
@@ -74,9 +74,10 @@ def _json_object(text: str) -> dict:
     return data if isinstance(data, dict) else {}
 
 
-def _check(config: Path) -> list[Diagnostic]:
-    facts = load(config)
-    return run(facts, Settings.from_facts(facts)).diagnostics
+def _check(config: Path) -> tuple[list[Diagnostic], tuple[str, ...]]:
+    """What is wrong in the docs, and why plugins didn't run if the user hasn't registered them (ADR 0044)."""
+    facts = load(config, skip_unregistered=True)
+    return run(facts, Settings.from_facts(facts)).diagnostics, facts.rules.missing
 
 
 # -- after an edit --------------------------------------------------------------------
@@ -117,7 +118,7 @@ def _check_edit(call: HookCall, config: Path, paths: list[Path], since: float) -
             review.note(root, call.session, [p for p in pages if p.is_file()],
                         [p for p in pages if not p.exists()], since)
         watch.answered_for(root, docs)
-        diags = _check(config)
+        diags, _ = _check(config)   # the user hears of the plugins when the agent stops
     except CheckError as e:
         if docs or any(p == config or is_page_name(p.name) for p in paths):
             _note_edited(call, root)   # so that the user hears of it if the agent leaves it like this
@@ -198,7 +199,7 @@ def _note_edited(call: HookCall, root: Path) -> None:
 
 def _errors_of_nobody(config: Path) -> str:
     """What the user should hear when wutt can't remember which sessions changed the docs."""
-    errors = [d for d in _check(config) if d.level == ERROR]
+    errors = [d for d in _check(config)[0] if d.level == ERROR]
     if not errors:
         return ""
     which = "error" if len(errors) == 1 else f"{len(errors)} errors"
@@ -216,15 +217,19 @@ def _at_stop(call: HookCall, ask: bool) -> tuple[str, str]:
         return "", _errors_of_nobody(config)
     # Without a session ID, wutt can't tell who edited what, so it checks the project.
     roots = _last_checks(home, call.session) if call.session else [str(home)]
-    reports, told = [], []
+    reports, told, missing = [], [], []
     for root in map(Path, roots):
         if not (root / CONFIG_NAME).is_file():
             continue   # a worktree that is gone
         try:
-            errors = [d for d in _check(root / CONFIG_NAME) if d.level == ERROR]
+            diags, left_out = _check(root / CONFIG_NAME)
         except Exception as e:   # the agent can't always repair this, so it isn't held
             told.append(f"wutt couldn't check the docs: {_problem(e)}")
             continue
+        if left_out:
+            missing.append(f"wutt checked the docs in {root} without some of the project's own rules. "
+                           + " ".join(left_out))
+        errors = [d for d in diags if d.level == ERROR]
         fingerprints = sorted(d.fingerprint for d in errors)
         previous = recall(root, "held", call.session or "")
         noted = remember(root, "held", call.session or "", fingerprints, MAX_SESSIONS)
@@ -241,4 +246,6 @@ def _at_stop(call: HookCall, ask: bool) -> tuple[str, str]:
         reports.append(f"wutt: the docs have {plural(len(errors), 'error')} from rules this project made mandatory. "
                        "Fix them before finishing. If a rule can't be satisfied without making the docs worse, stop "
                        f"and say why instead of working around it.\n{format_agent(errors)}")
-    return "\n".join(reports), "\n".join(told)
+    if missing and not reports:   # the user hears nothing while the agent is held
+        told.append(_once(call, "\n".join(missing), "missing"))
+    return "\n".join(reports), "\n".join(t for t in told if t)

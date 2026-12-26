@@ -45,11 +45,31 @@ class TitleTermElsewhere(Rule):
                                   ways=["define it on this page", "or retitle the page"])
 ````
 
-To load it, list it in `wutt.yaml`:
+To use it, list it in `wutt.yaml`, and register it on your computer:
 
 ```yaml
 plugins: [tools/wutt_local.py]
 ```
+
+```sh
+wutt plugin add tools/wutt_local.py
+```
+
+### Registering a plugin
+
+A plugin is Python code, and it runs with all your permissions. `wutt.yaml` comes with the repository, so it can only say which plugins the project needs. Whether they may run on your computer is your decision, and `wutt plugin add` is how you make it. The command shows what it is about to register, and asks. Register only a plugin whose source you trust.
+
+wutt copies the plugin to a folder in your home, and runs only that copy. So a new version of the plugin, from you or from a branch that you check out, doesn't run until you register it again. wutt then shows what has changed. The same plugin in another worktree or clone needs no second registration.
+
+Everybody who works on the project registers its plugins once, and so does [CI](adopting.md#in-ci). Until then, `wutt check` stops with exit code 2, because a check without some of its rules could pass by mistake. The [agent hooks](term:hook) go on with the other rules and tell you what they left out. Commands that need no rules, such as `wutt scope` and `wutt render`, never run a plugin.
+
+A plugin can have several files. Put them in a folder with an `__init__.py`, which imports the modules with the rules, as in `from . import titles`. Then list and register the folder:
+
+```yaml
+plugins: [tools/wutt_local]
+```
+
+### Rules from a package
 
 A Python package can bring rules, too. It names the modules that define them in an entry point, which is a list in the package's metadata that other programs can look up. wutt looks for the one called `wutt.rules`. In the package's `pyproject.toml`, it looks like this:
 
@@ -58,15 +78,13 @@ A Python package can bring rules, too. It names the modules that define them in 
 rules = "our_docs_rules"
 ```
 
-Installing the package isn't enough: a project that wants the rules names the package under `plugins`, as it would for pip. A name with a slash, or one that ends in `.py`, is a file, and any other name is a package:
+A package needs no registration, because you have installed it yourself. But installing it isn't enough: a project that wants the rules names the package under `plugins`, as it would for pip. A name with a slash, or one that ends in `.py`, is a file or a folder, and any other name is a package:
 
 ```yaml
 plugins: [tools/wutt_local.py, our-docs-rules]
 ```
 
-A plugin is Python code, and every wutt command in the project runs it, including the [agent hooks](term:hook). So review `plugins` in a repository you don't know before running wutt there, as you would its build scripts.
-
-The parts of a rule:
+## The parts of a rule
 
 | Part | Purpose |
 |---|---|

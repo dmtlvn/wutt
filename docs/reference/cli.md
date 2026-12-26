@@ -11,6 +11,7 @@ Every command looks for `wutt.yaml` in the current folder and its parents, or ta
 | [`wutt ignores`](#wutt-ignores) | List every [ignore marker](term:ignore_marker) |
 | [`wutt spine`](#wutt-spine) | Show the [reading order](term:spine) |
 | [`wutt term`](#wutt-term) | Show, add, rename or deprecate terms |
+| [`wutt plugin`](#wutt-plugin) | Register the plugins that wutt may run |
 | [`wutt render`](#wutt-render) | Write the docs as standard Markdown or HTML |
 | [`wutt export`](#wutt-export) | Export the terms and links as JSON |
 | [`wutt init`](#wutt-init) | Set up a project |
@@ -45,7 +46,7 @@ The formats:
 
 Lines and columns count from 1. A column counts characters, not bytes, and a byte-order mark at the start of a file doesn't count. The version goes up when something in the JSON is removed or changes its meaning, not when something is added.
 
-The exit code is 0 when there are no errors, 1 when there are, and 2 when wutt couldn't run, for example because the docs folder doesn't exist or a rule of your own failed.
+The exit code is 0 when there are no errors, 1 when there are, and 2 when wutt couldn't run, for example because the docs folder doesn't exist, a rule of your own failed, or a plugin isn't [registered](#wutt-plugin).
 
 ## wutt rule
 
@@ -99,6 +100,18 @@ wutt term deprecate ID [--by NEW]
 ```
 
 `list` prints every term. With `--undetected`, it prints only the terms that wutt doesn't look for in plain text, with the reason and the number of uses without a link. `show` finds a term by its ID, a form or a [rejected form](term:rejected_form), and prints its entry, its [definition site](term:definition_site), and how often each page mentions and highlights it. `new` validates and writes a term entry. `rename` changes a [term ID](term:term_id) in the [glossary](term:glossary) and in every `def:`, `term:` and `fwd:` link. If it can't update a link, because the ID is written with a backslash for example, it names the line and exits with 1. `deprecate` sets the entry's `deprecated` field.
+
+## wutt plugin
+
+```sh
+wutt plugin add PATH [--yes]      # register a plugin on this computer
+wutt plugin list                  # every registered plugin, and whether it has changed since
+wutt plugin remove PATH           # stop running it
+```
+
+wutt runs a plugin file only after you have [registered](../writing-rules.md#registering-a-plugin) it. `PATH` is a Python file, or a folder with an `__init__.py`. `add` shows the files, or what has changed in them since the last time, and asks. `--yes` answers for you, for example in CI. Without an answer, it registers nothing and exits with 1.
+
+The copies that wutt runs are in `plugins`, in wutt's own folder: `~/Library/Application Support/wutt` on macOS, `~/.config/wutt` on Linux and `%APPDATA%\wutt` on Windows. `remove` deletes every version that came from `PATH`, and leaves your own file alone.
 
 ## wutt render
 

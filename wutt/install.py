@@ -10,6 +10,7 @@ from . import files, skill
 from .agents import Agent, HookEntry, part
 from .config import CONFIG_NAME, Config, ConfigError, load_config
 from .project import load
+from .rules import built_in
 
 OLD_MATCHERS = ("Edit|Write", "apply_patch")   # what wutt 0.9 wrote, before the hooks saw shell commands
 
@@ -88,5 +89,5 @@ def install_skill(root: Path, agent: Agent, wutt: str) -> bool:
     """Write the skill, unless there is a copy, which the user may have changed. Returns whether it wrote one."""
     if skill.path_in(root / agent.skills).exists():
         return False
-    skill.install(load(root / CONFIG_NAME), root / agent.skills, wutt)
+    skill.install(load(root / CONFIG_NAME, use=built_in()), root / agent.skills, wutt)
     return True

@@ -30,6 +30,8 @@ class UnknownIgnoreSelector(MarkerRule):
     """
 
     def check_markers(self, facts, unused):
+        if facts.rules.missing:
+            return   # it may be a rule of a plugin that didn't run
         for pf in facts.pages.values():
             page = pf.page
             found = [(m.line, s, "marker", page.source[m.src_start:m.src_end])

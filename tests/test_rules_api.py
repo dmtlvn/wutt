@@ -1,6 +1,5 @@
 """Registering rules, and loading plugins."""
 
-import os
 import re
 import sys
 
@@ -22,15 +21,6 @@ def test_rule_registration_errors():
     assert built_in["O101"].name == "undefined-term"
 
 
-def test_plugin_that_is_not_python_is_a_clean_error(tmp_path):
-    r = Repo(tmp_path)
-    (tmp_path / "docs").mkdir()
-    r.write("wutt.yaml", "version: 1\nplugins: [tools/plugin.txt]\n")
-    r.write("tools/plugin.txt", "not python")
-    res = r.cli("check")
-    assert res.exit_code == 2 and "can't load plugin" in res.output
-
-
 def test_rules_from_a_package_and_from_modules_a_plugin_imports(repo, monkeypatch):
     """Python runs an imported module only once, but a project is loaded again after each fix, and a package or a
     helper may serve two projects."""
@@ -50,9 +40,9 @@ def test_rules_from_a_package_and_from_modules_a_plugin_imports(repo, monkeypatc
     direct = repo.write("tools/direct.py", "from wutt_test_helper import Mine\n")
     indirect = repo.write("tools/indirect.py", "import wutt_test_helper\n")
     for plugin in (indirect, indirect, direct):
-        own = {r.code for r in plugins.load([plugin], ["wutt-test-package"])} - {r.code for r in rules.built_in()}
+        own = {r.code for r in plugins.load({plugin: plugin}, ["wutt-test-package"])} - {r.code for r in rules.built_in()}
         assert own == {"PACKAGE1", "HELPER1"}, plugin
-    assert [r.code for r in plugins.load([])] == [r.code for r in rules.built_in()]
+    assert [r.code for r in plugins.load({})] == [r.code for r in rules.built_in()]
 
 
 def install(repo, package, module):
@@ -75,7 +65,7 @@ def test_rules_from_a_package_run_only_if_the_settings_name_it(repo, monkeypatch
     install(repo, "wutt-test-named", "wutt_test_named")
     monkeypatch.syspath_prepend(repo.root / "lib")
     repo.write("docs/a.md", "Text.\n")
-    repo.write("tools/plugin.py", "")
+    repo.plugin("")
     for named, runs in (("[]", False), ("[tools/plugin.py]", False), ("[wutt-test-named]", True),
                         ("[tools/plugin.py, wutt_test_named]", True)):
         repo.write("wutt.yaml", f"version: 1\nplugins: {named}\n")
@@ -103,19 +93,20 @@ def test_each_project_has_its_own_version_of_the_modules_its_plugin_imports(tmp_
     monkeypatch.setattr("sys.path", [*sys.path])
     for name in ("one", "two"):
         r = Repo(tmp_path / name)
-        r.write("wutt.yaml", "version: 1\nplugins: [tools/plugin.py]\n")
+        r.write("wutt.yaml", "version: 1\nplugins: [tools/own]\n")
         r.write("docs/a.md", "Text.\n")
         r.write("docs/glossary/tiler.yaml", "name: tiler\nsummary: The pass that splits tensors.\n")
-        r.write("tools/plugin.py", f"""
+        r.write("tools/own/__init__.py", f"""
             import sys
             from pathlib import Path
             sys.path.{add}str(Path(__file__).parent))
             import wutt_own_rules.titles
             """)
-        r.write("tools/wutt_own_rules/__init__.py", "")
-        r.write("tools/wutt_own_rules/words.py", f"SAYS = 'I am {name}.'\n")
-        r.write("tools/wutt_own_rules/titles.py", RULE.format(code="LOCAL910", name="own", says="{SAYS}").replace(
+        r.write("tools/own/wutt_own_rules/__init__.py", "")
+        r.write("tools/own/wutt_own_rules/words.py", f"SAYS = 'I am {name}.'\n")
+        r.write("tools/own/wutt_own_rules/titles.py", RULE.format(code="LOCAL910", name="own", says="{SAYS}").replace(
             '"{SAYS}"', "SAYS") + "\nfrom .words import SAYS\n")
+        r.register("tools/own")
     for name in ("one", "two", "one"):
         found = [d.message for d in Repo(tmp_path / name).check() if d.code == "LOCAL910"]
         assert found == [f"I am {name}."]
@@ -128,7 +119,8 @@ def test_installed_modules_are_not_run_again_for_the_next_project(tmp_path, monk
     monkeypatch.syspath_prepend(tmp_path / "lib")
     seen = []
     for name in ("one", "two"):
-        plugins.load([lib.write(f"{name}.py", "import wutt_test_library\n")])
+        path = lib.write(f"{name}.py", "import wutt_test_library\n")
+        plugins.load({path: path})
         seen.append(sys.modules["wutt_test_library"])
     assert seen[0] is seen[1]
 
@@ -142,12 +134,14 @@ def test_a_plugin_may_import_another_one(repo, monkeypatch, order, line):
     repo.write("tools/a.py", line + "\n")
     repo.write("tools/wutt_b.py", RULE.format(code="LOCAL911", name="shared", says="Once."))
     repo.write("wutt.yaml", f"version: 1\nplugins: [tools/{order}]\n".replace("b.py", "wutt_b.py"))
+    for name in ("a", "wutt_b"):
+        repo.register(f"tools/{name}.py")
     assert repo.cli("check").output.count("Once.") == 1
 
 
 def test_one_file_cannot_bring_two_rules_with_one_code(repo):
     text = RULE.format(code="LOCAL912", name="first", says="1") + RULE.format(code="LOCAL912", name="second", says="2")
-    plugin(repo, text)
+    repo.plugin(text)
     res = repo.cli("check")
     assert res.exit_code == 2 and "rule 'LOCAL912' is registered twice" in res.output
 
@@ -165,17 +159,16 @@ def test_a_package_without_rules_is_an_error(repo, monkeypatch):
     assert res.exit_code == 2
     assert res.output == ("wutt: wutt.yaml:2: plugins: the package 'wutt-test-empty' brings no rules, although its "
                           "'wutt.rules' entry point names wutt_test_empty.\n")
-    repo.write("tools/plugin.py", "import wutt_test_full\n")   # it has rules, even if a plugin was first to import it
+    repo.plugin("import wutt_test_full\n")   # it has rules, even if a plugin was first to import it
     repo.write("wutt.yaml", "version: 1\nplugins: [tools/plugin.py, wutt-test-full]\n")
     assert repo.cli("check").output.count("Ran.") == 1
 
 
-def test_a_changed_plugin_is_read_again(repo):
-    plugin(repo, OPTIONS)
+def test_a_plugin_that_was_registered_again_is_read_again(repo):
+    repo.plugin(OPTIONS)
     repo.write("docs/a.md", "Text.\n")
     assert "Looked in the page." in repo.cli("check").output
-    path = repo.write("tools/plugin.py", OPTIONS.replace("Looked in", "Read"))
-    os.utime(path, (1, 1))   # in case both were written within one tick of the clock
+    repo.plugin(OPTIONS.replace("Looked in", "Read"))
     assert "Read the page." in repo.cli("check").output
 
 
@@ -187,8 +180,7 @@ def test_plurals_include_classical_forms():
 def test_plugin_with_an_error_is_a_clean_error(tmp_path):
     r = Repo(tmp_path)
     (tmp_path / "docs").mkdir()
-    r.write("wutt.yaml", "version: 1\nplugins: [tools/plugin.py]\n")
-    r.write("tools/plugin.py", "def broken(:\n")
+    r.plugin("def broken(:\n")
     res = r.cli("check")
     assert res.exit_code == 2 and "plugins: SyntaxError" in res.output
 
@@ -201,8 +193,7 @@ def test_built_in_rules_name_the_version_they_came_with(repo):
 
 
 def test_a_plugin_rule_has_no_version_of_wutt(repo):
-    repo.write("wutt.yaml", "version: 1\nplugins: [tools/plugin.py]\n")
-    repo.write("tools/plugin.py", '''
+    repo.plugin('''
         from wutt.rules import Rule, rule
 
 
@@ -214,11 +205,6 @@ def test_a_plugin_rule_has_no_version_of_wutt(repo):
                 return iter(())
         ''')
     assert "Status: stable\n" in repo.cli("rule", "NOVERSION1").output
-
-
-def plugin(repo, text):
-    repo.write("wutt.yaml", "version: 1\nplugins: [tools/plugin.py]\n")
-    repo.write("tools/plugin.py", text)
 
 
 OPTIONS = '''
@@ -245,7 +231,7 @@ OPTIONS = '''
 
 def test_a_plugin_rule_with_options(repo):
     """An earlier version couldn't show such a rule, nor read its options if the plugin postponed its annotations."""
-    plugin(repo, OPTIONS)
+    repo.plugin(OPTIONS)
     repo.write("docs/a.md", "Text.\n")
     assert "Looked in the page." in repo.cli("check").output
     assert "  scope = 'page'  (default \"page\")  where to look" in repo.cli("rule", "LOCAL903").output
@@ -253,7 +239,7 @@ def test_a_plugin_rule_with_options(repo):
 
 def test_a_plugin_cannot_replace_a_built_in_rule(repo):
     """An earlier version let it, if the classes had the same name, and unknown terms then went unnoticed."""
-    plugin(repo, '''
+    repo.plugin('''
         from wutt.rules import Rule, rule
 
         @rule("R101", "unknown-term", "error")

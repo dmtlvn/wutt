@@ -4,6 +4,13 @@
 
 ### Changed
 
+- **wutt runs a plugin file only after you have registered it on your computer.** Until now, it ran every file that `plugins` in `wutt.yaml` named, also from the agent hooks and in a repository that you had just cloned. If your project has a plugin file:
+  - Run `wutt plugin add tools/rules.py` once on each computer, and again after each change of the file. wutt shows what it is about to register, and asks. Until then, `wutt check` stops with exit code 2, and the hooks check the docs without the plugin's rules and tell you so.
+  - Add the step `wutt plugin add tools/rules.py --yes` to CI, before `wutt check`.
+  - wutt runs a copy of the plugin, without the files next to it. If the plugin imports some of them, put them all in a folder with an `__init__.py`, and list the folder under `plugins`.
+
+  `wutt plugin list` and `wutt plugin remove` show and remove what is registered. Installed packages need no registration. See [ADR 0044](docs/adr/0044-registered-plugins.md).
+- Only `wutt check`, `wutt rule`, `wutt config`, `wutt skill context` and the hooks still load a project's own rules. The other commands never needed them.
 - **`wutt check --output-format json` prints an object, no longer a list.** The list is now under `diagnostics`, next to the `version` of the format and the number of `pages` and `terms` that wutt read. A fix gives the lines and columns to replace, `line`, `col`, `end_line` and `end_col`, instead of `start` and `end`, which were wrong in files with Windows line endings or a byte-order mark. See [ADR 0027](docs/adr/0027-json-output.md).
 - `wutt export json` has a `version`, too.
 - **Rules from an installed package run only if `plugins` in `wutt.yaml` names the package,** as in `plugins: [our-docs-rules]`. Until now, those of every installed package ran as soon as `plugins` listed any file, and never otherwise. See [ADR 0029](docs/adr/0029-rules-from-packages.md).

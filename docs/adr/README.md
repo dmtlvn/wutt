@@ -45,6 +45,7 @@ These records explain why wutt works the way it does. Each one covers a single d
 | [0041](0041-python.md) | wutt is written in Python | accepted |
 | [0042](0042-english-only.md) | wutt understands only English | accepted |
 | [0043](0043-new-rules-start-in-preview.md) | A new question about the docs gets a new code and starts in preview | accepted |
+| [0044](0044-registered-plugins.md) | wutt runs a plugin file only after the user has registered it on this computer | accepted |
 
 ## Numbers no longer used
 

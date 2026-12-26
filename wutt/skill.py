@@ -62,7 +62,7 @@ def context(config_path: Path | None = None, skill_version: str | None = None) -
         out += [(f"This skill was written by wutt {skill_version}, and wutt {__version__} is installed. Tell the "
                  "user that `wutt skill install` updates the skill, and `wutt init --agent` with `claude`, `codex` or "
                  "`antigravity` updates the hooks."), ""]
-    facts = load(config_path)
+    facts = load(config_path, skip_unregistered=True)
     settings = Settings.from_facts(facts)
     cfg = facts.config
     formats = Counter(pf.page.format for pf in facts.pages.values())
@@ -83,6 +83,8 @@ def context(config_path: Path | None = None, skill_version: str | None = None) -
             levels[level].append(f"{cls.code} {cls.name}")
     out += ["", "Mandatory rules, reported as errors: " + (", ".join(levels[ERROR]) or "none") + ".",
             "Reminders, reported as warnings: " + (", ".join(levels[WARN]) or "none") + "."]
+    if facts.rules.missing:
+        out.append(f"This leaves out some of the project's own rules. {' '.join(facts.rules.missing)}")
     if cfg.per_file_rules:
         out.append("Some pages have their own settings; `wutt config show PAGE` shows them.")
     if cfg.term_style == "highlight":
