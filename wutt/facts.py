@@ -296,12 +296,21 @@ class Facts:
             for h in rejects.find(block.views(keep_tagged=True), detected_only=True, where=where):
                 pf.rejects.append(RejectHit(pf, block, bi, h.start, h.end, h.form, h.plural))
 
+    @property
+    def _config_rel(self) -> str:
+        return self.config_path.name if self.config_path else CONFIG_NAME
+
+    def files_read(self) -> list[str]:
+        """The settings, the pages and the term entries, also those that wutt can't read. Paths as in a report."""
+        entries = [*(t.rel for t in self.terms.values()), *(p.rel for p in self.glossary.problems)]
+        return [self._config_rel, *(pf.rel for pf in self.pages.values()), *entries]
+
     def _build_spine(self) -> None:
         edges: list[tuple[str, str, str, int]] = []   # (required, page, declaring file, line)
         for pf in self.pages.values():
             for req in pf.page.requires:
                 edges.append((_norm(req), pf.doc_rel, pf.rel, pf.page.requires_line))
-        cfg_rel = self.config_path.name if self.config_path else CONFIG_NAME
+        cfg_rel = self._config_rel
         for page, reqs in self.config.spine.items():
             line = self.config_lines.get(f"spine.{page}", 1)
             if _norm(page) not in self.pages:
