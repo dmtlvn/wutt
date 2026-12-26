@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import io
 import json
 import sys
@@ -39,6 +40,15 @@ ConfigOpt = Annotated[Optional[Path], typer.Option("--config", "-c", help=f"Path
 def _fail(msg: str) -> NoReturn:
     typer.echo(f"wutt: {msg}", err=True)
     raise typer.Exit(2)
+
+
+@contextlib.contextmanager
+def _writing(path: Path):
+    """Stop with a message if a file that the user named can't be written."""
+    try:
+        yield
+    except OSError as e:
+        _fail(f"can't write '{path.as_posix()}': {e.strerror}")
 
 
 def _one_of(option: str, value: str, choices: tuple[str, ...]) -> None:
@@ -504,11 +514,9 @@ def export(kind: Annotated[str, typer.Argument(help="json")],
     if out is None:
         typer.echo(text)
     else:
-        try:
+        with _writing(out):
             out.parent.mkdir(parents=True, exist_ok=True)
             files.write(out, text + "\n")
-        except OSError as e:
-            _fail(f"can't write '{out.as_posix()}': {e.strerror}")
 
 
 # -- setup and hooks -------------------------------------------------------------------
@@ -585,7 +593,8 @@ def skill_install(folder: Annotated[Optional[Path], typer.Option("--dir", help="
     """Write the skill to DIR/wutt/SKILL.md, replacing an earlier copy."""
     facts = _load(config)
     for target in [folder] if folder else skill.installed(facts.root):
-        path = skill.install(facts, target, command or skill.default_command(facts.root))
+        with _writing(skill.path_in(target)):
+            path = skill.install(facts, target, command or skill.default_command(facts.root))
         typer.echo(f"Wrote {path}.")
 
 

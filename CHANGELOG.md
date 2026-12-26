@@ -44,7 +44,7 @@
 - `{level: false}` under `rules` turns a rule off, as `false` alone does and as `wutt config schema` allows.
 - wutt skipped a page whose suffix is in capitals, such as `README.MD`, without a word. It now reads it, so such pages may get new diagnostics. Patterns under `include`, `exclude` and `per-file-rules` cover these pages too: `*.md` also means `.MD`.
 - `wutt init --agent` ended with a traceback, after it had already written `wutt.yaml`, if a part of the agent's settings had an unexpected form, such as `"hooks": null`. It now names that part and changes nothing.
-- `wutt export json --out` ended with a traceback if the folder of the file didn't exist. It now creates the folder, and says why if it can't write the file.
+- `wutt export json --out` ended with a traceback if the folder of the file didn't exist. It now creates the folder, and says why if it can't write the file. So does `wutt skill install --dir`, which ended with a traceback if a file was in the place of a folder.
 - The agent hooks ended with a traceback, which neither the agent nor you hear about, if the agent sent them something in a form that wutt doesn't know. They now say that the change wasn't checked.
 - A mistake in the front matter of a page was reported at the wrong line if another tool had a key of the same name there. Tags that only another tool knows, such as `!ENV`, no longer keep wutt from reading the page's settings.
 - `wutt term rename` could miss a link that follows a bracket written as `&#91;` or `&#93;`.
