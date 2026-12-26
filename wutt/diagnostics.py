@@ -6,8 +6,15 @@ import difflib
 import hashlib
 import json
 from collections import Counter
+from collections.abc import Callable
 from dataclasses import dataclass, field
+from functools import partial
+from typing import TYPE_CHECKING
 
+if TYPE_CHECKING:
+    from .facts import Facts
+
+JSON_VERSION = 1   # of the output of `check` and `export`; a new one means that something was removed or changed
 ERROR, WARN, OFF = "error", "warn", "off"
 LEVELS = (OFF, WARN, ERROR)
 
@@ -49,14 +56,16 @@ class Diagnostic:
     def sort_key(self) -> tuple:
         return (self.file, self.line, self.col, self.code)
 
-    def to_dict(self) -> dict:
+    def to_dict(self, position: Callable[[int], tuple[int, int]]) -> dict:
+        """The diagnostic for JSON. `position` gives the line and the column of an offset in its file."""
+        def place(e: Edit) -> dict:
+            (line, col), (end_line, end_col) = position(e.start), position(e.end)
+            return {"line": line, "col": col, "end_line": end_line, "end_col": end_col, "replacement": e.replacement}
         return {
             "code": self.code, "name": self.name, "level": self.level, "file": self.file, "line": self.line,
             "col": self.col, "term": self.term, "message": self.message, "details": self.details,
             "ways_out": self.ways,
-            "fix": None if not self.edits else {
-                "class": self.fix, "edits": [{"start": e.start, "end": e.end, "replacement": e.replacement}
-                                             for e in self.edits]},
+            "fix": None if not self.edits else {"class": self.fix, "edits": [place(e) for e in self.edits]},
             "fingerprint": self.fingerprint,
         }
 
@@ -96,13 +105,14 @@ def _lines(d: Diagnostic, indent: str) -> list[str]:
     return out
 
 
-def format_text(diags: list[Diagnostic]) -> str:
+def format_text(diags: list[Diagnostic], facts: Facts) -> str:
     out = []
     for d in sorted(diags, key=lambda d: d.sort_key):
         fixable = f" [{d.fix} fix]" if d.edits and d.fix else ""
         out.append(f"{d.file}:{d.line}:{d.col}: {d.level} {d.code} {d.name}: {d.message}{fixable}")
         out += _lines(d, "    ")
-    out.append(summary(diags))
+    # The counts show at once when wutt looked in the wrong place.
+    out.append(f"{summary(diags)} ({plural(len(facts.pages), 'page')}, {plural(len(facts.terms), 'term')})")
     return "\n".join(out)
 
 
@@ -118,11 +128,13 @@ def format_agent(diags: list[Diagnostic], cap: int = 20) -> str:
     return "\n".join(out)
 
 
-def format_json(diags: list[Diagnostic]) -> str:
-    return json.dumps([d.to_dict() for d in sorted(diags, key=lambda d: d.sort_key)], indent=2)
+def format_json(diags: list[Diagnostic], facts: Facts) -> str:
+    return json.dumps({"version": JSON_VERSION, "pages": len(facts.pages), "terms": len(facts.terms),
+                       "diagnostics": [d.to_dict(partial(facts.position, d.file))
+                                       for d in sorted(diags, key=lambda d: d.sort_key)]}, indent=2)
 
 
-def format_github(diags: list[Diagnostic]) -> str:
+def format_github(diags: list[Diagnostic], facts: Facts) -> str:
     out = []
     for d in sorted(diags, key=lambda d: d.sort_key):
         msg = " ".join([d.message, *d.details]).replace("%", "%25").replace("\n", "%0A")
@@ -131,4 +143,6 @@ def format_github(diags: list[Diagnostic]) -> str:
     return "\n".join(out)
 
 
-FORMATTERS = {"text": format_text, "agent": format_agent, "json": format_json, "github": format_github}
+FORMATTERS: dict[str, Callable[[list[Diagnostic], Facts], str]] = {
+    "text": format_text, "agent": lambda diags, facts: format_agent(diags), "json": format_json,
+    "github": format_github}

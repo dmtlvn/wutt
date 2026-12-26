@@ -228,7 +228,7 @@ def test_markdown_and_html_get_the_same_diagnostics(doc):
     for fmt in ("md", "html"):
         with scratch(files(doc, fmt)) as r:
             cold = check(r)
-            assert [d.to_dict() for d in check(r)] == [d.to_dict() for d in cold]  # from the parse cache
+            assert check(r) == cold  # the same answer with the word cache
             found[fmt] = sorted((d.code, d.term or "", d.file.rsplit(".", 1)[0], d.line) for d in cold)
     assert found["md"] == found["html"]
 

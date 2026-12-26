@@ -93,10 +93,14 @@ def test_word_cache_is_written_and_read_back(tmp_path, monkeypatch):
     data = json.loads(cache.read_text())
     assert "tilers" in data["plurals"]["tiler"] and data["zipf"]["tiler"] < 3
     cold()
-    cache.write_text(json.dumps({"plurals": {"tiler": ["tilerz"]}, "zipf": {"tiler": 7.0}}))
+    cached = data | {"plurals": {"tiler": ["tilerz"]}, "zipf": {"tiler": 7.0}}
+    cache.write_text(json.dumps(cached))
     tiler = forms(glossary(tmp_path, t="name: tiler\nsummary: s\n"), "t")["tiler"]
     assert not tiler.detect and tiler.matches("two tilerz")   # the cached answers win
     assert not cache.read_text().count("tilers")              # nothing new to save, so the file is left alone
+    cold()
+    cache.write_text(json.dumps(cached | {"for": "wutt 0.9.0"}))   # another version may have answered differently
+    assert forms(glossary(tmp_path, t="name: tiler\nsummary: s\n"), "t")["tiler"].detect
     cold()
     cache.write_text("{not json")
     assert forms(glossary(tmp_path, t="name: tiler\nsummary: s\n"), "t")["tiler"].detect

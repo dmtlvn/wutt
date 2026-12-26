@@ -40,8 +40,10 @@ The formats:
 
 - **`text`** lists every [diagnostic](term:diagnostic), grouped by file, with its ways out, and ends with a count of the problems, pages and terms.
 - **`agent`** lists errors first, then warnings, each with its ways out, at most 20.
-- **`json`** is a list of objects with `code`, `name`, `level`, `file`, `line`, `col`, `term`, `message`, `details`, `ways_out`, `fix` and `fingerprint`.
+- **`json`** is an object with the `version` of this format, now 1, the number of `pages` and `terms` that wutt read, and the `diagnostics`. Each of these has `code`, `name`, `level`, `file`, `line`, `col`, `term`, `message`, `details`, `ways_out`, `fix` and `fingerprint`. If there is a fix, it has a `class`, `safe` or `unsafe`, and `edits`. Each edit replaces the text from `line` and `col` up to, but not including, `end_line` and `end_col` with `replacement`.
 - **`github`** prints workflow commands that GitHub shows as annotations.
+
+Lines and columns count from 1. A column counts characters, not bytes, and a byte-order mark at the start of a file doesn't count. The version goes up when something in the JSON is removed or changes its meaning, not when something is added.
 
 The exit code is 0 when there are no errors, 1 when there are, and 2 when wutt couldn't run, for example because the docs folder doesn't exist or a rule of your own failed.
 
@@ -57,10 +59,10 @@ wutt rule [CODE-OR-NAME] --test   # run the examples of one rule, or of every ru
 
 ```sh
 wutt config show [PAGE]           # every rule's level and options, and where each comes from
-wutt config schema [--glossary]   # JSON Schema for wutt.yaml and every rule's options, or for term entries
+wutt config schema [--glossary]   # JSON Schema for wutt.yaml, or for term entries
 ```
 
-With a page, `show` applies the per-file settings for that page.
+With a page, `show` applies the per-file settings for that page. An editor that knows JSON Schema can check and complete the files with the output of `schema`. It covers every rule with its options, including the project's own rules.
 
 ## wutt scope
 
@@ -96,7 +98,7 @@ wutt term rename OLD NEW
 wutt term deprecate ID [--by NEW]
 ```
 
-`list` prints every term. With `--undetected`, it prints only the terms that wutt doesn't look for in plain text, with the reason and the number of uses without a link. `show` finds a term by its ID, a form or a [rejected form](term:rejected_form), and prints its entry, its [definition site](term:definition_site), and how often each page mentions and highlights it. `new` validates and writes a [term entry](term:term_entry). `rename` changes a [term ID](term:term_id) in the [glossary](term:glossary) and in every `def:`, `term:` and `fwd:` link. `deprecate` sets the entry's `deprecated` field.
+`list` prints every term. With `--undetected`, it prints only the terms that wutt doesn't look for in plain text, with the reason and the number of uses without a link. `show` finds a term by its ID, a form or a [rejected form](term:rejected_form), and prints its entry, its [definition site](term:definition_site), and how often each page mentions and highlights it. `new` validates and writes a [term entry](term:term_entry). `rename` changes a [term ID](term:term_id) in the [glossary](term:glossary) and in every `def:`, `term:` and `fwd:` link. If it can't update a link, because the ID is written with a backslash for example, it names the line and exits with 1. `deprecate` sets the entry's `deprecated` field.
 
 ## wutt render
 
@@ -123,6 +125,8 @@ A MkDocs site doesn't need this command: a [plugin](../publishing.md) does the s
 ```sh
 wutt export json [--out FILE]     # terms, the reading order and the links between pages
 ```
+
+The `version` in the output works like the one in the JSON of `wutt check`.
 
 ## wutt init
 

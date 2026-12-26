@@ -30,6 +30,7 @@ These records explain why wutt works the way it does. Each one covers a single d
 | [0024](0024-finding-terms.md) | Ask the agent to find unregistered terms |
 | [0025](0025-antigravity.md) | Add reports to tool results in Antigravity |
 | [0026](0026-when-wutt-fails.md) | When wutt fails, say so and hold nobody |
+| [0027](0027-json-output.md) | Give places as lines and columns in the JSON, and a version |
 
 ## Adding a record
 

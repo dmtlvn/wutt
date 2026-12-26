@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from importlib.metadata import version
 from pathlib import Path
 from typing import Any, Literal
 
@@ -12,7 +13,7 @@ import regex
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 from ruamel.yaml import YAML
 
-from . import files
+from . import __version__, files
 from .diagnostics import yaml_problem
 
 ENTRY_FILES = (".yaml", ".yml")
@@ -44,12 +45,17 @@ class FormSpec(BaseModel):
         return self
 
 
+def _or_plain_text(schema: dict[str, Any]) -> None:
+    """In the schema, too, a plain string is a form."""
+    schema["items"] = {"anyOf": [{"type": "string"}, schema["items"]]}
+
+
 class Entry(BaseModel):
     model_config = ConfigDict(extra="forbid")
     name: str
     summary: str
-    forms: list[FormSpec] = []
-    reject: list[FormSpec] = []
+    forms: list[FormSpec] = Field([], json_schema_extra=_or_plain_text)
+    reject: list[FormSpec] = Field([], json_schema_extra=_or_plain_text)
     deprecated: bool | str = False
 
     @field_validator("forms", "reject", mode="before")
@@ -142,12 +148,19 @@ def variants(text: str, plural: bool) -> list[tuple[str, bool]]:
     return out
 
 
+def _word_sources() -> str:
+    """What the answers in the word cache come from: with other versions, they may be different."""
+    return f"wutt {__version__}, inflect {version('inflect')}"
+
+
 def _load_word_cache(root: Path) -> None:
     data = files.read_cache(root, "words.json")
     try:
+        if data["for"] != _word_sources():
+            return
         _PLURALS.update(data.get("plurals", {}))
         _ZIPF.update(data.get("zipf", {}))
-    except (AttributeError, TypeError, ValueError):   # no cache yet, or not one that wutt wrote
+    except (AttributeError, KeyError, TypeError, ValueError):   # no cache yet, or not one that wutt wrote
         pass
 
 
@@ -156,7 +169,7 @@ def _save_word_cache(root: Path) -> None:
     if not (_PLURALS_DIRTY or _ZIPF_DIRTY):
         return
     try:
-        files.write_cache(root, "words.json", {"plurals": _PLURALS, "zipf": _ZIPF})
+        files.write_cache(root, "words.json", {"for": _word_sources(), "plurals": _PLURALS, "zipf": _ZIPF})
         _PLURALS_DIRTY = _ZIPF_DIRTY = False
     except OSError:
         pass

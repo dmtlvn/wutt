@@ -24,7 +24,7 @@ def test_check_formats_and_exit_codes(tmp_path):
     res = r.cli("check")
     assert res.exit_code == 0 and "V101 rejected-form" in res.output and "0 errors, 8 warnings" in res.output
     data = json.loads(r.cli("check", "-f", "json").output)
-    assert {d["code"] for d in data} == {"O101", "V101", "D103"}
+    assert {d["code"] for d in data["diagnostics"]} == {"O101", "V101", "D103"}
     assert r.cli("check", "--select", "V101", "-f", "agent").output.count("V101") == 2
     r.write("wutt.yaml", "version: 1\nrules:\n  V101: error\n")
     assert r.cli("check").exit_code == 1 and r.cli("check", "--exit-zero").exit_code == 0
@@ -53,8 +53,7 @@ def test_rule_and_config_commands(tmp_path):
     r.write("wutt.yaml", "version: 1\nper-file-rules:\n  'compiler/**': {O: off}\n")
     shown = r.cli("config", "show", "docs/compiler/tiler.md").output
     assert "O101   undefined-term                 off" in shown
-    schema = json.loads(r.cli("config", "schema").output)
-    assert "O108" in schema["$defs"]["rule-options"]
+    assert json.loads(r.cli("config", "schema").output)["$defs"]["O108"]["description"].startswith("A forward mention")
 
 
 def test_scope_ignores_spine(tmp_path):
@@ -325,6 +324,60 @@ def test_rule_test_names_the_line_where_a_rule_fails(repo):
         registry.BY_NAME.pop(registry.REGISTRY.pop("LOCAL904").name)
 
 
+@pytest.mark.parametrize("encode", [str.encode, lambda s: s.replace("\n", "\r\n").encode("utf-8-sig")])
+def test_json_names_the_place_of_a_fix_in_the_file_as_it_is(repo, encode):
+    """An earlier version gave offsets in the text as wutt reads it, without a byte-order mark and with plain
+    newlines, so in some files they were off."""
+    text = "The IO queue.\n\n<!-- wutt: ignore O101 -->\nThe IO queue.\n"
+    (repo.root / "docs/a.md").write_bytes(encode(text))
+    data = json.loads(repo.cli("check", "--select", "V101,I101,O101", "-f", "json").output)
+    assert {k: v for k, v in data.items() if k != "diagnostics"} == {"version": 1, "pages": 1, "terms": 7}
+    fixes = [(d["code"], d["fix"]) for d in data["diagnostics"]]
+    replace = {"col": 5, "end_col": 13, "replacement": "DMA queue"}
+    assert fixes == [
+        ("V101", {"class": "unsafe", "edits": [{"line": 1, "end_line": 1, **replace}]}),
+        ("I101", {"class": "safe", "edits": [{"line": 3, "col": 1, "end_line": 4, "end_col": 1, "replacement": ""}]}),
+        ("V101", {"class": "unsafe", "edits": [{"line": 4, "end_line": 4, **replace}]})]
+
+
+def test_json_says_when_there_was_nothing_to_check(tmp_path):
+    r = Repo(tmp_path)
+    r.cli("init")
+    assert json.loads(r.cli("check", "-f", "json").output) == {"version": 1, "pages": 0, "terms": 0, "diagnostics": []}
+
+
+def test_rename_updates_reference_style_links(repo):
+    repo.write("docs/a.md", f"""
+        The [tiler](def:tiler) {LONG}. The [tiler][t], and [t].
+
+        ```
+        [t]: term:tiler
+        ```
+
+        > [t]:
+        >   <term:tiler> 'Not the [tiler]: term:tiler'
+
+        [term:tiler]: term:tiler
+        """)
+    before = repo.read("docs/a.md")
+    res = repo.cli("term", "rename", "tiler", "splitter")
+    assert res.exit_code == 0 and "3 links updated" in res.output
+    assert repo.read("docs/a.md") == (before.replace("def:tiler", "def:splitter").replace("<term:tiler>", "<term:splitter>")
+                                      .replace("[term:tiler]: term:tiler", "[term:tiler]: term:splitter"))
+    assert "R101" not in repo.codes()
+
+
+def test_rename_names_the_links_it_could_not_update(repo):
+    repo.write("docs/a.md", "The [tiler](term:tiler).\n\nThe [tiler](term\\:tiler).\n")
+    res = repo.cli("term", "rename", "tiler", "splitter")
+    assert res.exit_code == 1 and "Renamed tiler to splitter: 1 link updated." in res.output
+    assert "1 link still names tiler, so change it by hand: docs/a.md:3" in res.output
+
+
+def test_export_json_has_a_version(repo):
+    assert json.loads(repo.cli("export", "json").output)["version"] == 1
+
+
 def test_term_list_follows_the_advice_and_an_empty_glossary(tmp_path):
     r = Repo(tmp_path)
     r.cli("init")
@@ -347,7 +400,7 @@ def test_github_and_capped_agent_formats(repo):
     gh = repo.cli("check", "-f", "github").output.splitlines()
     assert gh[0].startswith("::warning file=docs/a.md,line=1,col=5,title=V101 rejected-form::")
     agent = repo.cli("check", "-f", "agent").output
-    total = len(json.loads(repo.cli("check", "-f", "json").output))
+    total = len(json.loads(repo.cli("check", "-f", "json").output)["diagnostics"])
     assert agent.count("\n  Way out") >= 20 and f"... and {total - 20} more diagnostics." in agent
     assert repo.cli("check", "-f", "yaml").exit_code == 2
 
