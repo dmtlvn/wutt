@@ -18,6 +18,7 @@ python3 -m venv .venv                      # Python 3.11 or later
 | `wutt/facts.py` | The model of the docs that rules read: mentions, reading order, and why a reader knows a term |
 | `wutt/rules/<category>/` | One module per rule, with its documentation and examples in the docstring |
 | `wutt/project.py` | Finds and reads the settings, rules, term entries and pages of a project |
+| `wutt/plugins.py` | Loads a project's own rules, from its files and from packages |
 | `wutt/engine.py` | Runs the rules, applies ignore markers and fixes |
 | `wutt/glossary.py`, `wutt/forms.py`, `wutt/words.py` | Term entries, how their forms are found in a text, and what wutt knows about English words |
 | `wutt/parse/` | Markdown and HTML to blocks of text with exact source positions |

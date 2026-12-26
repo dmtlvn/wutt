@@ -86,6 +86,8 @@ wutt finds the project from the edited file, so an edit in a Git worktree is che
 
 If a rule of your own or wutt itself fails, there is no check, and wutt says so: the agent hears it after an edit, and you hear it when the agent stops. wutt doesn't hold the agent for that.
 
+wutt keeps notes in `.wutt/cache`, such as which session edited the docs and what each has heard already. If it can't write there, because of a sandbox or a read-only folder, it still checks each edit, but it repeats its warnings. When the agent stops, wutt then doesn't know whose errors are left, so it doesn't hold the agent, and shows the errors to you.
+
 ### Looking for new terms
 
 wutt only knows the terms in the glossary. A name that the agent made up while writing, or took from the code without explaining it, isn't there, so no rule can report it. Finding such names takes a reader, and the agent is one.

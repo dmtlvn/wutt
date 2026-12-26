@@ -94,8 +94,5 @@ def save_word_cache(root: Path) -> None:
     global _PLURALS_DIRTY, _ZIPF_DIRTY
     if not (_PLURALS_DIRTY or _ZIPF_DIRTY):
         return
-    try:
-        files.write_cache(root, "words.json", {"for": _sources(), "plurals": _PLURALS, "zipf": _ZIPF})
+    if files.write_cache(root, "words.json", {"for": _sources(), "plurals": _PLURALS, "zipf": _ZIPF}):
         _PLURALS_DIRTY = _ZIPF_DIRTY = False
-    except OSError:
-        pass

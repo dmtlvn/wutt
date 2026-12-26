@@ -262,6 +262,22 @@ def test_term_command_errors_and_options(repo):
     assert "deprecated: tiler" in repo.read("docs/glossary/tile_map.yaml")
 
 
+@pytest.mark.parametrize("name", ["bank.yaml", "bank.yml"])
+def test_an_entry_that_wutt_cannot_read_is_never_overwritten(repo, name):
+    """It isn't among the terms, so an earlier version took its ID for a new one, and its text was lost."""
+    broken = "name: bank\nsumary: Written by hand.\n"
+    repo.write(f"docs/glossary/{name}", broken)
+    repo.write("docs/a.md", "The [tiler](term:tiler).\n")
+    for args in (["new", "bank", "--name", "bank", "--summary", "A part."], ["rename", "tiler", "bank"]):
+        res = repo.cli("term", *args)
+        assert res.exit_code == 2, args
+        assert res.output.startswith(f"wutt: docs/glossary/{name} exists, but wutt can't read it: "), args
+        assert "so it stays as it is. Repair it, or delete it if nobody needs it.\n" in res.output
+    assert repo.read(f"docs/glossary/{name}") == broken
+    assert sorted(p.name for p in (repo.root / "docs/glossary").glob("bank.*")) == [name]
+    assert "term:tiler" in repo.read("docs/a.md") and (repo.root / "docs/glossary/tiler.yaml").is_file()
+
+
 def test_terms_that_wutt_does_not_look_for(repo):
     repo.write("docs/glossary/row.yaml", "name: row\nsummary: One line of a memory bank.\n")
     repo.write("docs/glossary/lane.yaml", "name: table\nsummary: A list of tiles.\nforms:\n"

@@ -5,6 +5,7 @@ This module decides what to say, which is the same for every agent. `agents.py` 
 
 from __future__ import annotations
 
+import contextlib
 import json
 import sys
 from pathlib import Path
@@ -14,7 +15,7 @@ from .agents import ANTIGRAVITY, CLAUDE, CODEX, MAX_SESSIONS, Agent, HookCall
 from .config import CONFIG_NAME, CheckError, Settings, find_config, load_config
 from .diagnostics import ERROR, Diagnostic, format_agent, plural
 from .engine import run
-from .files import read_cache, recall, remember, write_cache
+from .files import CACHE, read_cache, recall, remember, write_cache
 from .parse import is_page_name
 from .project import concerns_docs, load
 from .skill import path_in
@@ -39,7 +40,8 @@ def _answer(agent: Agent, event: str, stdin: str, ask: bool) -> int:
     """Run a hook and return its exit code. `ask` allows the question about new terms."""
     call = agent.read(_json_object(stdin))
     if event == "pre-shell":
-        _before_command(call)
+        with contextlib.suppress(Exception):   # the command must run in any case, and the hook after it reports a bug
+            _before_command(call)
         return agent.before_command()
     if event == "post-edit":
         try:
@@ -67,12 +69,9 @@ def _once(call: HookCall, text: str) -> str:
     config = find_config(call.cwd)
     if config is None or not call.session:
         return text
-    try:
-        if recall(config.parent, "failed", call.session) == text:
-            return ""
-        remember(config.parent, "failed", call.session, text, MAX_SESSIONS)
-    except OSError:   # perhaps this is what failed in the first place
-        pass
+    if recall(config.parent, "failed", call.session) == text:
+        return ""
+    remember(config.parent, "failed", call.session, text, MAX_SESSIONS)
     return text
 
 
@@ -178,9 +177,9 @@ def _changed_by_command(call: HookCall, since: float) -> dict[Path, list[Path]]:
 def _skill_hint(call: HookCall, root: Path, agent: Agent) -> str:
     """Name the skill in the first report of a session, if the project installed it."""
     if (not call.session or not path_in(root / agent.skills).is_file()
-            or recall(root, "hinted", call.session)):
+            or recall(root, "hinted", call.session)
+            or not remember(root, "hinted", call.session, True, MAX_SESSIONS)):   # else it would be in every report
         return ""
-    remember(root, "hinted", call.session, True, MAX_SESSIONS)
     return ("wutt: the wutt skill explains these conventions and lists this project's terms; load it before "
             "writing more.\n")
 
@@ -203,12 +202,24 @@ def _note_edited(call: HookCall, root: Path) -> None:
     remember(home, "sessions", call.session, checks, MAX_SESSIONS)
 
 
+def _errors_of_nobody(config: Path) -> str:
+    """What the user should hear when wutt can't remember which sessions changed the docs."""
+    errors = [d for d in _check(config) if d.level == ERROR]
+    if not errors:
+        return ""
+    which = "error" if len(errors) == 1 else f"{len(errors)} errors"
+    return (f"wutt can't write to {CACHE}, so it doesn't know whether this session made the following {which} and "
+            f"didn't hold the agent.\n{format_agent(errors)}")
+
+
 def _at_stop(call: HookCall, ask: bool) -> tuple[str, str]:
     """Why the agent can't stop yet, and what the user should hear if it can. Both may be empty."""
     config = find_config(call.cwd)
     if config is None:
         return "", ""
     home = config.parent
+    if call.session and not write_cache(home, "writable.json", True):
+        return "", _errors_of_nobody(config)
     # Without a session ID, wutt can't tell who edited what, so it checks the project.
     roots = _last_checks(home, call.session) if call.session else [str(home)]
     reports, told = [], []
@@ -222,13 +233,13 @@ def _at_stop(call: HookCall, ask: bool) -> tuple[str, str]:
             continue
         fingerprints = sorted(d.fingerprint for d in errors)
         previous = recall(root, "held", call.session or "")
-        remember(root, "held", call.session or "", fingerprints, MAX_SESSIONS)
+        noted = remember(root, "held", call.session or "", fingerprints, MAX_SESSIONS)
         if not errors:
             question = review.ask(root, call.session, call.held_before) if ask and call.session else ""
             if question:
                 reports.append(question)
             continue
-        if call.held_before and previous == fingerprints:
+        if call.held_before and (previous == fingerprints or not noted):   # else nothing would end this
             told.append(f"wutt let the agent stop although {plural(len(errors), 'error')} "
                         f"{'remains' if len(errors) == 1 else 'remain'}, because its last attempt changed none of "
                         f"them:\n{format_agent(errors)}")

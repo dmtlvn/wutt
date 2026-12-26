@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import codecs
+import contextlib
 import hashlib
 import json
 import os
@@ -60,16 +61,25 @@ def read_cache(root: Path, name: str) -> Any:
         return None
 
 
-def write_cache(root: Path, name: str, value: Any) -> None:
+def write_cache(root: Path, name: str, value: Any) -> bool:
+    """Store a value in .wutt/cache, and say whether that worked.
+
+    An agent's sandbox, for one, may not allow it. wutt can check the docs without a cache, so that is no error, but
+    whoever relies on finding the value again has to look at the answer.
+    """
     path = root / CACHE / name
-    path.parent.mkdir(parents=True, exist_ok=True)
     ignore = root / ".wutt" / ".gitignore"
-    if not ignore.exists():
-        ignore.write_text("# Written by wutt: this folder is a cache.\n*\n", encoding="utf-8")
     # The hooks of several sessions may run at once, and none of them may read half a file.
     new = path.with_name(f"{path.name}.{os.getpid()}.tmp")
-    new.write_text(json.dumps(value, sort_keys=True), encoding="utf-8")
-    _replace(new, path)
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if not ignore.exists():
+            ignore.write_text("# Written by wutt: this folder is a cache.\n*\n", encoding="utf-8")
+        new.write_text(json.dumps(value, sort_keys=True), encoding="utf-8")
+        _replace(new, path)
+    except OSError:
+        return False
+    return True
 
 
 def _replace(new: Path, path: Path) -> None:
@@ -87,16 +97,19 @@ def recall(root: Path, name: str, key: str | None) -> Any:
     return None if key is None else read_cache(root, f"{name}/{_file_of(key)}")
 
 
-def remember(root: Path, name: str, key: str, value: Any, limit: int) -> None:
-    """Store a value under a key, and keep the last `limit` keys.
+def remember(root: Path, name: str, key: str, value: Any, limit: int) -> bool:
+    """Store a value under a key, keep the last `limit` keys, and say whether that worked.
 
     Each key has a file of its own, so two sessions never overwrite what the other has noted.
     """
-    write_cache(root, f"{name}/{_file_of(key)}", value)
+    if not write_cache(root, f"{name}/{_file_of(key)}", value):
+        return False
     kept = root / CACHE / name / _file_of(key)
     ours = [p for p in kept.parent.iterdir() if OURS.fullmatch(p.name) and p != kept]   # others may keep files here too
     for old in sorted(ours, key=_modified, reverse=True)[limit - 1:]:
-        old.unlink(missing_ok=True)
+        with contextlib.suppress(OSError):   # on Windows, another hook may be reading it
+            old.unlink()
+    return True
 
 
 def _file_of(key: str) -> str:
