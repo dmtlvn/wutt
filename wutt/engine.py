@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import files
-from .config import CheckError, Settings
+from .config import LEFT_OUT, CheckError, Settings
 from .diagnostics import OFF, Diagnostic, plural, replace_spans
 from .facts import Facts
 from .parse import Marker
@@ -43,14 +43,24 @@ def _marker_matches(rules: RuleSet, marker: Marker, d: Diagnostic) -> bool:
 
 
 def run(facts: Facts, settings: Settings) -> Result:
-    doc_rels = list(facts.pages)
-    rules = [cls(settings.options(cls)) for cls in settings.rules if settings.enabled_somewhere(cls, doc_rels)]
-    found = [d for r in rules if not isinstance(r, MarkerRule) for d in _reports(r, facts, settings)]
+    about_markers = [r for r in _enabled(facts, settings) if isinstance(r, MarkerRule)]
+    # A marker may be there for a rule that `--select` leaves out, so that rule runs, too, before the marker is judged.
+    judging = settings.without_select() if about_markers else settings
+    found = [d for r in _enabled(facts, judging) if not isinstance(r, MarkerRule) for d in _reports(r, facts, judging)]
     reported, ignored, used = _apply_markers(found, facts, settings.rules)
+
+    def asked_for(d: Diagnostic) -> bool:
+        return settings.level(settings.rules[d.code], _doc_rel(facts, d.file)) != OFF
     unused = {m for pf in facts.pages.values() for m in pf.page.markers
-              if m.directive != "ignore-end" and m not in used and not _inert(m, settings, pf.doc_rel)}
-    about_markers = [d for r in rules if isinstance(r, MarkerRule) for d in _reports(r, facts, settings, unused)]
-    return Result(_fold(reported) + about_markers, ignored)
+              if m.directive != "ignore-end" and m not in used and _can_be_judged(m, judging, pf.doc_rel)}
+    return Result(_fold([d for d in reported if asked_for(d)])
+                  + [d for r in about_markers for d in _reports(r, facts, settings, unused)],
+                  [(d, m) for d, m in ignored if asked_for(d)])
+
+
+def _enabled(facts: Facts, settings: Settings) -> list[Rule]:
+    doc_rels = list(facts.pages)
+    return [cls(settings.options(cls)) for cls in settings.rules if settings.enabled_somewhere(cls, doc_rels)]
 
 
 def _reports(rule: Rule, facts: Facts, settings: Settings, unused: set[Marker] | None = None) -> Iterator[Diagnostic]:
@@ -66,7 +76,8 @@ def _reports(rule: Rule, facts: Facts, settings: Settings, unused: set[Marker] |
                 yield d
     except Exception as e:
         calls = traceback.extract_tb(e.__traceback__)
-        own = [c for c in calls if c.filename == sys.modules[type(rule).__module__].__file__]
+        module = sys.modules.get(type(rule).__module__)   # gone if another project's plugins have run since
+        own = [c for c in calls if module and c.filename == module.__file__]
         at = own[-1] if own else calls[-1]
         path = Path(at.filename)
         where = path.relative_to(facts.root).as_posix() if path.is_relative_to(facts.root) else str(path)
@@ -91,10 +102,16 @@ def _apply_markers(found: list[Diagnostic], facts: Facts, rules: RuleSet) -> tup
     return reported, ignored, used
 
 
-def _inert(m: Marker, settings: Settings, doc_rel: str) -> bool:
-    """Whether every rule a marker names is off on its page, so that it can't have been needed."""
+def _can_be_judged(m: Marker, settings: Settings, doc_rel: str) -> bool:
+    """Whether a marker that silenced nothing is known to be needed by nobody.
+
+    It isn't if every rule it names is off on its page, nor if it may be there for a rule that `--ignore` left out.
+    """
     named = [settings.rules.resolve(s) for s in m.selectors]
-    return bool(named) and all(named) and all(settings.level(r, doc_rel) == OFF for rs in named for r in rs)
+    covered = [r for rs in named or [settings.rules] for r in rs if not issubclass(r, MarkerRule)]
+    if any(settings.explain(r, doc_rel)[1] == LEFT_OUT for r in covered):
+        return False
+    return not all(named) or not covered or any(settings.level(r, doc_rel) != OFF for r in covered)
 
 
 def _fold(diags: list[Diagnostic]) -> list[Diagnostic]:

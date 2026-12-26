@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
@@ -18,6 +19,7 @@ if TYPE_CHECKING:
 
 CONFIG_NAME = "wutt.yaml"
 PRESETS = Path(__file__).parent / "presets"
+LEFT_OUT = "--ignore"   # the source of a rule's level if only the command line turns it off
 
 
 class CheckError(Exception):
@@ -192,6 +194,12 @@ class Settings:
         """The settings of the project that these facts are about."""
         return cls(facts.rules, facts.config, facts.config_path, facts.config_lines, select, extend_select, ignore)
 
+    def without_select(self) -> Settings:
+        """The same settings, but as if `--select` had only added its rules to those that run anyway."""
+        other = copy.copy(self)
+        other.select, other.extend_select = [], [*self.select, *self.extend_select]
+        return other
+
     def _preview_problem(self, selector: str) -> str | None:
         """Why a rule that someone asked for by its code or name doesn't run, if it doesn't."""
         if self.config.preview or self.rules.specificity(selector) < 2:
@@ -232,8 +240,8 @@ class Settings:
             level, source = WARN, "--select"
         if self.extend_select and hit(self.extend_select) and level == OFF:
             level, source = WARN, "--extend-select"
-        if self.ignore and hit(self.ignore):
-            return OFF, "--ignore"
+        if level != OFF and hit(self.ignore):
+            return OFF, LEFT_OUT
         return level, source
 
     def enabled_somewhere(self, rule: type[Rule], doc_rels: list[str]) -> bool:

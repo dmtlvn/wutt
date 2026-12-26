@@ -11,6 +11,7 @@ A rule can raise an exception, above all one that a project wrote itself, and wu
 - **A rule that fails stops the whole check.** `wutt check` names the rule and the line, and ends with exit code 2, which already means that wutt couldn't run.
 - **After an edit, the agent hears that its change wasn't checked.** If the cause is a rule or a setting, it hears so each time, because it may be able to repair that. If the cause is wutt itself, once per session is enough.
 - **When the agent stops, the user hears it, and the agent isn't held.** It often can't repair the cause, and [ADR 0002](0002-remind-dont-gate.md) makes wutt a reminder, not a gate.
+- **A cache that wutt can't write to is no failure.** wutt checks the docs as usual. It can't note which session changed them or that it has held the agent, so it holds nobody, and tells the user about the errors that are left.
 
 ## Alternatives
 

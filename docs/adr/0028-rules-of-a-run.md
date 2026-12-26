@@ -13,7 +13,9 @@ The table also made it hard to tell two cases apart: a plugin, which is a projec
 - **`@rule` only describes a class.** It registers nothing.
 - **Loading a project makes a `RuleSet`,** an object that holds the built-in rules and those of the project, and nothing else. It is part of the [facts](0008-facts-and-rules.md), so everything that needs the rules finds them there.
 - **Two different rules with the same code or name are an error,** also if one of them is built in.
-- **A plugin file runs once in a process, and again only after it changed.** Python runs the modules that a plugin imports only once. If the file ran for each check, the rules in those modules would be missing from the second.
+- **The plugins of a project run once in a process, and again only after one changed.** Python runs the modules that a plugin imports only once. If the plugins ran for each check, the rules in those modules would be missing from the second.
+- **Before the plugins of another project run, Python forgets the modules that the last ones brought in.** Two worktrees have a version each of the same modules, and the second needs its own. wutt drops the modules from the folders that a plugin added to Python's path, and every package that declared a rule. Other installed packages stay, because some, such as numpy, can't be loaded twice.
+- **A class that Python made twice is one rule.** That happens if the settings list a file that another plugin imports, because Python then runs it under two names.
 
 ## Alternatives
 
@@ -23,4 +25,5 @@ The table also made it hard to tell two cases apart: a plugin, which is a projec
 ## Consequences
 
 - Tests no longer have to clean up after a plugin.
-- Two projects whose plugins import different modules of the same name still share the first one, because Python does. A rule that a plugin imports by its own name, as in `from my_rules import MyRule`, is found in any case.
+- A rule that imports a module only while it checks, and not when its file loads, gets the version of the project whose plugins ran last. wutt checks each project right after loading it, so that is the right one.
+- A plugin file that another plugin imports runs twice, so it shouldn't do anything that must happen only once.

@@ -30,6 +30,9 @@
 - `wutt init --agent` changed the line endings of the agent's settings file, and refused one that starts with a byte-order mark.
 - The glossary page that `wutt render` writes for HTML docs now names the replacement of a deprecated term, and shows `code` in a summary as code.
 - `wutt render` replaced a file named `glossary.md` that the project excludes with the generated glossary page.
+- `wutt term new` and `wutt term rename` replaced a term entry that wutt couldn't read, for example because of a misspelled key, and its text was lost. They now stop, and say what is wrong with the entry.
+- `wutt check --select I101 --fix` deleted ignore markers that were still needed, because the rules they are there for didn't run.
+- The agent hooks did nothing, and said nothing, if wutt couldn't write to `.wutt/cache`, for example in a sandbox. They now check the docs all the same. See [Working with agents](docs/working-with-agents.md#the-hooks).
 
 ## 0.10.0
 

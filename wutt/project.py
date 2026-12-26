@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pathspec
 
-from . import files, rules
+from . import files, plugins
 from .config import CONFIG_NAME, Config, ConfigError, find_config, load_config
 from .facts import Facts
 from .glossary import ENTRY_FILES, load_glossary
@@ -71,8 +71,8 @@ def load_rules(path: Path, config: Config, lines: dict[str, int]) -> RuleSet:
     where = f"{path.name}:{lines.get('plugins', 1)}: plugins"
     own = [p for p in config.plugins if "/" in p or p.endswith(".py")]
     try:
-        return rules.load([(path.parent / p).resolve() for p in own], [p for p in config.plugins if p not in own])
-    except rules.NoSuchPackage as e:
+        return plugins.load([(path.parent / p).resolve() for p in own], [p for p in config.plugins if p not in own])
+    except plugins.NoSuchPackage as e:
         raise ConfigError(f"{where}: {e}") from None
     except Exception as e:
         raise ConfigError(f"{where}: {type(e).__name__}: {e}") from None

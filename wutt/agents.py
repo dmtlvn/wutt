@@ -211,8 +211,8 @@ class Antigravity(Agent):
         if tell and not hold and config is not None:
             session = str(call.session or "unknown")   # conversations without an ID share one, so each one can end
             told = recall(config.parent, "told", session) if call.held_before else None
-            if told != tell:
-                remember(config.parent, "told", session, tell, MAX_SESSIONS)
+            noted = remember(config.parent, "told", session, tell, MAX_SESSIONS)
+            if told != tell and (noted or not call.held_before):   # else nothing would end this
                 hold = ("wutt: you can stop now, but the user can't see the following message from wutt. End with a "
                         f"short message that passes it on, and say why the problem remains.\n{tell}")
         print(json.dumps({"decision": "continue", "reason": hold} if hold else {"decision": ""}))
