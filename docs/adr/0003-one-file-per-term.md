@@ -1,21 +1,26 @@
-# 0003. Keep the glossary as one YAML file per term
+# 0003. Each term is one YAML file, named after its ID
 
 **Status:** accepted, 2026-11-01
 
 ## Context
 
-The glossary is the product: wutt is only as useful as the list of terms behind it. People and several agents edit it at the same time, often on parallel branches. A single `glossary.yaml` would conflict on nearly every merge.
+wutt checks the docs against a glossary, a list of terms. People and several agents edit it at the same time, often on parallel branches in Git.
 
 ## Decision
 
-- Each term is one file. The file name is the term's ID, so two terms can't share one.
-- An entry has five fields: `name`, `summary`, `forms`, `reject` and `deprecated`. Only the first two are required.
-- wutt doesn't govern who may add terms. `CODEOWNERS` on the glossary folder already does that.
+Each term is one YAML file in the glossary folder. The name of the file is the term's ID, which links in the docs use ([0004](0004-term-links.md)).
 
-These fields were considered and dropped: the origin of a term, the reason a form is rejected, "see also" links, a maturity status, and declared prerequisites. The last one repeats what the definition's own text says, and wutt can infer it.
+## Alternatives
+
+- **One `glossary.yaml` for all terms.** It would conflict on nearly every merge. An early draft allowed it for small projects, but one way to store a glossary is enough.
 
 ## Consequences
 
-- Changing a term's name touches one file and no links (see [0004](0004-term-links.md)). Changing its ID is a refactoring, and `wutt term rename` does it.
-- The reason for rejecting a name can only go in a YAML comment.
-- A new project starts with an empty glossary and gets little from wutt until someone registers the main terms.
+- **Good:** Parallel branches rarely change the same file. A change of a term's name touches one file and no links.
+- **Bad:** A new project starts with an empty glossary, and gets little from wutt until someone registers the main terms. A change of a term's ID touches its file and every link to it. `wutt term rename` does that. A glossary can't be read from top to bottom in one file. `wutt term list` and the generated glossary page show all terms.
+- **Risks and follow-ups:** Two files can still claim one ID, as `x.yaml` and `x.yml` do. wutt reads the first and reports the second as an error.
+- **Revisit if:** glossaries grow so large that reading one file for each term slows down a check.
+
+## Notes
+
+- **2026-12-26:** Moved to the template of [0030](0030-which-decisions-get-a-record.md). The decision is the same. Corrected: the old text said that two terms can't share an ID. The fields of an entry moved to [0031](0031-fields-of-an-entry.md), and who may add terms to [0002](0002-remind-dont-gate.md). The earlier text is in commit `a4b946f`.

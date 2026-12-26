@@ -1,18 +1,16 @@
-# 0022. Read admonitions, tabs and HTML blocks in place
+# 0022. wutt reads the text in admonitions, tabs and HTML blocks
 
 **Status:** accepted, 2026-12-24
 
 ## Context
 
-wutt parses standard Markdown. The indented body of a MkDocs admonition or content tab is a code block there, and an HTML block is left as it is, so wutt skipped both without a word. On one large set of docs, that hid about 14% of the words. The [MkDocs plugin](0017-mkdocs-plugin.md) converts the links in these places, so a wrong term link could reach readers without ever being checked.
+wutt parses standard Markdown. MkDocs adds admonitions, which are boxes for notes and warnings, and tabs. Their indented text is a code block in standard Markdown, and an HTML block is left as it is, so wutt skipped both without a word. On one large set of docs, that hid about 14% of the words. The [MkDocs plugin](0017-mkdocs-plugin.md) converts the links in these places, so a wrong term link could reach readers without ever being checked.
 
 ## Decision
 
-- **A small rule in the Markdown parser finds where a container starts and ends,** and the parser goes on inside it. This way, everything inside keeps its exact position in the source, and lists, code blocks and other containers can be nested.
-- **It knows `!!!` and `???` admonitions, `===` tabs, and HTML elements with a `markdown` attribute.** They are always read, without a setting. The markers are so distinctive that other docs hardly contain them by accident.
-- **The title of an admonition or a tab counts as a heading,** but doesn't start a section. A reader sees it as one, and a term link in the title of a tab doesn't work on the site.
-- **Other HTML blocks go through the reader for HTML pages.** Fixes and `wutt render` write HTML there, even though the page is Markdown.
-- **A link in an HTML block may name the finished page,** such as `memory.html` for `memory.md`, because site generators convert only the links in Markdown.
+- **wutt reads `!!!` and `???` admonitions, `===` tabs, and HTML elements with a `markdown` attribute.** They are always read, without a setting. The markers are so distinctive that other docs hardly contain them by accident.
+- **An addition to the Markdown parser finds where such a container starts and ends,** and the parser goes on inside it. So everything inside keeps its exact position in the source, and containers can be nested.
+- **Other HTML blocks go through the reader for HTML pages.** Fixes and `wutt render` write HTML there, although the page is Markdown.
 
 ## Alternatives
 
@@ -21,5 +19,11 @@ wutt parses standard Markdown. The indented body of a MkDocs admonition or conte
 
 ## Consequences
 
-- Docs that use these containers may get new diagnostics after an upgrade.
-- An extension wutt doesn't know, a macro or an included file can still add text that it never sees.
+- **Good:** Term links and terms in these places are checked like all others.
+- **Bad:** wutt has its own code for a syntax that others define and may change. Docs that use these containers got new reports after the upgrade.
+- **Risks and follow-ups:** A term link in the title of a tab doesn't work on a MkDocs site. An extension that wutt doesn't know, a macro or an included file can still add text that it never sees.
+- **Revisit if:** the parser gets plugins for tabs and for the `markdown` attribute.
+
+## Notes
+
+- **2026-12-26:** Moved to the template of [0030](0030-which-decisions-get-a-record.md). The decision is the same. How titles count, and which links work in an HTML block, is in `wutt/parse/containers.py` and `wutt/facts.py`. The earlier text is in commit `a4b946f`.

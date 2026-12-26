@@ -1,4 +1,4 @@
-"""Every rule's docstring examples are its tests (ADR 0009)."""
+"""Every rule's docstring examples are its tests (ADR 0033)."""
 
 import pytest
 

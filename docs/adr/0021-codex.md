@@ -1,6 +1,6 @@
-# 0021. Give Codex the same hooks through a thin adapter
+# 0021. Codex gets the same hooks as Claude Code, through a thin adapter
 
-**Status:** accepted, 2026-12-24
+**Status:** superseded by [0039](0039-one-adapter-per-agent.md), 2026-12-26
 
 ## Context
 
@@ -24,6 +24,12 @@
 
 ## Consequences
 
-- The next agent with hooks needs only an adapter, if its hooks can pass on a message after an edit and hold the agent at the end.
-- Codex edits files with its patch tool, and it also recognises that tool in a shell command. Other shell commands that wrote files went unnoticed, as in Claude Code, until [ADR 0023](0023-shell-edits.md).
-- The adapter was tested with Codex 0.180.0 and a scripted model. How well the live models react to the reports hasn't been measured.
+- **Good:** The next agent with hooks needs only an adapter, if its hooks can pass on a message after an edit and hold the agent at the end.
+- **Bad:** Codex edits files with its patch tool, and it also recognises that tool in a shell command. Other shell commands that wrote files went unnoticed, as in Claude Code, until [ADR 0023](0023-shell-edits.md).
+- **Risks and follow-ups:** The adapter was tested with Codex 0.180.0 and a scripted model. How well the live models react to the reports hasn't been measured.
+- **Revisit if:** No condition was recorded.
+
+## Notes
+
+- **2026-12-24:** Accepted.
+- **2026-12-26:** Superseded, because [0039](0039-one-adapter-per-agent.md) describes the decision for all agents. The title and the labels of the consequences follow the template, and nothing else changed. The earlier text is in commit `a4b946f`.

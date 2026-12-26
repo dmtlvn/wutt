@@ -45,9 +45,22 @@ python3 -m venv .venv                      # Python 3.11 or later
 
 **A message.** The wording is part of the interface, because agents act on it. Snapshots pin it. After a deliberate change, run `.venv/bin/python -m pytest --snapshot-update` and read the diff.
 
-**A decision.** A choice that someone could reasonably have made differently gets a record in `docs/adr/`.
+**A decision.** A choice that is expensive to reverse, or that a new reader would reverse by mistake, gets a record in `docs/adr/`. `.claude/skills/adr/SKILL.md` has the template and the rules. A smaller choice gets a comment in the code that says why.
 
 **Anything a user notices** gets a line under `## Unreleased` at the top of `CHANGELOG.md`, and an update to the docs.
+
+## Tests
+
+| Layer | What it holds |
+|---|---|
+| Examples in each rule's docstring | The smallest case that fails and the smallest that passes, for every rule |
+| Scenarios, in `tests/scenarios/` | Small doc sets with the exact diagnostics expected. One behaviour each, named after it. |
+| Properties, with Hypothesis, in `tests/test_property.py` | What holds for any docs: safe fixes don't change the visible text, positions point at the source, Markdown and HTML agree, arbitrary input never crashes wutt |
+| The other files in `tests/` | What a user or an agent sees from commands and hooks, and which files change |
+
+A test states what is intended, not what the code does today. That matters all the more because agents write most of the code. So the expected result of a scenario comes from the decision records and the rule's documentation, not from running wutt. wutt's own docs have to pass without a warning, too.
+
+High coverage says little here: most bugs so far were in lines that the tests did run. `.venv/bin/mutmut run` shows which changes to the code no test notices. It takes about half an hour, so it isn't part of the normal checks.
 
 ## Pull requests
 

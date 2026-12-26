@@ -1,4 +1,4 @@
-"""The base classes that rules extend, and the set of rules that one run uses (ADR 0009 and 0028).
+"""The base classes that rules extend, and the set of rules that one run uses (ADR 0009, 0028 and 0033).
 
 A rule is one module: metadata in the decorator, documentation and executable examples in the
 docstring, an `Options` model, and a `check` function over the shared facts.

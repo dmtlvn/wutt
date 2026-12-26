@@ -1,4 +1,4 @@
-"""The agent skill (ADR 0012): fixed conventions, and a project section that wutt prints when the skill loads."""
+"""The agent skill (ADR 0035): fixed conventions, and a project section that wutt prints when the skill loads."""
 
 from __future__ import annotations
 
