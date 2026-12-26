@@ -1,4 +1,7 @@
-"""A small directed graph: adjacency, breadth-first distances, a topological order and cycles."""
+"""A small directed graph: adjacency, breadth-first distances, a topological order and cycles.
+
+wutt used networkx for this before. That library takes 8 MB, and a third of a second to import, for a few functions.
+"""
 
 from __future__ import annotations
 

@@ -70,7 +70,7 @@ per-file-rules:
   "log/**": {O: off, H: off, D: off}
 ```
 
-On the command line, `--select`, `--extend-select` and `--ignore` choose rules for one run, as in ruff. New rules start in preview, and run only in projects that set `preview: true`, so an upgrade never changes a project's results unasked. If you ask for a preview rule by its code or name without that setting, wutt says that the rule doesn't run.
+On the command line, `--select`, `--extend-select` and `--ignore` choose rules for one run, as in ruff. New rules start in preview, and run only in projects that set `preview: true`, so a new rule never changes a project's results unasked. If you ask for a preview rule by its code or name without that setting, wutt says that the rule doesn't run.
 
 To see the effective settings for a page, and where each comes from, run `wutt config show docs/log/2026-10.md`.
 

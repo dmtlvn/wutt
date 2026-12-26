@@ -59,7 +59,7 @@ def _never_docs(folder: Path) -> bool:
 
 
 def read_cache(root: Path, name: str) -> Any:
-    """A value from .wutt/cache, or None. JSON only: the folder may come with a repo nobody has reviewed."""
+    """A value from .wutt/cache, or None. JSON only: the folder may come with a repo nobody has reviewed (ADR 0036)."""
     try:
         return json.loads((root / CACHE / name).read_text(encoding="utf-8"))
     except (OSError, ValueError):

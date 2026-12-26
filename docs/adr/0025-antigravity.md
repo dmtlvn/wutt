@@ -1,6 +1,6 @@
-# 0025. Add reports to tool results in Antigravity
+# 0025. In Antigravity, a report is added to the result of the tool
 
-**Status:** accepted, 2026-12-25
+**Status:** superseded by [0039](0039-one-adapter-per-agent.md), 2026-12-26
 
 ## Context
 
@@ -28,6 +28,12 @@ It differs from the other two in more ways:
 
 ## Consequences
 
-- The shared part now returns what to say, and each adapter says it. An adapter is 20 to 50 lines.
-- If another hook replaces the result after wutt without keeping it, the report is lost. The hook at the end still holds the agent.
-- The adapter was tried with the command line of Antigravity 1.6.4, in real sessions. The desktop app and the IDE use the same file and the same format, but weren't tried.
+- **Good:** The shared part now returns what to say, and each adapter says it. An adapter is 20 to 50 lines.
+- **Bad:** If another hook replaces the result after wutt without keeping it, the report is lost. The hook at the end still holds the agent.
+- **Risks and follow-ups:** The adapter was tried with the command line of Antigravity 1.6.4, in real sessions. The desktop app and the IDE use the same file and the same format, but weren't tried.
+- **Revisit if:** No condition was recorded.
+
+## Notes
+
+- **2026-12-25:** Accepted.
+- **2026-12-26:** Superseded, because [0039](0039-one-adapter-per-agent.md) describes the decision for all agents. The title and the labels of the consequences follow the template, and nothing else changed. The size of an adapter was right at the time, and Antigravity's has grown since. The earlier text is in commit `a4b946f`.

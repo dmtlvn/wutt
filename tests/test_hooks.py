@@ -639,7 +639,7 @@ def test_each_agent_hears_of_its_own_copy_of_the_skill(repo, codex, hook):
     assert "the wutt skill" not in hook("post-edit", "docs/a.md", session_id="claude")[1]
 
 
-# -- Antigravity (ADR 0025): everything is JSON on stdout, and only the tool's result reaches the agent ------
+# -- Antigravity (ADR 0039): everything is JSON on stdout, and only the tool's result reaches the agent ------
 
 
 @pytest.fixture

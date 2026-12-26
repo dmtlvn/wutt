@@ -1,32 +1,39 @@
-# 0012. Reach agents through hooks and a skill
+# 0012. Hooks tell the agent about problems right after an edit, and hold it while errors remain
 
-**Status:** accepted, 2026-11-01; the hooks were revised on 2026-12-23
+**Status:** accepted, 2026-11-01
 
 ## Context
 
-An agent reads its instructions at the start of a session and follows them less and less as the session grows. A problem found in CI comes too late, when the agent has finished and its context is gone. The best moment to say something is right after the edit.
+An agent reads its instructions at the start of a session. Language models follow them less reliably the more there is to read: in [a test of 18 models](https://trychroma.com/research/context-rot), the results became less reliable as the input grew, and in [another test](https://arxiv.org/abs/2507.11538), the best of 20 models followed 68% of 500 simple instructions. A problem that is found in CI comes too late, because the agent has finished and no longer knows what it had in mind.
+
+A hook is a command that an agent's program runs by itself at a set moment. Its output can go straight to the agent.
 
 ## Decision
 
-`wutt init --agent claude` installs three things.
+- **A hook after each edit** reports the errors on the edited page, the warnings that are new there, and new errors on other pages. Each warning is shown once.
+- **A hook when the agent stops** holds it, which means that the agent can't finish, while errors remain, but only if the session edited the docs. If the agent tries again and nothing has changed, wutt lets it go and tells the user, so that an agent that can't solve a problem doesn't go on forever. It never holds an agent that the user or a limit stopped.
 
-**A hook after each edit** reports the errors on the edited page, the warnings that are new there, and new errors on other pages. Each warning is shown once.
+## Alternatives
 
-**A hook when the agent stops** holds it while errors remain. It holds only a session that edited the docs. If the agent tries again and nothing changed, wutt lets it go and tells the user, so a stuck agent doesn't loop. Since [ADR 0024](0024-finding-terms.md), it also asks the agent once to look for new terms in what it wrote.
-
-**A skill** tells the agent the conventions before it writes. It also runs `wutt skill context`, which prints the project's current terms and mandatory rules. Copying the terms into the skill would make it stale after the first new term.
-
-Details that were easy to get wrong:
-
-- With exit code 0, nobody sees a hook's standard error. A message for the user has to be `systemMessage` in JSON on standard output.
-- The hook finds the project from the edited file, not from the session's folder, so that worktrees work.
-- An edit outside the docs must cost almost nothing, because the hook runs after every edit.
-- When an agent breaks `wutt.yaml`, it has to hear about it. Otherwise wutt would silently stop checking.
-- `wutt skill context` never fails, because a failing command stops Claude Code from loading the skill at all.
-- The skill pre-approves only commands that read, and since ADR 0024 `wutt term new`, which only adds a file. `wutt render` replaces a folder, so it isn't one of them.
+- **Instructions only,** for example in `CLAUDE.md` or `AGENTS.md`. They are what remains for agents without hooks.
+- **CI only.** It comes too late for the agent, but it stays as the last check.
+- **A hook before each edit that keeps agents from changing the glossary.** The first draft had one. Who may change the glossary is up to each project ([0002](0002-remind-dont-gate.md)).
+- **Hooks that come with the skill,** the file with instructions that an agent loads for a task ([0035](0035-terms-in-the-skill.md)). They would work only after the agent has loaded the skill, and the edits of an agent that didn't load it need them most.
 
 ## Consequences
 
-- The hooks saw only edits made with the editing tools, not files written from a shell. Since [ADR 0023](0023-shell-edits.md) they see both. CI remains the gate.
-- Whether to load the skill is the agent's choice. In tests, a small edit didn't trigger it, so the first report of a session names it.
-- Other agents can use the skill, the command line, and an instruction snippet from the docs. Codex has the same hooks since [ADR 0021](0021-codex.md), and Antigravity since [ADR 0025](0025-antigravity.md).
+- **Good:** The agent hears about a problem while it still works on that text.
+- **Bad:** Every edit in the project starts a hook, also one outside the docs. wutt then looks only at the path. The hooks work only with agents that have them, and each agent needs some code of its own in wutt ([0039](0039-one-adapter-per-agent.md)).
+- **Risks and follow-ups:** The hooks can't stop an agent that wants to avoid them. Some edits escape them, such as those of a command in the background ([0023](0023-shell-edits.md)). CI and review remain the last check.
+- **Revisit if:** agents follow instructions reliably through a long session.
+
+## Notes
+
+- **2026-12-23:** The hook at the end holds only a session that edited the docs, and tells the user when it lets an agent go. Before, it held every session, and the message reached nobody.
+- **2026-12-26:** Moved to the template of [0030](0030-which-decisions-get-a-record.md). The decision is the same. The sources in "Context" are new. The hook before each edit and the hooks in the skill under "Alternatives" come from earlier drafts. That wutt never holds an agent that the user or a limit stopped comes from [0025](0025-antigravity.md). The skill moved to [0035](0035-terms-in-the-skill.md). The list of details that were easy to get wrong is gone, because the code and the docs say the same. The earlier text is in commit `a4b946f`.
+
+## Related
+
+- [0023](0023-shell-edits.md): what counts as an edit
+- [0024](0024-finding-terms.md): the question about new terms when the agent stops
+- [0026](0026-when-wutt-fails.md): what the hooks do if wutt itself fails
