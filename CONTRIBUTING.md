@@ -50,7 +50,7 @@ python3 -m venv .venv                      # Python 3.11 or later
 
 ## Pull requests
 
-`main` changes only through a pull request. The "CI passed" check has to be green and the maintainer has to approve. CI runs `tools/check.py` on Linux with every supported Python and on Windows with one, and tests the built package. It doesn't cover macOS, so run `tools/check.py` there yourself if you can. The pull request is then squashed into one commit, with its title and description as the commit message, so write them for someone who reads the history later.
+`main` changes only through a pull request. The "CI passed" check has to be green and the maintainer has to approve. CI runs `tools/check.py` on Linux with every supported Python, and on macOS and Windows with one, and tests the built package. The pull request is then squashed into one commit, with its title and description as the commit message, so write them for someone who reads the history later.
 
 ## Releases
 
