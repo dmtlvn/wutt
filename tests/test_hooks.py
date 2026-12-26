@@ -5,6 +5,7 @@ import json
 import os
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 from conftest import LONG, Repo
@@ -122,8 +123,8 @@ def links(repo):
     repo.write("README.md", "Text.\n")
     repo.write("shared/tile_map.yaml", "name: tile map\nsummary: Where each tile lives.\n")
     try:
-        (repo.root / "docs/readme.md").symlink_to("../README.md")
-        (repo.root / "docs/glossary/tile_map.yaml").symlink_to("../../shared/tile_map.yaml")
+        (repo.root / "docs/readme.md").symlink_to(Path("../README.md"))   # Windows needs backslashes
+        (repo.root / "docs/glossary/tile_map.yaml").symlink_to(Path("../../shared/tile_map.yaml"))
     except OSError:
         pytest.skip("this system doesn't let everybody make symlinks")
 
