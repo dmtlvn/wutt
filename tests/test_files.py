@@ -10,6 +10,7 @@ from conftest import LONG
 
 from wutt import files, render
 from wutt.config import ConfigError
+from wutt.files import recall, remember
 
 
 def test_read_and_write_keep_line_endings_and_the_byte_order_mark(tmp_path):
@@ -132,6 +133,24 @@ def test_a_planted_cache_never_runs_code(repo, monkeypatch):
     repo.write("docs/a.md", "The tiler, changed.\n")   # that version went through the stale entries when a page changed
     repo.check()
     assert not (repo.root / "code-ran").exists()
+
+
+def test_remembering_replaces_a_file_in_one_step_and_deletes_only_its_own(repo, monkeypatch):
+    folder = repo.root / ".wutt/cache/notes"
+    for i in range(5):
+        remember(repo.root, "notes", f"../{i}", i, 3)     # a key comes from outside, and must not lead out of the folder
+    repo.write(".wutt/cache/notes/mine.json", "{}")
+    remember(repo.root, "notes", "../5", 5, 3)
+    assert [recall(repo.root, "notes", f"../{i}") for i in range(6)] == [None, None, None, 3, 4, 5]
+    assert len(list(folder.iterdir())) == 4 and (folder / "mine.json").is_file()
+    assert recall(repo.root, "notes", None) is None
+
+    def stopped(*args):
+        raise KeyboardInterrupt
+    monkeypatch.setattr("os.replace", stopped)
+    with pytest.raises(KeyboardInterrupt):
+        remember(repo.root, "notes", "../5", "half", 3)
+    assert recall(repo.root, "notes", "../5") == 5        # whoever reads now gets the old value, not half a file
 
 
 def test_the_cache_ignores_itself_in_git(repo):

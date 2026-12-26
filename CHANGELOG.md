@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- An exception in a project's own rule, or in wutt itself, turned the agent hooks off without a word, and `wutt check` ended with 1, as if the docs had errors. The hooks now tell the agent or you that there was no check, and `wutt check` ends with 2 and names the rule and the line. See [ADR 0026](docs/adr/0026-when-wutt-fails.md).
+- When the hooks of several sessions ran at the same moment, one could overwrite what another had noted, and an agent could then finish with errors in the docs. Each session now has files of its own.
+- `wutt rule` failed for a project's own rule with options, and `wutt check` failed if the file of the rule also had `from __future__ import annotations`.
+- A project's own rule could take the place of a built-in one without a word. That is now an error.
+
 ## 0.10.0
 
 ### Added

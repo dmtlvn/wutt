@@ -12,7 +12,7 @@ from pathlib import Path
 from .files import git, read, recall, remember
 from .skill import default_command
 
-STATE = "review.json"
+STATE = "review"
 SESSIONS = 20   # how many sessions to remember
 ENOUGH = 20   # new words on a page, about a sentence, that are worth another look
 NOT_TEXT = re.compile(

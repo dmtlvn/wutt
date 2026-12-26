@@ -3,13 +3,17 @@ user, and stderr with exit code 0 reaches nobody."""
 
 import json
 import os
+import subprocess
+import sys
 
 import pytest
 from conftest import LONG
 
-from wutt import hooks, watch
+from wutt import files, hooks, watch
+from wutt import rules as registry
 
 DEFINITION = f"The [tiler](def:tiler) {LONG}.\n"
+BAD = "The [x](term:nope).\n"
 
 
 @pytest.fixture
@@ -119,8 +123,98 @@ def test_old_sessions_are_forgotten(repo, hook):
     repo.write("docs/a.md", "Text.\n")
     for i in range(hooks.SESSIONS + 5):
         hook("post-edit", "docs/a.md", session_id=f"s{i}")
-    sessions = json.loads(repo.read(".wutt/cache/sessions.json"))
-    assert len(sessions) == hooks.SESSIONS and f"s{hooks.SESSIONS + 4}" in sessions
+    assert len(list((repo.root / ".wutt/cache/sessions").iterdir())) == hooks.SESSIONS
+    assert files.recall(repo.root, "sessions", f"s{hooks.SESSIONS + 4}")
+    assert files.recall(repo.root, "sessions", "s0") is None
+
+
+def test_sessions_that_edit_at_the_same_time_all_answer_for_it(repo, hook):
+    """An earlier version kept all sessions in one file, so one hook could overwrite what another had just noted."""
+    for i in range(8):
+        repo.write(f"docs/p{i}.md", BAD)
+    repo.cli("check")                                     # fills the word cache, so that the hooks start together
+    running = []
+    for i in range(8):
+        data = {"cwd": str(repo.root), "session_id": f"s{i}", "tool_input": {"file_path": f"docs/p{i}.md"}}
+        running.append(subprocess.Popen([sys.executable, "-m", "wutt", "hook", "claude", "--event", "post-edit"],
+                                        stdin=subprocess.PIPE, stderr=subprocess.DEVNULL))
+        running[-1].stdin.write(json.dumps(data).encode())
+        running[-1].stdin.close()
+    assert [p.wait() for p in running] == [2] * 8
+    assert [hook("stop", session_id=f"s{i}")[0] for i in range(8)] == [2] * 8
+
+
+def test_each_session_hears_of_the_skill_once(repo, hook):
+    repo.write(".claude/skills/wutt/SKILL.md", "")
+    for i in range(2):
+        for session in ("s1", "s2"):
+            repo.write("docs/a.md", f"The [x](term:nope{i}).\n")
+            _, err, _ = hook("post-edit", "docs/a.md", session_id=session)
+            assert ("load it before writing more" in err) == (i == 0), (i, session)
+
+
+# -- when a rule or wutt itself fails -------------------------------------------------------
+
+
+BROKEN_RULE = """
+    from wutt.rules import Rule, rule
+
+    @rule("LOCAL902", "broken-rule", "warn")
+    class BrokenRule(Rule):
+        \"\"\"Fails.\"\"\"
+
+        def check(self, facts):
+            yield from facts.no_such_thing
+    """
+FAILED = ("rule LOCAL902 broken-rule failed at tools/plugin.py:8: AttributeError: 'Facts' object has no attribute "
+          "'no_such_thing'")
+
+
+@pytest.fixture
+def broken_rule(repo):
+    repo.write("wutt.yaml", "version: 1\nplugins: [tools/plugin.py]\n")
+    repo.write("tools/plugin.py", BROKEN_RULE)
+    repo.write("docs/a.md", BAD)
+    yield
+    registry.BY_NAME.pop(registry.REGISTRY.pop("LOCAL902").name)
+
+
+def test_a_rule_that_fails_does_not_turn_the_hooks_off(repo, hook, broken_rule):
+    """An earlier version ended with exit code 1, which neither the agent nor the user hears about."""
+    code, err, _ = hook("post-edit", "docs/a.md")
+    assert code == 2 and FAILED in err
+    code, err, told = hook("stop")
+    assert (code, err) == (0, "") and f"wutt couldn't check the docs: {FAILED}" in told
+
+
+def test_a_rule_that_fails_is_no_error_in_the_docs(repo, broken_rule):
+    for args in (["check"], ["check", "--fix"], ["check", "-f", "json"]):
+        res = repo.cli(*args)
+        assert res.exit_code == 2 and res.output == f"wutt: {FAILED}\n", args
+
+
+@pytest.mark.parametrize("agent", ["claude", "codex", "antigravity"])
+def test_a_bug_in_wutt_is_reported_but_holds_nobody(repo, capsys, monkeypatch, agent):
+    def fail(*args):
+        raise RuntimeError("boom")
+    monkeypatch.setattr(hooks, "load", fail)
+    page = str(repo.write("docs/a.md", BAD))
+    data = {"cwd": str(repo.root), "session_id": "s1", "conversationId": "s1", "tool_name": "apply_patch",
+            "tool_input": {"file_path": page, "command": f"*** Update File: {page}"},
+            "toolCall": {"name": "edit_file", "args": {"Path": page}}, "result": "Done."}
+    for expected in (True, False):                        # once is enough, because the agent can't repair wutt
+        getattr(hooks, agent)("post-edit", json.dumps(data))
+        out = capsys.readouterr()
+        assert ("wutt itself failed: RuntimeError: boom" in out.err + out.out) == expected
+    code = getattr(hooks, agent)("stop", json.dumps(data))
+    out = capsys.readouterr()
+    assert code == 0 and "wutt itself failed: RuntimeError: boom" in out.out
+
+
+def test_a_hook_that_cannot_even_answer_holds_nobody(repo, monkeypatch):
+    monkeypatch.setattr(hooks, "claude", lambda *args: 1 / 0)
+    res = repo.cli("hook", "claude", "--event", "stop", stdin="{}")
+    assert res.exit_code == 1 and "ZeroDivisionError" in res.output
 
 
 # -- shell commands (ADR 0023) ------------------------------------------------------------
@@ -174,8 +268,6 @@ def shell(repo, capsys, monkeypatch):
     call.write, call.touch, call.clock = write, touch, clock
     return call
 
-
-BAD = "The [x](term:nope).\n"
 
 
 @pytest.mark.parametrize("agent", [hooks.claude, hooks.codex, hooks.antigravity])

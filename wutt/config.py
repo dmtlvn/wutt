@@ -18,8 +18,12 @@ CONFIG_NAME = "wutt.yaml"
 PRESETS = Path(__file__).parent / "presets"
 
 
-class ConfigError(Exception):
-    pass
+class CheckError(Exception):
+    """wutt couldn't check the docs, and this says why."""
+
+
+class ConfigError(CheckError):
+    """The project's settings can't be used."""
 
 
 class _Model(BaseModel):
