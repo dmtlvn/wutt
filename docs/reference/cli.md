@@ -24,7 +24,7 @@ wutt check [PATHS...] [--fix] [--unsafe-fixes] [--diff] [--select RULES] [--exte
            [--ignore RULES] [--output-format text|agent|json|github] [--statistics] [--exit-zero]
 ```
 
-Checks the whole doc set. Some rules need every page, so wutt always reads everything. `PATHS` limits what is reported and what is fixed. A path that doesn't exist is an error.
+Checks the whole doc set. Some rules need every page, so wutt always reads everything. `PATHS` limits what is reported and what is fixed. A path that doesn't exist is an error. A path without any page or [term entry](term:term_entry), such as an image or a page that `exclude` leaves out, is named on standard error and skipped. If that leaves nothing to check, wutt stops with exit code 2.
 
 | Option | Effect |
 |---|---|
@@ -78,7 +78,7 @@ Lists the terms a reader knows at that line, each with the [justification](term:
 wutt ignores [PATHS...]
 ```
 
-Lists every ignore marker, with what it ignores, its comment, and the text it covers. It is meant for a review pass.
+Lists every ignore marker, with what it ignores, its comment, and the text it covers. It is meant for a review pass. `PATHS` works as in [`wutt check`](#wutt-check).
 
 ## wutt spine
 
@@ -98,7 +98,7 @@ wutt term rename OLD NEW
 wutt term deprecate ID [--by NEW]
 ```
 
-`list` prints every term. With `--undetected`, it prints only the terms that wutt doesn't look for in plain text, with the reason and the number of uses without a link. `show` finds a term by its ID, a form or a [rejected form](term:rejected_form), and prints its entry, its [definition site](term:definition_site), and how often each page mentions and highlights it. `new` validates and writes a [term entry](term:term_entry). `rename` changes a [term ID](term:term_id) in the [glossary](term:glossary) and in every `def:`, `term:` and `fwd:` link. If it can't update a link, because the ID is written with a backslash for example, it names the line and exits with 1. `deprecate` sets the entry's `deprecated` field.
+`list` prints every term. With `--undetected`, it prints only the terms that wutt doesn't look for in plain text, with the reason and the number of uses without a link. `show` finds a term by its ID, a form or a [rejected form](term:rejected_form), and prints its entry, its [definition site](term:definition_site), and how often each page mentions and highlights it. `new` validates and writes a term entry. `rename` changes a [term ID](term:term_id) in the [glossary](term:glossary) and in every `def:`, `term:` and `fwd:` link. If it can't update a link, because the ID is written with a backslash for example, it names the line and exits with 1. `deprecate` sets the entry's `deprecated` field.
 
 ## wutt render
 

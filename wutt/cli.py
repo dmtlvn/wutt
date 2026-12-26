@@ -6,6 +6,8 @@ import io
 import json
 import sys
 import traceback
+from collections.abc import Callable
+from functools import cache
 from pathlib import Path
 from typing import Annotated, NoReturn, Optional
 
@@ -83,17 +85,38 @@ def _run(facts: Facts, settings: Settings) -> Result:
         _fail(str(e))
 
 
-def _keep(facts: Facts, paths: list[Path] | None):
+def _keep(facts: Facts, paths: list[Path] | None) -> Callable[[str], bool]:
+    """A test for what to report: everything, or only what is in these files and folders.
+
+    A path may have none of the files that wutt reads. That must not look as if they were fine, so wutt says so, and
+    stops if no path has any. It goes on if one has, because a shell makes a list with everything from `docs/*`.
+    """
     if not paths:
         return lambda rel: True
-    rels = []
+
+    @cache
+    def places(rel: str) -> set[Path]:   # the docs or the glossary may be outside the project folder
+        path = files.place_of(facts.root / rel)
+        return {path, path.resolve(), *path.parents}
+
+    named: set[Path] = set()
+    skipped = []
     for p in paths:
         if not p.exists():
             _fail(f"there is no file or folder '{p.as_posix()}'")
-        for q in (files.place_of(p), p.resolve()):   # somebody may name either
-            if q.is_relative_to(facts.root):
-                rels.append(q.relative_to(facts.root).as_posix())
-    return lambda rel: any(r == "." or rel == r or rel.startswith(r + "/") for r in rels)
+        either = {files.place_of(p), p.resolve()}   # somebody may name a symlink or its target
+        if any(places(rel) & either for rel in facts.files_read()):
+            named |= either
+        else:
+            skipped.append(p)
+    for p in skipped:
+        why = ("has none of this project's pages or term entries in it" if p.is_dir()
+               else "isn't one of this project's pages or term entries")
+        typer.echo(f"wutt: '{p.as_posix()}' {why}, so wutt skipped it.", err=True)
+    if not named:
+        _fail("there is nothing left to look at. In wutt.yaml, `docs`, `include` and `exclude` say which files are "
+              "pages.")
+    return lambda rel: bool(places(rel) & named)
 
 
 def _only(result: Result, keep) -> Result:

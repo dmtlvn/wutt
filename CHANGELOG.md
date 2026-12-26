@@ -12,6 +12,7 @@
 - For text written in HTML, the ways out now show HTML: `<a href="term:tiler">tiler</a>` instead of `[tiler](term:tiler)`, and the `wutt-requires` meta tag instead of front matter.
 - `wutt rule` says why it can't read the project's settings. With `--config`, it stops with an error.
 - The interface for a project's own rules has clearer names. `CForm` is `CompiledForm`. The links that a page lists, `page_links`, `broken_links` and `unknown_terms`, are now objects instead of tuples. A rule about ignore markers extends `MarkerRule`. The edits that add or remove a link moved from `wutt.rules` to `wutt.markup`. The description of an option is now a pydantic `Field` description, not a comment, and `wutt config schema` includes it.
+- `wutt check PATHS` and `wutt ignores PATHS` name each path that has no page or term entry, and stop with exit code 2 if none has any. `wutt check README.md` used to report 0 errors for a file outside the docs, although wutt hadn't looked at it. It also dropped every path in a docs or glossary folder that is outside the project folder. Those now work.
 
 ### Fixed
 

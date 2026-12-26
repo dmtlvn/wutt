@@ -558,3 +558,65 @@ def test_render_keeps_a_file_with_the_name_of_the_glossary_page(repo):
     assert repo.read("out/glossary.md") == "Mine.\n" and repo.read("out/_glossary.md") == "Mine too.\n"
     assert "# Glossary" in repo.read("out/__glossary.md")
     assert "](__glossary.md#term-tiler" in repo.read("out/a.md")
+
+
+BAD = "The [x](term:nope).\n"
+
+
+@pytest.mark.parametrize("path, said", [
+    ("README.md", "'README.md' isn't one of this project's pages or term entries, so wutt skipped it."),
+    ("docs/diagram.svg", "'docs/diagram.svg' isn't one of this project's pages or term entries, so wutt skipped it."),
+    ("docs/drafts/b.md", "'docs/drafts/b.md' isn't one of this project's pages or term entries, so wutt skipped it."),
+    ("src", "'src' has none of this project's pages or term entries in it, so wutt skipped it."),
+])
+@pytest.mark.parametrize("command", ["check", "ignores"])
+def test_a_path_without_docs_does_not_look_clean(repo, command, path, said):
+    """wutt reported 0 errors, although it hadn't looked at the file."""
+    repo.write("wutt.yaml", "version: 1\nexclude: [drafts/]\n")
+    for name in ("README.md", "docs/diagram.svg", "docs/drafts/b.md", "src/notes.md"):
+        repo.write(name, BAD)
+    res = repo.cli(command, path)
+    assert res.exit_code == 2 and res.stdout == ""
+    assert res.stderr == (f"wutt: {said}\nwutt: there is nothing left to look at. In wutt.yaml, `docs`, `include` and "
+                          "`exclude` say which files are pages.\n")
+
+
+def test_a_path_without_docs_next_to_a_page_is_named(repo):
+    """A shell makes such a list from docs/*."""
+    repo.write("docs/a.md", BAD)
+    repo.write("docs/diagram.svg", "<svg/>\n")
+    res = repo.cli("check", "docs/diagram.svg", "docs/a.md")
+    assert res.exit_code == 1 and "docs/a.md:1:6: error R101" in res.stdout
+    assert res.stderr == ("wutt: 'docs/diagram.svg' isn't one of this project's pages or term entries, so wutt skipped "
+                          "it.\n")
+
+
+def test_every_file_that_wutt_reads_can_be_checked_alone(repo):
+    repo.write("docs/a.md", "Text.\n")
+    repo.write("docs/glossary/broken.yaml", "nam: broken\n")
+    for path, code in (("wutt.yaml", 0), ("docs/a.md", 0), ("docs/glossary/tiler.yaml", 0), (".", 1), ("docs", 1),
+                       ("docs/glossary/broken.yaml", 1), ("docs/glossary", 1)):
+        res = repo.cli("check", path)
+        assert (res.exit_code, res.stderr) == (code, ""), path
+
+
+def test_docs_outside_the_project_folder_can_be_named(repo):
+    """wutt dropped each path that wasn't below wutt.yaml, and so reported 0 errors."""
+    repo.write("project/wutt.yaml", "version: 1\ndocs: ../pages\nglossary: ../terms\n")
+    repo.write("pages/hw/a.md", BAD)
+    repo.write("terms/tiler.yaml", "nam: tiler\n")
+    for path, code in (("../pages", "R101"), ("../pages/hw/a.md", "R101"), ("../terms", "G101"),
+                       ("../terms/tiler.yaml", "G101")):
+        res = Repo(repo.root / "project").cli("check", path)
+        assert res.exit_code == 1 and set(re.findall(r" error (\w+)", res.stdout)) == {code}, path
+
+
+@pytest.mark.parametrize("path", ["docs/readme.md", "README.md"])
+def test_a_symlinked_page_can_be_named_by_either_file(repo, path):
+    """The hooks count an edit of either, too."""
+    repo.write("README.md", BAD)
+    try:
+        (repo.root / "docs/readme.md").symlink_to(Path("../README.md"))   # Windows needs backslashes
+    except OSError:
+        pytest.skip("this system doesn't let everybody make symlinks")
+    assert "docs/readme.md:1:6: error R101" in repo.cli("check", path).stdout
