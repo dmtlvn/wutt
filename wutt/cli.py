@@ -504,7 +504,11 @@ def export(kind: Annotated[str, typer.Argument(help="json")],
     if out is None:
         typer.echo(text)
     else:
-        files.write(out, text + "\n")
+        try:
+            out.parent.mkdir(parents=True, exist_ok=True)
+            files.write(out, text + "\n")
+        except OSError as e:
+            _fail(f"can't write '{out.as_posix()}': {e.strerror}")
 
 
 # -- setup and hooks -------------------------------------------------------------------
@@ -526,17 +530,18 @@ def init(agent: Annotated[Optional[str], typer.Option(help="Also set up this age
     root = Path.cwd()
     chosen = AGENTS[agent] if agent else None
     try:
-        settings = install.read_agent_settings(root, chosen) if chosen else {}   # first: a problem must change nothing
+        command = command or skill.default_command(root)
+        settings = install.settings_with_hooks(root, chosen, command) if chosen else {}   # a problem changes nothing
         if install.create_config(root, docs):
             typer.echo(f"Created {CONFIG_NAME}.")
         if chosen:
-            _init_agent(root, chosen, settings, command or skill.default_command(root))
+            _init_agent(root, chosen, settings, command)
     except ConfigError as e:
         _fail(str(e))
 
 
 def _init_agent(root: Path, agent: Agent, settings: dict, command: str) -> None:
-    install.install_hooks(root, agent, settings, command)
+    install.write_agent_settings(root, agent, settings)
     typer.echo(f"Installed hooks in {agent.settings_file}{agent.after_install}")
     path = f"{agent.skills}/wutt/SKILL.md"
     if install.install_skill(root, agent, command):

@@ -241,6 +241,35 @@ def test_init_keeps_an_existing_setup(tmp_path):
     assert r.cli("init", "--agent", "cursor").exit_code == 2
 
 
+@pytest.mark.parametrize("agent, file, settings, problem", [
+    ("claude", ".claude/settings.json", {"hooks": None}, "`hooks` isn't an object"),
+    ("claude", ".claude/settings.json", {"hooks": []}, "`hooks` isn't an object"),
+    ("claude", ".claude/settings.json", {"hooks": {"Stop": "x"}}, "`Stop` isn't a list"),
+    ("claude", ".claude/settings.json", {"permissions": None}, "`permissions` isn't an object"),
+    ("claude", ".claude/settings.json", {"permissions": {"allow": "x"}}, "`allow` isn't a list"),
+    ("codex", ".codex/hooks.json", {"hooks": None}, "`hooks` isn't an object"),
+    ("antigravity", ".agents/hooks.json", {"wutt": []}, "`wutt` isn't an object"),
+    ("antigravity", ".agents/hooks.json", {"wutt": {"PostToolUse": None}}, "`PostToolUse` isn't a list"),
+])
+def test_init_changes_nothing_if_it_cannot_add_the_hooks(tmp_path, agent, file, settings, problem):
+    """It ended with a traceback, after it had already written wutt.yaml."""
+    r = Repo(tmp_path)
+    before = r.write(file, json.dumps(settings)).read_bytes()
+    res = r.cli("init", "--agent", agent)
+    assert (res.exit_code, res.output) == (2, f"wutt: {file}: {problem}, so wutt can't add its hooks\n")
+    assert (tmp_path / file).read_bytes() == before
+    assert [p for p in tmp_path.rglob("*") if p.is_file()] == [tmp_path / file]
+
+
+def test_init_leaves_hooks_alone_that_it_does_not_understand(tmp_path):
+    r = Repo(tmp_path)
+    odd = ["x", {"hooks": None}, {"hooks": ["x", {"command": None}]}]
+    r.write(".claude/settings.json", json.dumps({"hooks": {"Stop": odd}}))
+    assert r.cli("init", "--agent", "claude").exit_code == 0
+    stop = json.loads(r.read(".claude/settings.json"))["hooks"]["Stop"]
+    assert stop[:-1] == odd and stop[-1]["hooks"][0]["command"].endswith("wutt hook claude --event stop")
+
+
 def test_init_keeps_the_line_endings_and_byte_order_mark_of_the_settings(tmp_path):
     r = Repo(tmp_path)
     path = r.write(".claude/settings.json", "")

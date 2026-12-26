@@ -232,6 +232,43 @@ def test_a_rule_that_fails_does_not_turn_the_hooks_off(repo, hook, broken_rule):
     assert (code, err) == (0, "") and f"wutt couldn't check the docs: {FAILED}" in told
 
 
+@pytest.mark.parametrize("agent, data", [
+    (CLAUDE, {"tool_input": "x"}), (CODEX, {"tool_name": "apply_patch", "tool_input": ["x"]}),
+    (ANTIGRAVITY, {"toolCall": "x"}), (ANTIGRAVITY, {"toolCall": {"name": "run_command", "args": "x"}}),
+])
+def test_an_agent_whose_input_has_changed_hears_that_nothing_was_checked(repo, capsys, agent, data):
+    """The hook ended with a traceback and exit code 1, which neither the agent nor the user hears about."""
+    data = json.dumps({"cwd": str(repo.root), "session_id": "s1", "conversationId": "s1", "result": "Done.", **data})
+    said = []
+    for event in ("pre-shell", "post-edit", "post-edit", "stop"):
+        code = hooks.answer(agent, event, data)
+        out = capsys.readouterr()
+        said.append((code, out.err + out.out))
+    quiet = (0, "{}\n" if agent is ANTIGRAVITY else "")
+    assert said[0] == quiet                               # the command runs in any case
+    code, report = said[1]
+    assert code == (2 if agent is CLAUDE else 0)
+    assert "wutt itself failed: AttributeError" in report and "So wutt didn't check this change" in report
+    assert ("Done." in report) == (agent is ANTIGRAVITY)  # there, the report replaces the result of the tool
+    assert said[2] == quiet                               # once is enough
+    assert said[3][0] == 0 and "couldn't check the docs: wutt itself failed" in said[3][1]
+
+
+def test_antigravity_can_stop_although_its_input_has_changed(repo, antigravity):
+    changed = {"toolCall": "x"}
+    assert "passes it on" in antigravity("stop", **changed)["reason"]
+    assert antigravity("stop", continuationActive=True, **changed) == {"decision": ""}
+
+
+def test_ids_may_be_numbers_and_the_folder_may_be_missing(repo, antigravity, monkeypatch):
+    monkeypatch.chdir(repo.root)                          # an agent starts its hooks in the project
+    repo.write("docs/a.md", BAD)
+    odd = {"cwd": 3, "conversationId": 7, "rootConversationId": 7}
+    assert "R101" in antigravity("post-edit", "docs/a.md", **odd)["overwriteResult"]
+    assert "Fix them before finishing" in antigravity("stop", **odd)["reason"]
+    assert antigravity("stop", **odd | {"conversationId": 8, "rootConversationId": 8}) == {"decision": ""}
+
+
 def test_a_rule_of_one_project_does_not_run_in_another(tmp_path_factory, hook, codex):
     """An earlier version kept all rules in one place, so a patch that changed two projects ran them in both."""
     pages = []

@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import Any
 
 from . import files, skill
-from .agents import Agent, HookEntry
+from .agents import Agent, HookEntry, part
 from .config import CONFIG_NAME, Config, ConfigError, load_config
 from .project import load
 
@@ -28,7 +29,20 @@ def create_config(root: Path, docs: str | None) -> bool:
     return is_new
 
 
-def read_agent_settings(root: Path, agent: Agent) -> dict:
+def settings_with_hooks(root: Path, agent: Agent, wutt: str) -> dict:
+    """The agent's settings, with wutt's hooks next to those of others."""
+    settings = _read_agent_settings(root, agent)
+    try:
+        by_event = agent.hooks_by_event(settings)
+        for wanted in agent.hooks:
+            _add_hook(part(by_event, wanted.event, list), agent, wanted, agent.hook_command(root, wutt))
+        agent.allow_skill(settings)
+    except ConfigError as e:
+        raise ConfigError(f"{agent.settings_file}: {e}, so wutt can't add its hooks") from None
+    return settings
+
+
+def _read_agent_settings(root: Path, agent: Agent) -> dict:
     path = root / agent.settings_file
     if not path.is_file():
         return {}
@@ -41,22 +55,25 @@ def read_agent_settings(root: Path, agent: Agent) -> dict:
     return settings
 
 
-def install_hooks(root: Path, agent: Agent, settings: dict, wutt: str) -> None:
-    """Add wutt's hooks to the agent's settings, next to those of others, and write them."""
-    by_event = agent.hooks_by_event(settings)
-    for wanted in agent.hooks:
-        _add_hook(by_event.setdefault(wanted.event, []), agent, wanted, agent.hook_command(root, wutt))
-    agent.allow_skill(settings)
+def write_agent_settings(root: Path, agent: Agent, settings: dict) -> None:
     path = root / agent.settings_file
     path.parent.mkdir(exist_ok=True)
     files.write(path, json.dumps(settings, indent=2, ensure_ascii=False) + "\n")
 
 
-def _add_hook(entries: list[dict], agent: Agent, wanted: HookEntry, wutt: str) -> None:
+def _hooks_in(entry: Any) -> list[dict]:
+    """The hooks of an entry, except that Antigravity's entry without a matcher is the hook itself.
+
+    Leaves out what isn't a hook. That can't be wutt's, and it is up to the agent to complain about it.
+    """
+    found = entry.get("hooks", [entry]) if isinstance(entry, dict) else None
+    return [h for h in found if isinstance(h, dict)] if isinstance(found, list) else []
+
+
+def _add_hook(entries: list, agent: Agent, wanted: HookEntry, wutt: str) -> None:
     hook = {"type": "command", "command": f"{wutt} hook {agent.name} --event {wanted.wutt_event}"}
-    # An entry lists its hooks, except that Antigravity's entry without a matcher is the hook itself.
-    ours = [(entry, h) for entry in entries for h in entry.get("hooks", [entry])
-            if agent.runs_wutt(h.get("command", ""), wanted.wutt_event)]
+    ours = [(entry, h) for entry in entries for h in _hooks_in(entry)
+            if agent.runs_wutt(str(h.get("command")), wanted.wutt_event)]
     outdated = [(entry, h) for entry, h in ours if entry.get("matcher") in OLD_MATCHERS]
     for entry, old in outdated:   # the user may have other hooks in this entry, so take only ours out
         hook = old                # with what the user changed in it, such as a time limit
