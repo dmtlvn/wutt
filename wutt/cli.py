@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
+import io
 import json
-import os
 import sys
 import traceback
 from collections.abc import Callable
@@ -93,16 +93,10 @@ def _keep(facts: Facts, paths: list[Path] | None):
     for p in paths:
         if not p.exists():
             _fail(f"there is no file or folder '{p.as_posix()}'")
-        for q in (_lexical(p), p.resolve()):   # a symlinked page goes by its place in the docs
+        for q in (files.place_of(p), p.resolve()):   # somebody may name either
             if q.is_relative_to(facts.root):
                 rels.append(q.relative_to(facts.root).as_posix())
     return lambda rel: any(r == "." or rel == r or rel.startswith(r + "/") for r in rels)
-
-
-def _lexical(path: Path) -> Path:
-    """The absolute path with `..` removed and the folder resolved, but not a link in the last place."""
-    p = Path(os.path.abspath(path))
-    return p.parent.resolve() / p.name
 
 
 def _only(result: Result, keep) -> Result:
@@ -110,9 +104,9 @@ def _only(result: Result, keep) -> Result:
 
 
 def _doc_rel(facts: Facts, path: Path) -> str | None:
-    p = _lexical(path)
+    p = files.place_of(path)
     if not p.exists():
-        p = _lexical(facts.docs / path)
+        p = files.place_of(facts.docs / path)
     return p.relative_to(facts.docs).as_posix() if p.is_relative_to(facts.docs) else None
 
 
@@ -187,7 +181,7 @@ def rule_cmd(key: Annotated[Optional[str], typer.Argument(help="A rule code or n
              config: ConfigOpt = None):
     """Show a rule's documentation, or the whole catalogue, or test rules against their examples."""
     _one_of("--format", fmt, ("table", "md"))
-    rules, settings = _rules_and_settings(config)
+    rules, settings = _rules_and_settings(config, all_needed=test)
     if test:
         _test_rules(rules, [rules.find(key)] if key else list(rules))
         return
@@ -205,21 +199,21 @@ def rule_cmd(key: Annotated[Optional[str], typer.Argument(help="A rule code or n
     typer.echo(ruledocs.rule_text(cls, settings), nl=False)
 
 
-def _rules_and_settings(config: Path | None) -> tuple[RuleSet, Settings | None]:
+def _rules_and_settings(config: Path | None, all_needed: bool = False) -> tuple[RuleSet, Settings | None]:
     """The project's rules and settings. Where there are none to read, a built-in rule has its documentation all the
-    same."""
-    rules = built_in()
+    same, but with `all_needed`, wutt stops if it can't load the project's own rules."""
+    rules = None
     if config is None and find_config(Path.cwd()) is None:
-        return rules, None
+        return built_in(), None
     try:
         path, settings, lines = locate(config)
         rules = load_rules(path, settings, lines)
         return rules, Settings(rules, settings, path, lines)
     except ConfigError as e:
-        if config is not None:
+        if config is not None or (all_needed and rules is None):
             _fail(str(e))
         typer.echo(f"wutt: {e}", err=True)
-        return rules, None
+        return rules or built_in(), None
 
 
 def _test_rules(rules: RuleSet, classes) -> None:
@@ -618,6 +612,9 @@ def skill_context(skill_version: Annotated[Optional[str], typer.Option(help="The
 
 
 def main() -> None:
+    for stream, errors in ((sys.stdin, "replace"), (sys.stdout, "backslashreplace"), (sys.stderr, "backslashreplace")):
+        if isinstance(stream, io.TextIOWrapper):   # agents write and read UTF-8, but Windows gives pipes another one
+            stream.reconfigure(encoding="utf-8", errors=errors)
     try:
         app()
     except Exception:

@@ -33,6 +33,11 @@
 - `wutt term new` and `wutt term rename` replaced a term entry that wutt couldn't read, for example because of a misspelled key, and its text was lost. They now stop, and say what is wrong with the entry.
 - `wutt check --select I101 --fix` deleted ignore markers that were still needed, because the rules they are there for didn't run.
 - The agent hooks did nothing, and said nothing, if wutt couldn't write to `.wutt/cache`, for example in a sandbox. They now check the docs all the same. See [Working with agents](docs/working-with-agents.md#the-hooks).
+- On Windows, the agent hooks did nothing if an edit had a curly quote or certain other characters in it, and `wutt check` ended with a traceback if it had to print a character such as `→` into a pipe or a file. wutt now reads and writes UTF-8 everywhere.
+- The agent hooks missed edits of a page that is a symlink.
+- If an agent broke `wutt.yaml` and stopped, nobody told you. The stop hook now does.
+- `wutt rule --test` tested the built-in rules, and passed, if wutt couldn't load the project's own.
+- A regular expression in a term entry with its parentheses the wrong way round, such as `load)|(er`, ended every command with a traceback. G104 (unsafe-regex) now reports it, and gives the position of any mistake in the pattern as you wrote it.
 
 ## 0.10.0
 
