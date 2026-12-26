@@ -6,18 +6,13 @@ docstring, an `Options` model, and a `check` function over the shared facts.
 
 from __future__ import annotations
 
-import hashlib
 import importlib
-import importlib.util
 import inspect
 import pkgutil
 import re
-import sys
 from collections import defaultdict
-from collections.abc import Callable, Iterable, Iterator
-from functools import cache, partial
-from importlib.metadata import EntryPoint, entry_points
-from pathlib import Path
+from collections.abc import Iterable, Iterator
+from functools import cache
 from typing import TYPE_CHECKING, Any, ClassVar, Literal
 
 from pydantic import BaseModel, ConfigDict
@@ -31,7 +26,7 @@ if TYPE_CHECKING:
 
 Scope = Literal["page", "section"]
 Status = Literal["stable", "preview"]
-_declared: list[type["Rule"]] = []   # every class with `@rule`, in the order in which Python ran them
+declared: list[type["Rule"]] = []   # every class with `@rule`, in the order in which Python ran them
 CATEGORIES = {"G": "Glossary", "R": "References", "O": "Order", "H": "Highlighting", "V": "Vocabulary",
               "D": "Definitions", "I": "Ignore markers"}
 
@@ -57,7 +52,7 @@ def rule(code: str, name: str, default: Level, fix: FixKind | None = None, statu
         if not re.fullmatch(r"[A-Z]+\d+", code):
             raise ValueError(f"rule code '{code}' must be letters followed by digits")
         cls.code, cls.name, cls.default, cls.fix, cls.status, cls.since = code, name, default, fix, status, since
-        _declared.append(cls)
+        declared.append(cls)
         return cls
 
     return declare
@@ -182,65 +177,10 @@ class RuleSet:
 def built_in() -> RuleSet:
     pkg = importlib.import_module(__name__)
     modules = [importlib.import_module(info.name) for info in pkgutil.walk_packages(pkg.__path__, __name__ + ".")]
-    return RuleSet(r for m in modules for r in _named_in(m) if r.__module__ == m.__name__)
+    return RuleSet(r for m in modules for r in named_in(m) if r.__module__ == m.__name__)
 
 
-class NoSuchPackage(Exception):
-    """The settings name a package that isn't installed, or that has no rules."""
-
-
-def load(files: Iterable[Path] = (), packages: Iterable[str] = ()) -> RuleSet:
-    """The built-in rules and those of a project, from its own files and from installed packages (ADR 0029)."""
-    rules = [*built_in()]
-    for path in files:
-        rules += _plugin(path, path.stat().st_mtime_ns)
-    for package in packages:
-        entries = [e for e in entry_points(group="wutt.rules") if e.dist and _same(e.dist.name, package)]
-        if not entries:
-            raise NoSuchPackage(f"no installed package called '{package}' has rules for wutt. A file needs a path, "
-                                "such as tools/rules.py.")
-        for entry in entries:
-            rules += _package(entry)
-    return RuleSet(dict.fromkeys(rules))   # two plugins may bring the same rule
-
-
-@cache
-def _plugin(path: Path, changed: int) -> list[type[Rule]]:
-    """The rules of a plugin file, which runs again only after a change.
-
-    Python runs the modules that it imports only once, so a second run would miss the rules in those.
-    """
-    name = f"wutt_plugin_{path.stem}_{hashlib.sha1(str(path).encode()).hexdigest()[:8]}"   # two may share a stem
-    spec = importlib.util.spec_from_file_location(name, path)
-    if spec is None or spec.loader is None:
-        raise ImportError(f"can't load plugin {path}")
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[name] = module   # Python and pydantic look there for a class's source and for the types it names
-    try:
-        return _declared_by(partial(spec.loader.exec_module, module)) + _named_in(module)
-    except BaseException:
-        del sys.modules[name]
-        raise
-
-
-def _same(a: str, b: str) -> bool:
-    """Whether two spellings name the same package: pip takes `My_Rules` for `my-rules`."""
-    return re.sub(r"[-_.]+", "-", a).lower() == re.sub(r"[-_.]+", "-", b).lower()
-
-
-@cache
-def _package(entry: EntryPoint) -> list[type[Rule]]:
-    return _declared_by(entry.load) + _named_in(entry.load())
-
-
-def _declared_by(run: Callable[[], object]) -> list[type[Rule]]:
-    """The rules that some code declares while it runs, also in the modules it imports."""
-    start = len(_declared)
-    run()
-    return _declared[start:]
-
-
-def _named_in(module: object) -> list[type[Rule]]:
+def named_in(module: object) -> list[type[Rule]]:
     """The rules that a module declares or imports by name."""
     return [v for v in vars(module).values() if isinstance(v, type) and issubclass(v, Rule) and "code" in vars(v)]
 

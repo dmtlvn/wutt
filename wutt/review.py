@@ -76,5 +76,6 @@ def ask(root: Path, session: str, again: bool) -> str:
     pages = [rel for rel, count in now.items() if (count - Counter(before[rel])).total() >= MIN_NEW_WORDS]
     if not pages:
         return ""
-    remember(root, STATE, session, {**record, "asked": True}, MAX_SESSIONS)
+    if not remember(root, STATE, session, {**record, "asked": True}, MAX_SESSIONS):
+        return ""   # otherwise the agent would hear the question each time it wants to stop
     return QUESTION.format(pages=", ".join(sorted(pages)), wutt=default_command(root))

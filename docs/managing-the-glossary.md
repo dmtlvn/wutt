@@ -105,7 +105,7 @@ Changing an ID is a refactoring:
 wutt term rename mem_ch mem_channel
 ```
 
-It rewrites every `def:`, `term:` and `fwd:` link, renames the file, and updates entries that name the old ID in `deprecated`. Two more commands help with entries: `wutt term new` writes a validated entry, and `wutt term deprecate ID --by NEW` retires one.
+It rewrites every `def:`, `term:` and `fwd:` link, renames the file, and updates entries that name the old ID in `deprecated`. Two more commands help with entries: `wutt term new` writes a validated entry, and `wutt term deprecate ID --by NEW` retires one. Neither `new` nor `rename` ever overwrites another entry, not even one that wutt can't read because of a mistake in it.
 
 ## Who may change the glossary
 

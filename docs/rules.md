@@ -95,6 +95,8 @@ Anything after `--` is a comment. No reason is required, because markers are mea
 
 A phrase can be in straight or curly quotes, so a marker typed in an editor that curls quotes still works. A name that is not a rule, rule name or category, such as `V10`, is reported (I103), with the rule it most likely meant when one stands out. I101 doesn't report a marker like that as unused, so `--fix` doesn't delete it.
 
+Whether a marker is needed doesn't depend on which rules you ask to see. With `--select I101`, wutt also runs the project's other rules, and reports only the markers that none of them needs. A marker that may be there for a rule you left out with `--ignore` isn't reported.
+
 ## Fixes
 
 A fix needs a strong opinion about the right result, and a rule can prove something is wrong without knowing the one right repair. wutt fixes only where an enabled rule leaves exactly one answer, and it sorts its fixes in two classes:

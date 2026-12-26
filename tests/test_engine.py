@@ -1,3 +1,6 @@
+import json
+
+import pytest
 from conftest import LONG
 
 from wutt.config import Settings
@@ -30,6 +33,42 @@ def test_unused_marker_and_statistics(repo):
     result = run(facts, Settings.from_facts(facts))
     assert [(d.code, d.line) for d in result.diagnostics if d.code in ("I101", "V101")] == [("V101", 4), ("I101", 1)]
     assert ("V101", "rejected-form", 1, 0) in result.statistics()
+
+
+MARKERS = """
+    <!-- wutt: ignore -->
+    The IO queue.
+
+    <!-- wutt: ignore all -->
+    The IO queue.
+
+    <!-- wutt: ignore "IO queue" -->
+    The IO queue.
+
+    <!-- wutt: ignore O101 V101 -->
+    The IO queue.
+
+    <!-- wutt: ignore V101 -->
+    The [tiler](term:tiler) runs.
+    """
+
+
+@pytest.mark.parametrize("args, stale", [
+    ([], [13]), (["--select", "I101"], [13]), (["--select", "O101,I101"], [13]), (["--extend-select", "O110"], [13]),
+    (["--ignore", "O101"], [13]),
+    (["--ignore", "V101"], []),       # it was asked for that rule not to run, so nobody can tell
+])
+def test_a_marker_is_judged_by_every_rule_it_may_be_there_for(repo, args, stale):
+    """`--select I101 --fix` deleted the markers that the rules it left out needed."""
+    path = repo.write("docs/a.md", MARKERS)
+    before = path.read_text(encoding="utf-8").splitlines()
+    out = json.loads(repo.cli("check", *args, "-f", "json").output)["diagnostics"]
+    assert [d["line"] for d in out if d["code"] == "I101"] == stale
+    if args[:1] == ["--select"]:
+        assert {d["code"] for d in out} <= set(args[1].split(","))
+    repo.cli("check", *args, "--fix")
+    assert path.read_text(encoding="utf-8").splitlines() == [
+        line for n, line in enumerate(before, 1) if n not in stale]
 
 
 def test_safe_and_unsafe_fixes(repo):

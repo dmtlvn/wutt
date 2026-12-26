@@ -212,6 +212,80 @@ def test_a_rule_of_one_project_does_not_run_in_another(tmp_path_factory, hook, c
     assert said.count("LOCAL906") == 1
 
 
+def test_every_worktree_is_checked_with_its_own_rules(tmp_path_factory, hook, monkeypatch):
+    """The rules of the second went missing if its plugin imported them, so the agent could finish with errors."""
+    monkeypatch.setattr("sys.path", [*sys.path])
+    home, other = (Repo(tmp_path_factory.mktemp(name)) for name in ("home", "other"))
+    for r in (home, other):
+        r.write("wutt.yaml", "version: 1\nplugins: [tools/plugin.py]\n")
+        r.write("tools/plugin.py", """
+            import sys
+            from pathlib import Path
+            sys.path.insert(0, str(Path(__file__).parent))
+            import wutt_hook_rules
+            """)
+        r.write("tools/wutt_hook_rules.py", BROKEN_RULE.replace("LOCAL902", "LOCAL907").replace(
+            "yield from facts.no_such_thing",
+            "yield from (self.at_line(p.rel, 1, 'To do.') for p in facts.pages.values() if 'TODO' in p.page.source)"
+            ).replace('"warn"', '"error"'))
+        r.write("docs/glossary/tiler.yaml", "name: tiler\nsummary: The pass that splits tensors.\n")
+    hook("post-edit", home.write("docs/a.md", DEFINITION), cwd=home.root)
+    code, err, _ = hook("post-edit", other.write("docs/a.md", DEFINITION + "TODO\n"), cwd=home.root)
+    assert code == 2 and "LOCAL907" in err
+    code, err, _ = hook("stop", cwd=home.root)
+    assert code == 2 and "LOCAL907" in err
+
+
+# -- when wutt can't write to its cache -----------------------------------------------------
+
+
+@pytest.fixture
+def no_cache(repo):
+    """A file in the place of the folder, because Windows has no read-only folders."""
+    repo.write(".wutt", "")
+
+
+@pytest.mark.parametrize("agent", ["claude", "codex", "antigravity"])
+def test_commands_are_left_alone_without_a_cache(repo, shell, no_cache, agent):
+    """After every command, the agent heard that wutt had failed. Antigravity got no answer at all."""
+    for _ in range(2):
+        code, said = shell("ls", agent=getattr(hooks, agent))
+        assert (code, said) == (0, "{}\n" if agent == "antigravity" else "")
+    _, said = shell("echo", {"docs/a.md": BAD}, agent=getattr(hooks, agent))
+    assert "R101" in said
+
+
+def test_without_a_cache_the_user_hears_of_errors_and_nobody_is_held(repo, hook, no_cache):
+    """wutt can't know then who made them, nor that it has held the agent before."""
+    code, err, _ = hook("post-edit", repo.write("docs/a.md", BAD).relative_to(repo.root).as_posix())
+    assert code == 2 and "R101" in err and "skill" not in err
+    code, err, told = hook("stop")
+    assert (code, err) == (0, "") and "R101" in told
+    assert told.startswith("wutt can't write to .wutt/cache, so it doesn't know whether this session made the "
+                           "following error and didn't hold the agent.")
+    repo.write("docs/a.md", DEFINITION)
+    assert hook("stop") == (0, "", "")
+
+
+def test_a_project_without_a_cache_holds_an_agent_once(tmp_path_factory, repo, hook):
+    """The session runs in one project, and wutt can't remember in the other one that it has held the agent."""
+    other = Repo(tmp_path_factory.mktemp("other"))
+    other.write("wutt.yaml", "version: 1\n")
+    other.write(".wutt", "")
+    other.write("docs/glossary/tiler.yaml", "name: tiler\nsummary: The pass that splits tensors.\n")
+    hook("post-edit", other.write("docs/a.md", BAD))
+    assert hook("stop")[0] == 2
+    code, _, told = hook("stop", stop_hook_active=True)
+    assert code == 0 and "wutt let the agent stop" in told
+
+
+def test_antigravity_can_stop_without_a_cache(repo, antigravity, no_cache):
+    repo.write("docs/a.md", BAD)
+    said = antigravity("stop", terminationReason="NO_TOOL_CALL")
+    assert said["decision"] == "continue" and "can't write to .wutt/cache" in said["reason"]
+    assert antigravity("stop", terminationReason="NO_TOOL_CALL", continuationActive=True) == {"decision": ""}
+
+
 def test_a_rule_that_fails_is_no_error_in_the_docs(repo, broken_rule):
     for args in (["check"], ["check", "--fix"], ["check", "-f", "json"]):
         res = repo.cli(*args)

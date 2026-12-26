@@ -11,14 +11,30 @@ from ruamel.yaml import YAML
 from . import files
 from .diagnostics import Edit, replace_spans
 from .facts import Facts
-from .glossary import Entry
+from .glossary import ENTRY_FILES, Entry
 from .parse import TAGGED, Page
 
 NO_WRAP = 4096   # a line length that no entry reaches, so that a summary stays on one line
 
 
+class UnreadableEntry(Exception):
+    """A term can't have an ID, because a file that wutt can't read has it."""
+
+
+def _make_sure_nobody_has(facts: Facts, term_id: str) -> None:
+    """The terms don't show every ID that is taken: an entry with a mistake in it isn't among them."""
+    folder = facts.root / facts.config.glossary_folder
+    for path in (folder / f"{term_id}{suffix}" for suffix in ENTRY_FILES):
+        if path.exists():
+            rel = path.relative_to(facts.root).as_posix()
+            why = next((p.message for p in facts.glossary.problems if p.rel == rel), "it isn't a term entry")
+            raise UnreadableEntry(f"{rel} exists, but wutt can't read it: {why.rstrip('.')}, so it stays as it is. "
+                                  "Repair it, or delete it if nobody needs it.")
+
+
 def create(facts: Facts, term_id: str, entry: dict[str, Any]) -> Path:
     """Write a term entry. Raises pydantic's ValidationError, and writes nothing, if it isn't valid."""
+    _make_sure_nobody_has(facts, term_id)
     Entry.model_validate(entry)
     folder = facts.root / facts.config.glossary_folder
     folder.mkdir(parents=True, exist_ok=True)
@@ -32,6 +48,7 @@ def create(facts: Facts, term_id: str, entry: dict[str, Any]) -> Path:
 
 def rename(facts: Facts, old: str, new: str) -> int:
     """Change a term ID in the glossary and in every link. Returns the number of links."""
+    _make_sure_nobody_has(facts, new)
     count = 0
     for pf in facts.pages.values():
         edits = _id_edits(pf.page, old, new)

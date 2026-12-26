@@ -436,6 +436,8 @@ def term_new(term_id: Annotated[str, typer.Argument(help="The new term's ID, e.g
         data["reject"] = list(reject)
     try:
         path = term_edits.create(facts, term_id, data)
+    except term_edits.UnreadableEntry as e:
+        _fail(str(e))
     except ValidationError as e:
         _fail("; ".join(err["msg"] for err in e.errors()))
     typer.echo(f"Wrote {path.relative_to(facts.root).as_posix()}.")
@@ -450,7 +452,10 @@ def term_rename(old: Annotated[str, typer.Argument(help="The current ID")],
         _fail(f"no term '{old}'")
     if new in facts.terms or not TERM_ID.match(new):
         _fail(f"'{new}' already exists or isn't a valid ID")
-    changed = term_edits.rename(facts, old, new)
+    try:
+        changed = term_edits.rename(facts, old, new)
+    except term_edits.UnreadableEntry as e:
+        _fail(str(e))
     typer.echo(f"Renamed {old} to {new}: {plural(changed, 'link')} updated.")
     if left := term_edits.still_named(_load(config), old):
         typer.echo(f"wutt: {plural(len(left), 'link')} still {'names' if len(left) == 1 else 'name'} {old}, so change "
