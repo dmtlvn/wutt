@@ -21,10 +21,10 @@ class UnknownTerm(Rule):
     def check(self, facts):
         ids = list(facts.terms)
         for pf in facts.pages.values():
-            for bi, link in pf.unknown:
-                block = pf.page.blocks[bi]
+            for site in pf.unknown_terms:
+                link = site.link
                 guess = closest(link.target, ids)
                 ways = [f"did you mean '{guess}'?"] if guess else []
                 ways.append(f"add the term: wutt term new {link.target} --name ... --summary ...")
-                yield self.at_text(pf, block, link.start, link.end, f"Unknown term ID '{link.target}' in a "
+                yield self.at_link(pf, site, f"Unknown term ID '{link.target}' in a "
                                    f"`{link.kind}:` link.", term=link.target, ways=ways)

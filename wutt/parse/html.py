@@ -6,13 +6,28 @@ and fixes need exact offsets. This module turns its events into the same blocks 
 
 from __future__ import annotations
 
+import bisect
 import html
 import re
+from dataclasses import dataclass
 from html.parser import HTMLParser
 from pathlib import Path
 
 from .. import files
-from .model import MARKER, Block, Link, Marker, Page, TextBuilder, classify, line_starts, parse_marker, unknown_setting
+from .model import (
+    MARKER,
+    Block,
+    Link,
+    LinkKind,
+    Marker,
+    Page,
+    SettingsProblem,
+    TextBuilder,
+    classify,
+    line_starts,
+    parse_marker,
+    unknown_setting,
+)
 
 BOUNDARY = {"p", "li", "td", "th", "dt", "dd", "figcaption", "caption", "blockquote", "div", "section",
             "article", "main", "header", "footer", "nav", "aside", "body", "html", "ul", "ol", "dl", "table",
@@ -20,6 +35,15 @@ BOUNDARY = {"p", "li", "td", "th", "dt", "dd", "figcaption", "caption", "blockqu
 SKIP = {"script", "style", "pre", "template", "head", "title", "svg", "math", "noscript", "textarea"}
 CODE = {"code", "kbd", "samp", "var", "tt"}
 AUTO_CLOSE = {"p", "li", "dt", "dd", "td", "th", "tr"}
+
+
+@dataclass(eq=False)
+class _MarkedElement:
+    """An open element that comes right after ignore markers, which therefore cover it."""
+    tag: str
+    depth: int
+    line: int
+    markers: list[Marker]
 
 
 class _Parser(HTMLParser):
@@ -33,14 +57,15 @@ class _Parser(HTMLParser):
         self.requires_line = 1
         self.ignore: list[str] = []
         self.ignore_line = 1
-        self.problems: list[tuple[int, str, list[str]]] = []
+        self.problems: list[SettingsProblem] = []
         self.stack: list[str] = []        # open boundary elements
         self.skip: list[str] = []         # open skipped elements
         self.code = 0
         self.tb = TextBuilder()
         self.inline: list[Marker] = []    # markers inside the current text run
         self.pending: list[Marker] = []   # markers waiting for their next element
-        self.targets: list[tuple[str, int, int, list[Marker]]] = []  # (tag, depth, start line, markers)
+        self.marked: list[_MarkedElement] = []
+        self.link_tag = ""                # the element that opened the current link
 
     # -- positions --------------------------------------------------------------
 
@@ -78,77 +103,81 @@ class _Parser(HTMLParser):
         self.inline = []
 
     def _pos_line(self, offset: int) -> int:
-        import bisect
         return bisect.bisect_right(self.starts, offset)
 
-    def _start_target(self, tag: str) -> None:
+    def _start_marked(self, tag: str) -> None:
         if self.pending:
-            self.targets.append((tag, len(self.stack) + len(self.skip), self._line(), self.pending))
+            self.marked.append(_MarkedElement(tag, len(self.stack) + len(self.skip), self._line(), self.pending))
             self.pending = []
 
-    def _end_target(self, tag: str) -> None:
+    def _end_marked(self, tag: str) -> None:
         depth = len(self.stack) + len(self.skip)
-        for i in range(len(self.targets) - 1, -1, -1):
-            t, d, start, markers = self.targets[i]
-            if t == tag and d >= depth:
-                for m in markers:
-                    m.next_lines = (start, self._line())
-                del self.targets[i]
-                break
+        element = next((e for e in reversed(self.marked) if e.tag == tag and e.depth >= depth), None)
+        if element is not None:
+            for m in element.markers:
+                m.next_lines = (element.line, self._line())
+            self.marked.remove(element)
 
     # -- events -----------------------------------------------------------------
 
     def handle_starttag(self, tag: str, attrs) -> None:
-        a = {k: (v or "") for k, v in attrs}
+        attributes = {name: value or "" for name, value in attrs}
         if tag == "meta":
-            name, content = a.get("name", ""), a.get("content", "")
-            if name == "wutt-requires":
-                self.requires += [x for x in re.split(r"[,\s]+", content) if x]
-                self.requires_line = self._line()
-            elif name == "wutt-ignore":
-                self.ignore += [x for x in re.split(r"[,\s]+", content) if x]
-                self.ignore_line = self._line()
-            elif name.startswith("wutt-"):
-                self.problems.append((self._line(), *unknown_setting(name, "wutt-")))
+            self._read_setting(attributes.get("name", ""), attributes.get("content", ""))
+        elif tag in SKIP:
+            self._start_skipped(tag)
+        elif self.skip:
             return
-        if tag in SKIP:
-            if not self.skip:
-                self._flush()
-                if tag == "pre":
-                    self._start_target(tag)
-            self.skip.append(tag)
-            return
-        if self.skip:
-            return
-        start = self._abs()
-        text = self.get_starttag_text() or ""
-        if tag in BOUNDARY:
-            self._flush()
-            if tag in AUTO_CLOSE and self.stack and self.stack[-1] == tag:
-                self.stack.pop()
-            self._start_target(tag)
-            self.stack.append(tag)
+        elif tag in BOUNDARY:
+            self._start_boundary(tag)
         elif tag in CODE:
             self.code += 1
-        elif tag == "a" or (tag == "dfn" and "data-term" in a):
-            if tag == "a":
-                kind, target = classify(a.get("href", ""))
-            else:
-                kind, target = "def", a["data-term"]
-            link = Link(kind, target, 0, src_start=start, text_start=start + len(text))
-            if kind != "href":
-                needle = target if tag == "dfn" else f"{kind}:{target}"
-                i = text.find(needle)
-                if i >= 0:
-                    link.id_start, link.id_end = start + i, start + i + len(needle)
-            if self.tb.open is not None:
-                self.tb.close_link()
-            self.tb.open_link(link)
-            self._open_tag = tag
+        elif tag == "a":
+            self._start_link(tag, *classify(attributes.get("href", "")))
+        elif tag == "dfn" and "data-term" in attributes:
+            self._start_link(tag, "def", attributes["data-term"])
         elif tag == "img":
             self.tb.gap()
         elif tag == "br":
             self.tb.emit(" ", [-1])
+
+    def _read_setting(self, name: str, content: str) -> None:
+        values = [value for value in re.split(r"[,\s]+", content) if value]
+        if name == "wutt-requires":
+            self.requires += values
+            self.requires_line = self._line()
+        elif name == "wutt-ignore":
+            self.ignore += values
+            self.ignore_line = self._line()
+        elif name.startswith("wutt-"):
+            self.problems.append(unknown_setting(self._line(), name, "wutt-"))
+
+    def _start_skipped(self, tag: str) -> None:
+        if not self.skip:
+            self._flush()
+            if tag == "pre":
+                self._start_marked(tag)
+        self.skip.append(tag)
+
+    def _start_boundary(self, tag: str) -> None:
+        self._flush()
+        if tag in AUTO_CLOSE and self.stack and self.stack[-1] == tag:
+            self.stack.pop()
+        self._start_marked(tag)
+        self.stack.append(tag)
+
+    def _start_link(self, tag: str, kind: LinkKind, target: str) -> None:
+        start, text = self._abs(), self.get_starttag_text() or ""
+        link = Link(kind, target, 0, src_start=start, text_start=start + len(text))
+        if kind != "href":
+            written = target if tag == "dfn" else f"{kind}:{target}"
+            at = text.find(written)
+            if at >= 0:
+                link.id_start, link.id_end = start + at, start + at + len(written)
+        if self.tb.open is not None:
+            self.tb.close_link()
+        self.tb.open_link(link)
+        self.link_tag = tag
 
     def handle_startendtag(self, tag: str, attrs) -> None:
         self.handle_starttag(tag, attrs)
@@ -160,7 +189,7 @@ class _Parser(HTMLParser):
             if tag == self.skip[-1]:
                 self.skip.pop()
                 if not self.skip and tag == "pre":
-                    self._end_target(tag)
+                    self._end_marked(tag)
             return
         if tag in BOUNDARY:
             self._flush()
@@ -168,10 +197,10 @@ class _Parser(HTMLParser):
                 while self.stack:
                     if self.stack.pop() == tag:
                         break
-            self._end_target(tag)
+            self._end_marked(tag)
         elif tag in CODE:
             self.code = max(0, self.code - 1)
-        elif tag in ("a", "dfn") and self.tb.open is not None and getattr(self, "_open_tag", "") == tag:
+        elif self.tb.open is not None and tag == self.link_tag:
             start = self._abs()
             end = self.src.find(">", start)
             link = self.tb.open

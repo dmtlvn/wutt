@@ -1,5 +1,7 @@
 import posixpath
 
+from pydantic import Field
+
 from .. import Rule, RuleOptions, rule
 
 
@@ -31,7 +33,7 @@ class IndirectIntroduction(Rule):
     """
 
     class Options(RuleOptions):
-        max_depth: int = 0  # extra hops allowed beyond the link's target
+        max_depth: int = Field(0, description="extra hops allowed beyond the link's target")
 
     def check(self, facts):
         for m in facts.all_mentions():
@@ -45,4 +47,4 @@ class IndirectIntroduction(Rule):
             yield self.at(m, f"This link names '{m.term}', but its definition is {m.depth} "
                           f"{'hop' if m.depth == 1 else 'hops'} beyond the link's target, at {site.where}.",
                           ways=[f"link to the defining page directly: {rel}",
-                                f"or use a term link: [{m.surface}](term:{m.term})"])
+                                f"or use a term link: {m.as_link()}"])

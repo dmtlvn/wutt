@@ -1,5 +1,7 @@
 from typing import Literal
 
+from pydantic import Field
+
 from .. import Rule, RuleOptions, rule
 
 RANK = {"block": 0, "section": 1, "page": 2}
@@ -29,7 +31,7 @@ class ForwardCoverage(Rule):
     """
 
     class Options(RuleOptions):
-        scope: Literal["block", "section", "page"] = "block"  # how far a forward mention may reach
+        scope: Literal["block", "section", "page"] = Field("block", description="how far a forward mention may reach")
 
     def check(self, facts):
         limit = RANK[self.opts.scope]
@@ -40,6 +42,6 @@ class ForwardCoverage(Rule):
             if all(j.kind == "announced" and RANK[j.scope] > limit for j in js):
                 yield self.at(m, f"'{m.term}' is only announced by a forward mention in an earlier "
                               f"{'section' if js[0].scope == 'page' else 'paragraph'}, at line {js[0].source.pos[0]}.",
-                              ways=[f"link this mention: [{m.surface}](term:{m.term})",
+                              ways=[f"link this mention: {m.as_link()}",
                                     "or move the definition before it",
                                     f"or widen the rule: `forward-coverage: {{scope: {js[0].scope}}}`"])

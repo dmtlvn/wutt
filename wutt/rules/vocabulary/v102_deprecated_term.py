@@ -1,4 +1,5 @@
 from ...diagnostics import Edit
+from ...parse import TAGGED
 from .. import Rule, rule
 
 
@@ -33,7 +34,7 @@ class DeprecatedTerm(Rule):
                     s, e = m.block.source_span(m.start, m.end)
                     if s >= 0:
                         edits = [Edit(s, e, new.name)]
-                elif m.kind in ("def", "term", "fwd") and link and link.id_start >= 0 and link.text_start >= 0:
+                elif m.kind in TAGGED and link and link.id_start >= 0 and link.text_start >= 0:
                     old_id = source[link.id_start:link.id_end]
                     edits = [Edit(link.text_start, link.text_end, new.name),
                              Edit(link.id_start, link.id_end, old_id.replace(t.id, new.id))]

@@ -1,6 +1,6 @@
 import json
 
-from wutt import glossary as glossary_module
+from wutt import words
 from wutt.glossary import load_glossary
 
 
@@ -86,7 +86,7 @@ def test_regex_that_hits_the_time_limit_is_reported_once(repo):
 def test_word_cache_is_written_and_read_back(tmp_path, monkeypatch):
     def cold():  # what a new process starts with; mutmut's forked runs would otherwise inherit warm memos
         for name, value in (("_PLURALS", {}), ("_ZIPF", {}), ("_PLURALS_DIRTY", False), ("_ZIPF_DIRTY", False)):
-            monkeypatch.setattr(glossary_module, name, value)
+            monkeypatch.setattr(words, name, value)
     cold()
     glossary(tmp_path, t="name: tiler\nsummary: s\n")
     cache = tmp_path / ".wutt/cache/words.json"

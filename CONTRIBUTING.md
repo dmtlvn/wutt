@@ -14,14 +14,19 @@ python3 -m venv .venv                      # Python 3.11 or later
 
 | Path | What it holds |
 |---|---|
+| `wutt/cli.py` | The commands. What they do is in the modules below. |
 | `wutt/facts.py` | The model of the docs that rules read: mentions, reading order, and why a reader knows a term |
 | `wutt/rules/<category>/` | One module per rule, with its documentation and examples in the docstring |
 | `wutt/project.py` | Finds and reads the settings, rules, term entries and pages of a project |
 | `wutt/engine.py` | Runs the rules, applies ignore markers and fixes |
+| `wutt/glossary.py`, `wutt/forms.py`, `wutt/words.py` | Term entries, how their forms are found in a text, and what wutt knows about English words |
 | `wutt/parse/` | Markdown and HTML to blocks of text with exact source positions |
-| `wutt/render.py`, `wutt/mkdocs.py` | Term links for a site: a rendered copy, and the MkDocs plugin |
-| `wutt/files.py` | Every read and write of a user's file, and the cache |
-| `wutt/hooks.py`, `wutt/skill.py`, `wutt/skill.md` | What the agents run and read |
+| `wutt/markup.py` | How a term link is written in Markdown and in HTML |
+| `wutt/render.py`, `wutt/mkdocs.py`, `wutt/glossary_page.py` | Term links for a site: a rendered copy, the MkDocs plugin, and the page that lists every term |
+| `wutt/files.py`, `wutt/yaml_files.py` | Every read and write of a user's file, and the cache |
+| `wutt/hooks.py`, `wutt/watch.py`, `wutt/review.py` | What the hooks say to an agent |
+| `wutt/agents.py` | What differs between agents: the input of their hooks, how they hear an answer, and where their files are |
+| `wutt/install.py`, `wutt/skill.py`, `wutt/skill.md` | What `wutt init` writes, and the skill |
 | `docs/` | The user docs, checked by wutt itself |
 | `mkdocs.yml` | The docs site. `.venv/bin/mkdocs serve` shows it while you write. A new page goes into its `nav`. |
 | `docs/adr/` | Why wutt works this way. Read the matching record before changing a behaviour. |

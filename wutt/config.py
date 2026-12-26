@@ -8,10 +8,9 @@ from typing import TYPE_CHECKING, Any, Literal
 
 import pathspec
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
-from ruamel.yaml import YAML
 
-from . import files
-from .diagnostics import LEVELS, OFF, WARN, yaml_problem
+from . import yaml_files
+from .diagnostics import LEVELS, OFF, WARN, Level
 from .rules import Rule, RuleSet
 
 if TYPE_CHECKING:
@@ -59,6 +58,14 @@ class Config(_Model):
     plugins: list[str] = []
     fix: FixConfig = Field(default_factory=FixConfig)
 
+    @property
+    def docs_folder(self) -> str:
+        return self.docs.rstrip("/")
+
+    @property
+    def glossary_folder(self) -> str:
+        return (self.glossary or f"{self.docs}/glossary").rstrip("/")
+
 
 def find_config(start: Path) -> Path | None:
     for d in [start, *start.parents]:
@@ -69,26 +76,12 @@ def find_config(start: Path) -> Path | None:
 
 def _load_yaml(path: Path) -> tuple[dict, dict[str, int]]:
     try:
-        data = YAML(typ="rt").load(files.read(path)) or {}
-    except Exception as e:
-        line, problem = yaml_problem(e)
-        raise ConfigError(f"{path.name}:{line}: YAML error: {problem}") from e
-    if not isinstance(data, dict):
+        data, lines = yaml_files.load(path)
+    except yaml_files.YamlError as e:
+        raise ConfigError(f"{path.name}:{e.line}: YAML error: {e.problem}") from e
+    if not isinstance(data or {}, dict):
         raise ConfigError(f"{path.name}:1: expected settings such as `docs: docs`, not a list or a single value")
-    lines: dict[str, int] = {}
-    for section in ("rules", "per-file-rules", "spine"):
-        sub: Any = data.get(section)
-        if hasattr(sub, "lc"):
-            for k in sub:
-                lines[f"{section}.{k}"] = sub.lc.key(k)[0] + 1
-                if section == "per-file-rules" and hasattr(sub[k], "lc"):
-                    for sel in sub[k]:
-                        lines[f"{section}.{k}.{sel}"] = sub[k].lc.key(sel)[0] + 1
-    positions = getattr(data, "lc", None)
-    if positions is not None:
-        for k in data:
-            lines.setdefault(str(k), positions.key(k)[0] + 1)
-    return files.plain(data), lines
+    return data or {}, lines
 
 
 def load_config(path: Path) -> tuple[Config, dict[str, int]]:
@@ -110,7 +103,7 @@ def load_config(path: Path) -> tuple[Config, dict[str, int]]:
 class Setting:
     source: str               # where the setting comes from, for `config show`
     selector: str
-    level: str | None
+    level: Level | None
     options: dict = field(default_factory=dict)
 
 
@@ -127,7 +120,7 @@ def _entries(rules: RuleSet, source: str, table: dict, lines: dict[str, int], se
         where = f"{source}:{lines.get(f'{section}.{selector}', '?')}"
         if not rules.resolve(selector):
             raise ConfigError(f"{where}: '{selector}' is not a rule, rule name, category or 'all'")
-        if isinstance(value, bool) and value is False:   # YAML 1.1 habit: `off` written as false
+        if value is False:   # YAML 1.1 habit: `off` written as false
             value = OFF
         if isinstance(value, str):
             if value not in LEVELS:
@@ -190,6 +183,8 @@ class Settings:
             if problem := self._preview_problem(sel):
                 raise ConfigError(f"command line: {problem}")
         self._options: dict[str, Any] = {}
+        for rule in rules:   # now, so that a wrong value is found where other mistakes are
+            self.options(rule)
 
     @classmethod
     def from_facts(cls, facts: Facts, select: list[str] | None = None, extend_select: list[str] | None = None,
@@ -209,7 +204,7 @@ class Settings:
         asked = [e for layer in self.layers for e in layer.entries if e.level not in (None, OFF)]
         return [f"{e.source}: {problem}" for e in asked if (problem := self._preview_problem(e.selector))]
 
-    def _base_level(self, rule: type[Rule], doc_rel: str | None) -> tuple[str, str]:
+    def _base_level(self, rule: type[Rule], doc_rel: str | None) -> tuple[Level, str]:
         level, source = rule.default, "default"
         for layer in self.layers:
             if layer.files is not None and (doc_rel is None or not layer.files.match_file(doc_rel)):
@@ -221,10 +216,10 @@ class Settings:
                     best, level, source = specificity, e.level, e.source
         return level, source
 
-    def level(self, rule: type[Rule], doc_rel: str | None = None) -> str:
+    def level(self, rule: type[Rule], doc_rel: str | None = None) -> Level:
         return self.explain(rule, doc_rel)[0]
 
-    def explain(self, rule: type[Rule], doc_rel: str | None = None) -> tuple[str, str]:
+    def explain(self, rule: type[Rule], doc_rel: str | None = None) -> tuple[Level, str]:
         if rule.status == "preview" and not self.config.preview:
             return OFF, "preview rule; set `preview: true` to run it"
         level, source = self._base_level(rule, doc_rel)

@@ -6,17 +6,21 @@ import difflib
 import hashlib
 import json
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from functools import partial
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 if TYPE_CHECKING:
     from .facts import Facts
 
 JSON_VERSION = 1   # of the output of `check` and `export`; a new one means that something was removed or changed
-ERROR, WARN, OFF = "error", "warn", "off"
-LEVELS = (OFF, WARN, ERROR)
+Level = Literal["off", "warn", "error"]
+FixKind = Literal["safe", "unsafe"]
+OFF: Level = "off"
+WARN: Level = "warn"
+ERROR: Level = "error"
+LEVELS: tuple[Level, ...] = (OFF, WARN, ERROR)
 
 
 @dataclass
@@ -26,6 +30,14 @@ class Edit:
     start: int
     end: int
     replacement: str
+
+
+def replace_spans(source: str, edits: Iterable[Edit]) -> str:
+    """Apply edits that don't overlap. Of several for the same span, only one counts."""
+    spans = {(e.start, e.end): e.replacement for e in edits}
+    for start, end in sorted(spans, reverse=True):   # from the end, so that the other positions stay right
+        source = source[:start] + spans[start, end] + source[end:]
+    return source
 
 
 @dataclass
@@ -41,9 +53,9 @@ class Diagnostic:
     ways: list[str] = field(default_factory=list)   # ways out
     edits: list[Edit] = field(default_factory=list)
     context: str = ""
-    level: str = WARN
+    level: Level = WARN
     name: str = ""
-    fix: str | None = None                 # the rule's fix class, when the diagnostic carries edits
+    fix: FixKind | None = None             # the kind of the rule's fixes, when the diagnostic carries edits
     group: str | None = None               # report once per group and page, counting the rest
     more: str = "occurrence"               # what the count is of, e.g. "mention"
 
@@ -80,14 +92,6 @@ def closest(word: str, choices) -> str | None:
     if scored and scored[0][0] >= 0.6 and (len(scored) == 1 or scored[1][0] < scored[0][0]):
         return scored[0][1]
     return None
-
-
-def yaml_problem(e: Exception) -> tuple[int, str]:
-    """The 1-based line of a YAML error and what went wrong, without the parser's echo of the text."""
-    mark, problem = getattr(e, "problem_mark", None), getattr(e, "problem", None)
-    if mark is None or not problem:
-        return 1, str(e)
-    return mark.line + 1, problem
 
 
 def summary(diags: list[Diagnostic]) -> str:

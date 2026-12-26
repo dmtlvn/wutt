@@ -1,9 +1,9 @@
 from ...diagnostics import closest
-from .. import Rule, rule
+from .. import MarkerRule, rule
 
 
 @rule("I103", "unknown-ignore-selector", "warn", since="0.9.0")
-class UnknownIgnoreSelector(Rule):
+class UnknownIgnoreSelector(MarkerRule):
     """An ignore marker, or a page's `ignore` list, names something that is not a rule.
 
     ## Why
@@ -29,9 +29,7 @@ class UnknownIgnoreSelector(Rule):
     ```
     """
 
-    post = True  # a marker can't silence the report that it is broken
-
-    def check(self, facts):
+    def check_markers(self, facts, unused):
         for pf in facts.pages.values():
             page = pf.page
             found = [(m.line, s, "marker", page.source[m.src_start:m.src_end])

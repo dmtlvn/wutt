@@ -1,4 +1,4 @@
-from ...glossary import variants
+from ...words import variants
 from .. import Rule, rule
 
 

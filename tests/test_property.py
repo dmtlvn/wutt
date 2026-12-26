@@ -15,8 +15,8 @@ from strategies import NAMES, TERM_IDS, docs, files, markdown
 from wutt.config import Settings
 from wutt.engine import apply_fixes, run
 from wutt.examples import write_project
-from wutt.glossary import GAP
 from wutt.parse import parse_page
+from wutt.text import GAP
 
 WORDS = ["alder", "birch", "cedar", "dogwood", "elm", "fir", "ginkgo"]
 

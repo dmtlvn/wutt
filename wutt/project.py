@@ -12,7 +12,7 @@ from . import files, rules
 from .config import CONFIG_NAME, Config, ConfigError, find_config, load_config
 from .facts import Facts
 from .glossary import ENTRY_FILES, load_glossary
-from .parse import HTML, MARKDOWN, Page, parse_page
+from .parse import PAGES, Page, is_page_name, parse_page
 from .rules import RuleSet
 
 HIDDEN = ".*/"   # folders such as .github and .claude: rarely docs, but a project may want them
@@ -20,14 +20,14 @@ HIDDEN = ".*/"   # folders such as .github and .claude: rarely docs, but a proje
 
 def folders(root: Path, config: Config) -> tuple[Path, Path]:
     """The docs folder and the glossary folder."""
-    return (root / config.docs).resolve(), (root / (config.glossary or f"{config.docs}/glossary")).resolve()
+    return (root / config.docs).resolve(), (root / config.glossary_folder).resolve()
 
 
 def discover(root: Path, config: Config) -> dict[str, Path]:
     docs, _ = folders(root, config)
     is_page = _page_test(root, config)
     # A symlinked page keeps the place it has in the docs.
-    return {p.relative_to(docs).as_posix(): p for p in files.docs_files(docs, (*MARKDOWN, *HTML)) if is_page(p)}
+    return {p.relative_to(docs).as_posix(): p for p in files.docs_files(docs, PAGES) if is_page(p)}
 
 
 def concerns_docs(path: Path, root: Path, config: Config) -> bool:
@@ -45,7 +45,7 @@ def _page_test(root: Path, config: Config) -> Callable[[Path], bool]:
     exclude = pathspec.GitIgnoreSpec.from_lines([HIDDEN, *config.exclude])   # so `!.github/` brings one back
 
     def is_page(path: Path) -> bool:
-        if path.suffix.lower() not in (*MARKDOWN, *HTML) or glossary in path.resolve().parents:
+        if not is_page_name(path.name) or glossary in path.resolve().parents:
             return False
         doc_rel = path.relative_to(docs).as_posix()
         return include.match_file(doc_rel) and not exclude.match_file(doc_rel)

@@ -1,0 +1,22 @@
+title: The ways out for text in HTML show HTML links, also in a Markdown page
+rules: [O101, O102, D103, R103, R102, H101]
+expect:
+  - O101 docs/a.html:1 tiler
+  - H101 docs/a.html:1 tiler
+  - O101 docs/a.html:2 dma_queue
+  - H101 docs/a.html:2 dma_queue
+  - D103 docs/a.html:2 dma_queue
+  - R103 docs/a.html:3 mem_bank
+  - R102 docs/index.md:3 mem_bank
+  - O102 docs/index.md:5 compute_queue
+  - D103 docs/index.md:5 compute_queue
+--- docs/a.html ---
+<p>The tiler splits tensors.</p>
+<p>The DMA queue moves data.</p>
+<p>A <dfn data-term="mem_bank">shelf</dfn> is an array of cells.</p>
+--- docs/index.md ---
+The [tiler](def:tiler) is the pass that splits tensors into tiles.
+
+<p>A <dfn data-term="mem_bank">memory bank</dfn> is an array.</p>
+
+<p>The <a href="fwd:compute_queue">compute queue</a> comes later.</p>

@@ -1,7 +1,7 @@
-from collections import defaultdict
-from typing import Literal
+from pydantic import Field
 
-from .. import Rule, RuleOptions, rule, scope_key, wrap_edit
+from ...markup import wrap_edit
+from .. import Rule, RuleOptions, Scope, by_scope, rule
 
 
 @rule("H101", "unhighlighted-term", "off", fix="safe", since="0.9.0")
@@ -42,14 +42,12 @@ class UnhighlightedTerm(Rule):
     """
 
     class Options(RuleOptions):
-        scope: Literal["page", "section"] = "page"
-        inherited: bool = True  # also require highlights for terms the page inherits through `requires`
+        scope: Scope = "page"
+        inherited: bool = Field(
+            True, description="also require highlights for terms the page inherits through `requires`")
 
     def check(self, facts):
-        groups: dict[tuple, list] = defaultdict(list)
-        for m in facts.all_mentions():
-            groups[(*scope_key(m, self.opts.scope), m.term)].append(m)
-        for ms in groups.values():
+        for ms in by_scope(facts.all_mentions(), self.opts.scope):
             body = [m for m in ms if not m.in_heading]
             if not body or any(m.highlighted for m in ms):  # H103 counts heading highlights too
                 continue
@@ -58,4 +56,4 @@ class UnhighlightedTerm(Rule):
                 continue
             edit = wrap_edit(first)
             yield self.at(first, f"'{first.term}' is never highlighted in this {self.opts.scope}.",
-                          edits=[edit] if edit else [], ways=[f"highlight it: [{first.surface}](term:{first.term})"])
+                          edits=[edit] if edit else [], ways=[f"highlight it: {first.as_link()}"])

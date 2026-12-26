@@ -1,0 +1,14 @@
+title: A regex that takes too long to compare with another term's form is reported, not taken as clean
+rules: [G103]
+expect:
+  - G103 docs/glossary/alpha.yaml:4 alpha ~ took too long
+--- docs/glossary/alpha.yaml ---
+name: alpha
+summary: Something short.
+forms:
+  - regex: '(x|xx)+y'
+--- docs/glossary/long.yaml ---
+name: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+summary: Something long.
+--- docs/index.md ---
+Nothing here.

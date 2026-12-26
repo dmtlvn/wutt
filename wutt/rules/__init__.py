@@ -1,4 +1,4 @@
-"""The base class that every rule extends, and the set of rules that one run uses (ADR 0009 and 0028).
+"""The base classes that rules extend, and the set of rules that one run uses (ADR 0009 and 0028).
 
 A rule is one module: metadata in the decorator, documentation and executable examples in the
 docstring, an `Options` model, and a `check` function over the shared facts.
@@ -13,20 +13,24 @@ import inspect
 import pkgutil
 import re
 import sys
+from collections import defaultdict
 from collections.abc import Callable, Iterable, Iterator
 from functools import cache, partial
 from importlib.metadata import EntryPoint, entry_points
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar, Literal
 
 from pydantic import BaseModel, ConfigDict
 
-from ..diagnostics import Diagnostic, Edit
+from ..diagnostics import Diagnostic, FixKind, Level
 
 if TYPE_CHECKING:
-    from ..facts import Facts, Mention, PageFacts
+    from ..facts import Facts, LinkSite, Mention, PageFacts
     from ..glossary import Term
+    from ..parse import Marker
 
+Scope = Literal["page", "section"]
+Status = Literal["stable", "preview"]
 _declared: list[type["Rule"]] = []   # every class with `@rule`, in the order in which Python ran them
 CATEGORIES = {"G": "Glossary", "R": "References", "O": "Order", "H": "Highlighting", "V": "Vocabulary",
               "D": "Definitions", "I": "Ignore markers"}
@@ -45,7 +49,7 @@ class RuleOptions(BaseModel):
     model_config = ConfigDict(extra="forbid", alias_generator=_kebab, populate_by_name=True, frozen=True)
 
 
-def rule(code: str, name: str, default: str, fix: str | None = None, status: str = "stable",
+def rule(code: str, name: str, default: Level, fix: FixKind | None = None, status: Status = "stable",
          since: str | None = None):
     """Make a class a rule with this code and name. `since` is the first version of wutt that has the rule."""
 
@@ -62,12 +66,11 @@ def rule(code: str, name: str, default: str, fix: str | None = None, status: str
 class Rule:
     code: ClassVar[str]
     name: ClassVar[str]
-    default: ClassVar[str]
-    fix: ClassVar[str | None]
-    status: ClassVar[str]
+    default: ClassVar[Level]
+    fix: ClassVar[FixKind | None]
+    status: ClassVar[Status]
     since: ClassVar[str | None]
     Options: ClassVar[type[RuleOptions]] = RuleOptions
-    post: ClassVar[bool] = False   # runs after ignore markers are applied, so no marker can silence it
     opts: Any                      # an instance of the rule's own `Options`
 
     def __init__(self, options: RuleOptions | None = None):
@@ -105,6 +108,10 @@ class Rule:
         return Diagnostic(self.code, pf.rel, line, col, message, term=term, surface=block.text[start:end],
                           details=list(details), ways=list(ways), edits=list(edits), context=block.text)
 
+    def at_link(self, pf: PageFacts, site: LinkSite, message: str, *, term=None, ways=()) -> Diagnostic:
+        """A diagnostic at the text of a link."""
+        return self.at_text(pf, site.block, site.link.start, site.link.end, message, term=term, ways=ways)
+
     def at_term(self, t: "Term", key: str, message: str, *, line: int | None = None, ways=(), details=()) -> Diagnostic:
         """A diagnostic at a key of a term entry, such as "summary"."""
         return Diagnostic(self.code, t.rel, line or t.line(key), 1, message, term=t.id, details=list(details),
@@ -117,11 +124,15 @@ class Rule:
                           edits=list(edits), context=context or message)
 
 
-def unwrap_edit(source: str, link) -> Edit | None:
-    """Replace a link with its own text."""
-    if min(link.src_start, link.src_end, link.text_start, link.text_end) < 0:
-        return None
-    return Edit(link.src_start, link.src_end, source[link.text_start:link.text_end])
+class MarkerRule(Rule):
+    """A rule about ignore markers. It runs after the other rules, and no marker can silence it."""
+
+    def check(self, facts: Facts) -> Iterator[Diagnostic]:
+        raise TypeError("the engine calls check_markers instead")
+
+    def check_markers(self, facts: Facts, unused: set[Marker]) -> Iterator[Diagnostic]:
+        """`unused` has the markers that silenced nothing, although at least one of their rules was on."""
+        raise NotImplementedError
 
 
 class RuleSet:
@@ -234,35 +245,10 @@ def _named_in(module: object) -> list[type[Rule]]:
     return [v for v in vars(module).values() if isinstance(v, type) and issubclass(v, Rule) and "code" in vars(v)]
 
 
-def wrap_edit(m) -> Edit | None:
-    """Turn a plain mention into a term link, in the syntax of the text around it."""
-    s, e = m.block.source_span(m.start, m.end)
-    if s < 0 or m.in_other_link or m.in_heading:
-        return None
-    source = m.page.page.source
-    if m.block.code[m.start]:
-        span = _code_span(m, source, s, e)
-        if span is None:
-            return None
-        s, e = span
-    src = source[s:e]
-    if m.block.html:
-        return Edit(s, e, f'<a href="term:{m.term}">{src}</a>')
-    return Edit(s, e, f"[{src}](term:{m.term})")
-
-
-def _code_span(m, source: str, s: int, e: int) -> tuple[int, int] | None:
-    """A link can't go inside inline code, so it wraps the whole code span, if the mention is all of it."""
-    if m.block.html:
-        open_ = source.rfind("<", 0, s)
-        close = re.match(r"</code\s*>", source[e:], re.IGNORECASE)
-        if open_ < 0 or not close or not re.fullmatch(r"<code\b[^>]*>", source[open_:s], re.IGNORECASE):
-            return None
-        return open_, e + close.end()
-    ticks = re.search(r"(`+) ?$", source[:s])
-    close = re.match(rf" ?{ticks.group(1)}(?!`)", source[e:]) if ticks else None
-    return (ticks.start(), e + close.end()) if ticks and close else None
-
-
-def scope_key(m, scope: str) -> tuple:
-    return (m.page.rel,) if scope == "page" else (m.page.rel, m.section)
+def by_scope(mentions: Iterable[Mention], scope: Scope, per_term: bool = True) -> list[list[Mention]]:
+    """The mentions of each page or section, or those of each term there, in the order of the text."""
+    groups: dict[tuple, list[Mention]] = defaultdict(list)
+    for m in mentions:
+        place = (m.page.rel, m.section if scope == "section" else None)
+        groups[(*place, m.term) if per_term else place].append(m)
+    return list(groups.values())

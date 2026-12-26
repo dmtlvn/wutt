@@ -2,26 +2,20 @@
 
 from __future__ import annotations
 
-import inspect
+import json
 import re
 
 from .config import Settings
-from .rules import CATEGORIES, RuleOptions, RuleSet
+from .rules import CATEGORIES, Rule, RuleSet
 
-OPTION = re.compile(r"^\s+(\w+):\s*[^=]+=\s*(.+?)(?:\s+#\s*(.*))?$")
-FENCE = re.compile(r"^```(markdown|html|files)[ \t]+(fail|pass)(?:[ \t]+\d+)?[ \t]*$", re.MULTILINE)
+EXAMPLE = r"^```(markdown|html|files)[ \t]+(fail|pass)(?:[ \t]+(\d+))?[ \t]*"   # the first line of one
+FENCE = re.compile(EXAMPLE + "$", re.MULTILINE)
 
 
-def options(cls) -> list[tuple[str, str, str]]:
-    """(option name, default, description), read from the rule's `Options` class."""
-    if cls.Options is RuleOptions:
-        return []
-    out = []
-    for line in inspect.getsource(cls.Options).splitlines()[1:]:
-        m = OPTION.match(line)
-        if m:
-            out.append((m.group(1).replace("_", "-"), m.group(2), m.group(3) or ""))
-    return out
+def options(cls: type[Rule]) -> list[tuple[str, str, str]]:
+    """(option name, default, description) of each of the rule's options."""
+    return [(field.alias or name, json.dumps(field.default) if isinstance(field.default, str) else repr(field.default),
+             field.description or "") for name, field in cls.Options.model_fields.items()]
 
 
 def _body(cls, heading_level: int) -> str:

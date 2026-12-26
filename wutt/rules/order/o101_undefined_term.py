@@ -1,5 +1,8 @@
 import posixpath
 
+from pydantic import Field
+
+from ...markup import page_link
 from .. import Rule, RuleOptions, rule
 
 
@@ -40,7 +43,7 @@ class UndefinedTerm(Rule):
     """
 
     class Options(RuleOptions):
-        headings: bool = False  # also check mentions in headings
+        headings: bool = Field(False, description="also check mentions in headings")
 
     def check(self, facts):
         for pf in facts.pages.values():
@@ -57,25 +60,25 @@ class UndefinedTerm(Rule):
         s, tid = m.surface, t.id
         sites = facts.definitions.get(tid, [])
         details = [f"Summary: {t.summary}"]
-        for bi, link, target in pf.page_links:
-            before = bi < m.block_index or (bi == m.block_index and link.end <= m.start)
-            if before and facts.depth(target, tid) is not None:
-                line = pf.page.position(link.src_start)[0]
+        for site in pf.page_links:
+            before = (site.block_index, site.link.end) <= (m.block_index, m.start)
+            if before and facts.depth(site.target, tid) is not None:
+                line = pf.page.position(site.link.src_start)[0]
                 details.append(f"The link at line {line} leads to the definition of '{tid}', but its text doesn't "
                                "name it. Name the term in the link text, or mark this mention.")
                 break
         if not sites:
-            ways = [f"define it here: [{s}](def:{tid}), followed by an explanation",
-                    f"or mark it [{s}](fwd:{tid}) if it is explained further down",
-                    f"or link it: [{s}](term:{tid}), which points at the glossary page until it is defined"]
+            ways = [f"define it here: {m.as_link('def')}, followed by an explanation",
+                    f"or mark it {m.as_link('fwd')} if it is explained further down",
+                    f"or link it: {m.as_link()}, which points at the glossary page until it is defined"]
         elif sites[0].page is pf:
-            ways = [f"mark it [{s}](fwd:{tid}): it is defined further down, at line {sites[0].pos[0]}",
+            ways = [f"mark it {m.as_link('fwd')}: it is defined further down, at line {sites[0].pos[0]}",
                     "or move the definition before this point",
-                    f"or link it: [{s}](term:{tid})"]
+                    f"or link it: {m.as_link()}"]
         else:
             where = sites[0].page.doc_rel
             rel = posixpath.relpath(where, posixpath.dirname(pf.doc_rel) or ".")
-            ways = [f"link it: [{s}](term:{tid}), defined at {sites[0].where}",
-                    f"or link to the page that defines it: [{s}]({rel})",
-                    f"or add {where} to `requires` in this page's front matter"]
+            ways = [f"link it: {m.as_link()}, defined at {sites[0].where}",
+                    f"or link to the page that defines it: {page_link(s, rel, m.block.html)}",
+                    f"or add {where} to {pf.requires_setting}"]
         return self.at(m, f'"{s}" ({tid}) is not introduced at this point.', ways=ways, details=details)

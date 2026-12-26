@@ -1,3 +1,5 @@
+from pydantic import Field
+
 from .. import Rule, RuleOptions, rule
 
 
@@ -40,7 +42,7 @@ class ForwardOffPage(Rule):
     """
 
     class Options(RuleOptions):
-        allow_descendants: bool = False  # accept a definition on a page that requires this one
+        allow_descendants: bool = Field(False, description="accept a definition on a page that requires this one")
 
     def check(self, facts):
         if self.opts.allow_descendants:
@@ -51,5 +53,5 @@ class ForwardOffPage(Rule):
                 yield self.at(m, f"Forward mention of '{m.term}', resolved only on a later page, at "
                               f"{site.where}.",
                               ways=["define it further down this page",
-                                    f"or link it instead: [{m.surface}](term:{m.term})",
+                                    f"or link it instead: {m.as_link()}",
                                     "or allow this project-wide: `forward-off-page: {allow-descendants: true}`"])

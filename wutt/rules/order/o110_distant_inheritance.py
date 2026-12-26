@@ -1,3 +1,5 @@
+from pydantic import Field
+
 from .. import Rule, RuleOptions, rule
 
 
@@ -45,7 +47,7 @@ class DistantInheritance(Rule):
     """
 
     class Options(RuleOptions):
-        max_distance: int = 1  # requires steps; 1 means pages listed directly in `requires`
+        max_distance: int = Field(1, description="requires steps; 1 means pages listed directly in `requires`")
 
     def check(self, facts):
         for m in facts.all_mentions():
@@ -55,4 +57,4 @@ class DistantInheritance(Rule):
             if all(j.kind == "inherited" and j.distance > self.opts.max_distance for j in js):
                 j = min(js, key=lambda j: j.distance)
                 yield self.at(m, f"'{m.term}' is defined on {j.page}, {j.distance} `requires` steps away.",
-                              ways=[f"link it: [{m.surface}](term:{m.term})", f"or add {j.page} to `requires`"])
+                              ways=[f"link it: {m.as_link()}", f"or add {j.page} to `requires`"])

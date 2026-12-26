@@ -28,4 +28,4 @@ class DuplicateDefinition(Rule):
         for term_id, sites in facts.definitions.items():
             for extra in sites[1:]:
                 yield self.at(extra, f"'{term_id}' is already defined at {sites[0].where}.",
-                              ways=[f"link to that definition instead: [{extra.surface}](term:{term_id})"])
+                              ways=[f"link to that definition instead: {extra.as_link()}"])

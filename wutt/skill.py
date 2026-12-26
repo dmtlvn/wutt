@@ -9,15 +9,15 @@ from importlib.resources import files
 from pathlib import Path
 
 from . import __version__
+from .agents import AGENTS, CLAUDE
 from .config import Settings
 from .diagnostics import ERROR, WARN, plural
 from .engine import run
 from .facts import Facts
-from .glossary import Term
+from .files import write
+from .glossary import Term, by_name
 from .project import load
 
-FOLDERS = {"claude": ".claude/skills",   # where each agent looks, from the project
-           "codex": ".agents/skills", "antigravity": ".agents/skills"}
 SUMMARY_LIMIT = 100   # above this many terms, the term list leaves out summaries, forms and definition sites
 
 
@@ -31,23 +31,28 @@ def default_command(root: Path) -> str:
 def render(facts: Facts, command: str = "wutt") -> str:
     cfg = facts.config
     text = files("wutt").joinpath("skill.md").read_text(encoding="utf-8")
-    for key, value in (("wutt", command), ("version", __version__), ("docs", cfg.docs.rstrip("/")),
-                       ("glossary", (cfg.glossary or f"{cfg.docs}/glossary").rstrip("/"))):
+    for key, value in (("wutt", command), ("version", __version__), ("docs", cfg.docs_folder),
+                       ("glossary", cfg.glossary_folder)):
         text = text.replace("{{" + key + "}}", value)
     return text
 
 
+def path_in(folder: Path) -> Path:
+    """The file of the skill in a folder of skills."""
+    return folder / "wutt" / "SKILL.md"
+
+
 def install(facts: Facts, folder: Path, command: str = "wutt") -> Path:
-    path = folder / "wutt" / "SKILL.md"
+    path = path_in(folder)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(render(facts, command), encoding="utf-8")
+    write(path, render(facts, command))
     return path
 
 
 def installed(root: Path) -> list[Path]:
     """The skill folders of this project that have a copy, or the one for Claude Code if none has."""
-    folders = [root / f for f in dict.fromkeys(FOLDERS.values())]
-    return [f for f in folders if (f / "wutt" / "SKILL.md").is_file()] or [root / FOLDERS["claude"]]
+    folders = dict.fromkeys(root / agent.skills for agent in AGENTS.values())
+    return [f for f in folders if path_in(f).is_file()] or [root / CLAUDE.skills]
 
 
 def context(config_path: Path | None = None, skill_version: str | None = None) -> str:
@@ -62,9 +67,8 @@ def context(config_path: Path | None = None, skill_version: str | None = None) -
     cfg = facts.config
     formats = Counter(pf.page.format for pf in facts.pages.values())
     kinds = ", ".join(f"{n} {'Markdown' if f == 'md' else 'HTML'}" for f, n in sorted(formats.items()))
-    glossary = (cfg.glossary or f"{cfg.docs}/glossary").rstrip("/")
-    out.append(f"wutt {__version__} reads {plural(len(facts.pages), 'page')} in {cfg.docs.rstrip('/')}/ ({kinds}) "
-               f"and {plural(len(facts.terms), 'term')} in {glossary}/.")
+    out.append(f"wutt {__version__} reads {plural(len(facts.pages), 'page')} in {cfg.docs_folder}/ ({kinds}) "
+               f"and {plural(len(facts.terms), 'term')} in {cfg.glossary_folder}/.")
 
     counts = Counter(d.level for d in run(facts, settings).diagnostics)
     out.append(f"Right now the docs have {plural(counts[ERROR], 'error')} and {plural(counts[WARN], 'warning')}; "
@@ -89,13 +93,13 @@ def context(config_path: Path | None = None, skill_version: str | None = None) -
     out += ["", "Terms, with the names to avoid after \"Not\":" if not brief else
             f"Terms, with the names to avoid after \"Not\". There are {len(facts.terms)}, so summaries are left out; "
             "`wutt term show` prints one:"]
-    out += [_term(facts, t, brief) for t in sorted(facts.terms.values(), key=lambda t: t.name.lower())]
+    out += [_term(facts, t, brief) for t in by_name(facts.terms.values())]
     return "\n".join(out)
 
 
 def _term(facts: Facts, t: Term, brief: bool) -> str:
     def show(forms):  # the name is a form too, sometimes repeated in `forms` to set its options
-        return ", ".join(dict.fromkeys(f.source if f.literal is not None else f"/{f.source}/" for f in forms
+        return ", ".join(dict.fromkeys(f.written for f in forms
                                        if f.literal is None or f.literal.lower() != t.name.lower()))
 
     parts = [f"- {t.name} (`{t.id}`)" + ("" if brief else f": {t.summary.rstrip('.')}.")]

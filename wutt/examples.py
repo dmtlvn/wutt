@@ -20,6 +20,7 @@ from pathlib import Path
 
 from .config import Layer, Setting, Settings
 from .diagnostics import OFF, WARN, Diagnostic
+from .ruledocs import EXAMPLE
 from .rules import RuleSet, built_in
 
 EXAMPLE_GLOSSARY = {
@@ -39,8 +40,7 @@ EXAMPLE_GLOSSARY = {
                      "deprecated: compute_queue\n",
 }
 
-FENCE = re.compile(r"^```(markdown|html|files)[ \t]+(fail|pass)(?:[ \t]+(\d+))?[ \t]*\n(.*?)^```[ \t]*$",
-                   re.MULTILINE | re.DOTALL)
+FENCE = re.compile(EXAMPLE + r"\n(.*?)^```[ \t]*$", re.MULTILINE | re.DOTALL)
 FILE = re.compile(r"^--- (\S+) ---[ \t]*$", re.MULTILINE)
 
 

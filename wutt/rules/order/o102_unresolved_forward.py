@@ -32,4 +32,4 @@ class UnresolvedForward(Rule):
                           "by reading on.")
             yield self.at(m, f"Forward mention of '{m.term}', but no definition follows.", details=[detail],
                           ways=["define it further down this page",
-                                f"or link it instead: [{m.surface}](term:{m.term})"])
+                                f"or link it instead: {m.as_link()}"])

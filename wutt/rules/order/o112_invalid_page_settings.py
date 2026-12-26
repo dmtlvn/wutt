@@ -49,5 +49,5 @@ class InvalidPageSettings(Rule):
 
     def check(self, facts):
         for pf in facts.pages.values():
-            for line, message, ways in pf.page.settings_problems:
-                yield self.at_line(pf.rel, line, message, ways=ways, context=message)
+            for problem in pf.page.settings_problems:
+                yield self.at_line(pf.rel, problem.line, problem.message, ways=problem.ways, context=problem.message)
