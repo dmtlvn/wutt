@@ -13,6 +13,7 @@ Each term is one YAML file in the glossary folder. The name of the file is the t
 ## Alternatives
 
 - **One `glossary.yaml` for all terms.** It would conflict on nearly every merge. An early draft allowed it for small projects, but one way to store a glossary is enough.
+- **A full database.** Makes glossary less readable and accessible from IDE or Github.
 
 ## Consequences
 
