@@ -1140,6 +1140,26 @@
     }),
   ])
 # ---
+# name: test_scenario[glossary/regex-with-swapped-parentheses-does-not-compile]
+  list([
+    dict({
+      'at': 'docs/glossary/loader.yaml:4:1',
+      'code': 'G104',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '0cae0f00ea14a22c',
+      'fix': None,
+      'level': 'error',
+      'message': "/load)|(er/: the pattern doesn't compile: unbalanced parenthesis at position 4.",
+      'term': 'loader',
+      'ways': list([
+        'fix the pattern, and add `examples` for it',
+      ]),
+    }),
+  ])
+# ---
 # name: test_scenario[glossary/regex-wrapped-in-word-boundaries]
   list([
   ])
@@ -1251,7 +1271,7 @@
       'fingerprint': '327444a327e8ee6c',
       'fix': None,
       'level': 'error',
-      'message': "/tile (cutter|slicer/: the pattern doesn't compile: missing ) at position 45.",
+      'message': "/tile (cutter|slicer/: the pattern doesn't compile: missing ) at position 19.",
       'term': 'tiler',
       'ways': list([
         'fix the pattern, and add `examples` for it',

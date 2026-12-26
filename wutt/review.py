@@ -5,6 +5,7 @@ wutt only knows the terms in the glossary. Finding the others takes a reader, an
 
 from __future__ import annotations
 
+import os
 import re
 from collections import Counter
 from pathlib import Path
@@ -57,7 +58,8 @@ def note(root: Path, session: str, pages: list[Path], gone: list[Path], since: f
         commit = (git(root, "rev-list", "-1", f"--min-age={int(since)}", "HEAD") or "").strip()
 
         def committed(path: Path) -> Counter[str]:
-            return words((commit and git(root, "show", f"{commit}:./{path.relative_to(root).as_posix()}")) or "")
+            real = Path(os.path.relpath(path.resolve(), root)).as_posix()   # Git has no text for a symlink
+            return words((commit and git(root, "show", f"{commit}:./{real}")) or "")
         moved = sum((committed(p) for p in gone), Counter())
         for page in new:
             before[page.relative_to(root).as_posix()] = committed(page) + moved

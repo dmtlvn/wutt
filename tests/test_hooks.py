@@ -5,6 +5,7 @@ import json
 import os
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 from conftest import LONG, Repo
@@ -106,6 +107,51 @@ def test_a_broken_config_is_reported(repo, hook):
     assert hook("post-edit", "src/main.py")[0] == 0       # not this edit's fault
     code, _, told = hook("stop")
     assert code == 0 and "couldn't check the docs: wutt.yaml:3: YAML error" in told
+
+
+def test_the_user_hears_that_a_broken_config_was_left_behind(repo, hook):
+    """Only the agent heard it, after its edit. If it didn't care, it finished without a word."""
+    repo.write("wutt.yaml", "version: 1\nrulse: {}\n")
+    assert hook("post-edit", "wutt.yaml")[0] == 2
+    code, err, told = hook("stop")
+    assert (code, err) == (0, "") and told.startswith("wutt couldn't check the docs: wutt.yaml:2: rulse: ")
+
+
+@pytest.fixture
+def links(repo):
+    """A page that is the project's README, and a term entry from another folder."""
+    repo.write("README.md", "Text.\n")
+    repo.write("shared/tile_map.yaml", "name: tile map\nsummary: Where each tile lives.\n")
+    try:
+        (repo.root / "docs/readme.md").symlink_to(Path("../README.md"))   # Windows needs backslashes
+        (repo.root / "docs/glossary/tile_map.yaml").symlink_to(Path("../../shared/tile_map.yaml"))
+    except OSError:
+        pytest.skip("this system doesn't let everybody make symlinks")
+
+
+@pytest.mark.parametrize("edited", ["docs/readme.md", "README.md"])
+def test_an_edit_of_a_symlinked_page_counts_wherever_it_is_made(repo, hook, links, edited):
+    """The hook looked only at the place of the real file, which isn't in the docs."""
+    repo.write("README.md", BAD)
+    code, err, _ = hook("post-edit", edited)
+    assert code == 2 and "docs/readme.md:1:6 error R101" in err
+    assert hook("stop")[0] == 2
+
+
+def test_an_edit_of_a_symlinked_term_entry_counts(repo, hook, links):
+    repo.write("shared/tile_map.yaml", "name: tile map\n")
+    code, err, _ = hook("post-edit", "shared/tile_map.yaml")
+    assert code == 2 and "docs/glossary/tile_map.yaml:1:1 error G101" in err
+
+
+def test_the_review_knows_what_a_symlinked_page_said_before(repo, hook, links, git):
+    """Git keeps the target of a symlink, so the whole page looked new."""
+    old = f"{DEFINITION}\n" + "Every word of this page was there before anybody edited anything in the project. " * 3
+    repo.write("README.md", old)
+    git("add", "."), git("commit", "-qm", "a", when=1_000_000)
+    repo.write("README.md", old + "\nMore.\n")
+    hook("post-edit", "docs/readme.md")
+    assert hook("stop") == (0, "", "")
 
 
 def test_an_edit_in_a_worktree_is_checked_there(repo, hook):

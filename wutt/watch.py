@@ -12,7 +12,7 @@ import time
 from pathlib import Path
 
 from .config import CONFIG_NAME, ConfigError, load_config
-from .files import git, read_cache, write_cache
+from .files import git, place_of, read_cache, write_cache
 from .glossary import ENTRY_FILES
 from .project import discover, folders
 
@@ -111,4 +111,4 @@ def _written_here(root: Path, paths: list[Path]) -> list[Path]:
     if top is None or status is None:
         return paths
     differ = {Path(top.strip()).resolve() / line[3:] for line in status.split("\0") if line}
-    return [p for p in paths if p.parent.resolve() / p.name in differ]
+    return [p for p in paths if place_of(p) in differ or p.resolve() in differ]

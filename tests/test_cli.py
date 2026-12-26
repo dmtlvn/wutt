@@ -1,7 +1,10 @@
 import html
 import json
+import os
 import re
 import shutil
+import subprocess
+import sys
 from pathlib import Path
 
 import markdown
@@ -260,6 +263,36 @@ def test_term_command_errors_and_options(repo):
     assert "reject:\n- tile table" in repo.read("docs/glossary/tile_map.yaml")
     assert repo.cli("term", "deprecate", "tile_map", "--by", "tiler").exit_code == 0
     assert "deprecated: tiler" in repo.read("docs/glossary/tile_map.yaml")
+
+
+def on_windows(repo, *args, stdin=b""):
+    """Run wutt as a program whose input and output have the encoding that Windows gives to a pipe."""
+    env = {**os.environ, "PYTHONIOENCODING": "cp1252", "PYTHONUTF8": "0"}
+    return subprocess.run([sys.executable, "-m", "wutt", *args], cwd=repo.root, env=env, input=stdin, check=False,
+                          capture_output=True)
+
+
+def test_text_that_windows_cannot_encode(repo):
+    """The hook ended with a traceback if an edit had a curly quote in it, and `wutt check` if a page had an arrow."""
+    page = repo.write("docs/a.md", "A [日本 → “x”](term:nope).\n")
+    data = {"cwd": str(repo.root), "session_id": "s1", "tool_input": {"file_path": str(page), "new_string": "a “b”"}}
+    res = on_windows(repo, "hook", "claude", "--event", "post-edit", stdin=json.dumps(data, ensure_ascii=False).encode())
+    assert res.returncode == 2 and b"error R101" in res.stderr
+    repo.write("docs/glossary/arrow.yaml", "name: 日本 → “x”\nsummary: A name.\n")
+    res = on_windows(repo, "term", "list")
+    assert res.returncode == 0 and '日本 → "x" (arrow)' in res.stdout.decode()
+
+
+def test_rules_that_cannot_be_loaded_do_not_pass_their_tests(repo):
+    """It tested the built-in rules instead, and said that all was well."""
+    repo.write("wutt.yaml", "version: 1\nplugins: [tools/plugin.py]\n")
+    repo.write("tools/plugin.py", "import no_such_module\n")
+    res = repo.cli("rule", "--test")
+    assert res.exit_code == 2
+    assert res.output == "wutt: wutt.yaml:2: plugins: ModuleNotFoundError: No module named 'no_such_module'\n"
+    repo.write("tools/plugin.py", "")
+    repo.write("wutt.yaml", "version: 1\nplugins: [tools/plugin.py]\nrules: {nope: warn}\n")
+    assert repo.cli("rule", "--test", "O101").exit_code == 0     # the rules are all there, only a setting is wrong
 
 
 @pytest.mark.parametrize("name", ["bank.yaml", "bank.yml"])
