@@ -29,3 +29,4 @@ wutt did so only in projects that also listed a plugin file, a file with rules o
 ## Notes
 
 - **2026-12-26:** Moved to the template of [0030](0030-which-decisions-get-a-record.md) on the day of the decision, which is the same. The earlier text is in commit `a4b946f`.
+- **2026-12-26:** Since [record 0044](0044-registered-plugins.md), a plugin file also has to be registered on the computer. For a package, this decision stays as it is. A plugin with several files can now be a folder.

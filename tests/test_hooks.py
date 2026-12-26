@@ -221,8 +221,7 @@ FAILED = ("rule LOCAL902 broken-rule failed at tools/plugin.py:8: AttributeError
 
 @pytest.fixture
 def broken_rule(repo):
-    repo.write("wutt.yaml", "version: 1\nplugins: [tools/plugin.py]\n")
-    repo.write("tools/plugin.py", BROKEN_RULE)
+    repo.plugin(BROKEN_RULE)
     repo.write("docs/a.md", BAD)
 
 
@@ -288,6 +287,7 @@ def test_a_rule_of_one_project_does_not_run_in_another(tmp_path_factory, hook, c
                     for pf in facts.pages.values():
                         yield self.at_line(pf.rel, 1, "Seen.")
             """)
+        r.register("tools/plugin.py")
         r.write("docs/glossary/tiler.yaml", "name: tiler\nsummary: The pass that splits tensors.\n")
         pages.append(r.write("docs/a.md", DEFINITION))
     for page, code in zip(pages, (2, 0), strict=True):    # one after the other in this process
@@ -302,17 +302,18 @@ def test_every_worktree_is_checked_with_its_own_rules(tmp_path_factory, hook, mo
     monkeypatch.setattr("sys.path", [*sys.path])
     home, other = (Repo(tmp_path_factory.mktemp(name)) for name in ("home", "other"))
     for r in (home, other):
-        r.write("wutt.yaml", "version: 1\nplugins: [tools/plugin.py]\n")
-        r.write("tools/plugin.py", """
+        r.write("wutt.yaml", "version: 1\nplugins: [tools/own]\n")
+        r.write("tools/own/__init__.py", """
             import sys
             from pathlib import Path
             sys.path.insert(0, str(Path(__file__).parent))
             import wutt_hook_rules
             """)
-        r.write("tools/wutt_hook_rules.py", BROKEN_RULE.replace("LOCAL902", "LOCAL907").replace(
+        r.write("tools/own/wutt_hook_rules.py", BROKEN_RULE.replace("LOCAL902", "LOCAL907").replace(
             "yield from facts.no_such_thing",
             "yield from (self.at_line(p.rel, 1, 'To do.') for p in facts.pages.values() if 'TODO' in p.page.source)"
             ).replace('"warn"', '"error"'))
+        r.register("tools/own")
         r.write("docs/glossary/tiler.yaml", "name: tiler\nsummary: The pass that splits tensors.\n")
     hook("post-edit", home.write("docs/a.md", DEFINITION), cwd=home.root)
     code, err, _ = hook("post-edit", other.write("docs/a.md", DEFINITION + "TODO\n"), cwd=home.root)
@@ -379,7 +380,7 @@ def test_a_rule_that_fails_is_no_error_in_the_docs(repo, broken_rule):
 
 @pytest.mark.parametrize("agent", ["claude", "codex", "antigravity"])
 def test_a_bug_in_wutt_is_reported_but_holds_nobody(repo, capsys, monkeypatch, agent):
-    def fail(*args):
+    def fail(*args, **options):
         raise RuntimeError("boom")
     monkeypatch.setattr(hooks, "load", fail)
     page = str(repo.write("docs/a.md", BAD))

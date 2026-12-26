@@ -144,6 +144,8 @@ def _entries(rules: RuleSet, source: str, table: dict, lines: dict[str, int], se
     for selector, value in table.items():
         where = f"{source}:{lines.get(f'{section}.{selector}', '?')}"
         if not rules.resolve(selector):
+            if rules.missing:
+                continue   # it may be a rule of a plugin that didn't run
             raise ConfigError(f"{where}: '{selector}' is not a rule, rule name, category or 'all'")
         value = _level(value)
         if isinstance(value, str):
@@ -200,7 +202,7 @@ class Settings:
             self.layers.append(Layer(f"{src} per-file-rules '{glob}'",
                                      _entries(rules, src, table, lines, f"per-file-rules.{glob}"), spec))
         for i, sel in enumerate(config.fix.unfixable):
-            if not rules.resolve(sel):
+            if not rules.resolve(sel) and not rules.missing:
                 raise ConfigError(f"{src}:{lines.get(f'fix.unfixable.{i}', '?')}: '{sel}' is not a rule, rule name, "
                                   "category or 'all'")
         self.select, self.extend_select, self.ignore = select or [], extend_select or [], ignore or []

@@ -29,3 +29,4 @@ Before version 0.9.0, the tool kept parsed pages in `.wutt/cache` with `pickle`,
 ## Notes
 
 - **2026-12-26:** Split off from [record 0015](0015-local-and-fast.md), and completed with what `SECURITY.md` says since 2026-12-25.
+- **2026-12-26:** Since [record 0044](0044-registered-plugins.md), it is no longer enough that `wutt.yaml` names a plugin file. The user has to register it on the computer, too. So nobody has to look at `plugins` before running wutt in an unknown repository.

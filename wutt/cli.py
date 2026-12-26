@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import difflib
 import io
 import json
 import sys
@@ -15,7 +16,7 @@ from typing import Annotated, NoReturn, Optional
 import typer
 from pydantic import ValidationError
 
-from . import __version__, files, hooks, install, ruledocs, schema, skill, term_edits
+from . import __version__, files, hooks, install, registry, ruledocs, schema, skill, term_edits
 from .agents import AGENTS, Agent
 from .config import CONFIG_NAME, CheckError, ConfigError, Settings, find_config
 from .diagnostics import ERROR, FORMATTERS, JSON_VERSION, plural
@@ -31,8 +32,10 @@ app = typer.Typer(add_completion=False, no_args_is_help=True,
 term_app = typer.Typer(no_args_is_help=True, help="Inspect and change glossary terms.")
 config_app = typer.Typer(no_args_is_help=True, help="Inspect the configuration.")
 skill_app = typer.Typer(no_args_is_help=True, help="The agent skill: how to write docs that wutt checks.")
+plugin_app = typer.Typer(no_args_is_help=True, help="Register the plugins that wutt may run on this computer.")
 app.add_typer(term_app, name="term")
 app.add_typer(config_app, name="config")
+app.add_typer(plugin_app, name="plugin")
 app.add_typer(skill_app, name="skill")
 
 FIX_ROUNDS = 10
@@ -70,9 +73,10 @@ def _main(version: Annotated[bool, typer.Option("--version", callback=_version, 
     pass
 
 
-def _load(config: Path | None) -> Facts:
+def _load(config: Path | None, own_rules: bool = False) -> Facts:
+    """Read the project. Without `own_rules`, its plugins aren't needed, so they don't run."""
     try:
-        return load(config)
+        return load(config, use=None if own_rules else built_in())
     except ConfigError as e:
         _fail(str(e))
 
@@ -162,7 +166,7 @@ def check(paths: Annotated[Optional[list[Path]], typer.Argument(help="Only repor
           config: ConfigOpt = None):
     """Lint the docs against the glossary."""
     _one_of("--output-format", output_format, tuple(FORMATTERS))
-    facts = _load(config)
+    facts = _load(config, own_rules=True)
     settings = _settings(facts, select, extend_select, ignore)
     for problem in settings.not_run():   # a check that skipped a rule must not look like one that passed it
         typer.echo(f"wutt: {problem}", err=True)
@@ -180,7 +184,7 @@ def check(paths: Annotated[Optional[list[Path]], typer.Argument(help="Only repor
             if not n:
                 break
             total += n
-            facts = _load(config)
+            facts = _load(config, own_rules=True)
             settings = _settings(facts, select, extend_select, ignore)
             result = _only(_run(facts, settings), keep)
         else:
@@ -272,7 +276,7 @@ def _test_rules(rules: RuleSet, classes) -> None:
 def config_show(file: Annotated[Optional[Path], typer.Argument(help="A page; per-file settings apply.")] = None,
                 config: ConfigOpt = None):
     """The effective level and options of every rule, and where each setting comes from."""
-    facts = _load(config)
+    facts = _load(config, own_rules=True)
     settings = _settings(facts)
     doc_rel = _doc_rel(facts, file) if file else None
     for cls in facts.rules:
@@ -540,6 +544,94 @@ def export(kind: Annotated[str, typer.Argument(help="json")],
         with _writing(out):
             out.parent.mkdir(parents=True, exist_ok=True)
             files.write(out, text + "\n")
+
+
+# -- plugins ---------------------------------------------------------------------------
+
+
+PLUGIN_WARNING = """\
+A plugin is Python code, and it runs with all your permissions. After you register it, wutt runs it in every project
+that lists it in wutt.yaml, also from the hooks of an agent. Register it only if you trust its source.
+"""
+
+
+@plugin_app.command("add")
+def plugin_add(path: Annotated[Path, typer.Argument(help="A Python file, or a folder with an __init__.py")],
+               yes: Annotated[bool, typer.Option("--yes", "-y", help="Don't ask, for example in CI.")] = False):
+    """Let wutt run a plugin on this computer. Repeat this after each change of the plugin."""
+    name = path.as_posix()
+    try:
+        plugin = registry.read(path.resolve())
+    except registry.NotAPlugin as e:
+        _fail(f"{name} {e}")
+    if registry.find(plugin):
+        typer.echo(f"{name} is already registered.")
+        return
+    typer.echo(PLUGIN_WARNING)
+    typer.echo(_contents(plugin, name))
+    if not yes:
+        try:
+            yes = typer.confirm("Register it?")
+        except typer.Abort:   # there is nobody to ask
+            typer.echo()
+    if not yes:
+        typer.echo("Nothing was registered.")
+        raise typer.Exit(1)
+    with _writing(registry.home()):
+        registry.add(plugin)
+    typer.echo(f"Registered {name}.")
+
+
+def _contents(plugin: registry.Plugin, name: str) -> str:
+    """What the user is asked to trust: the files, or what has changed in them since the last time."""
+    before = registry.earlier(plugin)
+    if before is None:
+        lines = [f"{name} is new on this computer. It has {plural(len(plugin.files), 'file')}:"]
+        return "\n".join([*lines, *(f"  {_visible(rel)} ({plural(len(content.splitlines()), 'line')})"
+                                    for rel, content in sorted(plugin.files.items()))])
+    old, new = before.files(), plugin.files
+    lines = [f"{name} has changed since you registered it on {before.added}:"]
+    for rel in sorted(old.keys() | new.keys()):
+        a, b = (_lines(f.get(rel, b"")) for f in (old, new))
+        lines += difflib.unified_diff(a, b, f"before/{_visible(rel)}", f"now/{_visible(rel)}", lineterm="")
+    return "\n".join(lines if len(lines) > 1 else [*lines, "  Only empty files or the ends of lines are different."])
+
+
+def _lines(content: bytes) -> list[str]:
+    text = content.decode("utf-8", "backslashreplace").replace("\r\n", "\n")
+    return [_visible(line) for line in text.split("\n")]
+
+
+def _visible(text: str) -> str:
+    """The text with an escape for each character that a terminal wouldn't show, or that could hide others."""
+    return "".join(c if c.isprintable() or c == "\t" else c.encode("unicode_escape").decode() for c in text)
+
+
+@plugin_app.command("list")
+def plugin_list():
+    """Every registered plugin, and whether it has changed since."""
+    versions: dict[Path, list[registry.Registered]] = {}
+    for r in registry.registered():
+        versions.setdefault(r.path, []).append(r)
+    for path, found in versions.items():
+        typer.echo(f"{_visible(str(path))} - registered on {found[-1].added}{_state(path)}")
+    if not versions:
+        typer.echo("No plugins are registered on this computer.")
+
+
+def _state(path: Path) -> str:
+    try:
+        return "" if registry.find(registry.read(path)) else ", and has changed since"
+    except (registry.NotAPlugin, OSError):
+        return ", and is no longer there"
+
+
+@plugin_app.command("remove")
+def plugin_remove(path: Annotated[Path, typer.Argument(help="The plugin's path, also if it is gone")]):
+    """Stop wutt from running a plugin on this computer. The plugin's own files stay."""
+    if not registry.remove(path.resolve()):
+        _fail(f"no plugin from {path.as_posix()} is registered")
+    typer.echo(f"wutt no longer runs {path.as_posix()}.")
 
 
 # -- setup and hooks -------------------------------------------------------------------

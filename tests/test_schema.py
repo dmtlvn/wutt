@@ -56,8 +56,7 @@ def test_the_schema_of_an_entry_accepts_plain_forms():
 
 
 def test_the_schema_includes_the_rules_of_the_project(repo):
-    repo.write("wutt.yaml", "version: 1\nplugins: [tools/plugin.py]\n")
-    repo.write("tools/plugin.py", '''
+    repo.plugin('''
         from enum import Enum
 
         from wutt.rules import Rule, RuleOptions, rule

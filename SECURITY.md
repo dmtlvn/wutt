@@ -10,12 +10,12 @@ wutt has one maintainer, so please allow a few days for an answer. A fix goes in
 
 wutt runs on files that somebody else may have written, such as the docs in a pull request. These shouldn't be able to do harm, so please report it if:
 
-- a page, a term entry, `wutt.yaml` or the cache in `.wutt/` can make wutt run code, apart from the plugins described below
+- a page, a term entry, `wutt.yaml` or the cache in `.wutt/` can make wutt run code, apart from the plugins that you registered or installed
 - wutt changes or deletes a file that it has no business with
 - a page or a term entry can keep wutt busy for minutes, for example with a regular expression
 
 ## What isn't one
 
-**Plugins run code.** The `plugins` setting in `wutt.yaml` names Python files and installed packages with a project's own rules. Every wutt command that reads the docs runs them, and so do wutt's hooks for coding agents. Before you run wutt in a project you don't trust, look at that setting, as you would look at its build scripts.
+**Plugins run code.** The `plugins` setting in `wutt.yaml` names Python files and installed packages with a project's own rules. wutt runs such a file only after you have registered it on your computer with `wutt plugin add`, and only as long as it doesn't change. It runs a package if you have installed it and the setting names it. What a plugin does that you registered or installed is up to its author and you.
 
 **HTML in the docs stays HTML.** A Markdown page may contain any HTML, also a script, and `wutt render` and the MkDocs plugin pass it on, as site generators do. Whoever can change the docs can change what the site does.

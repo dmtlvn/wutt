@@ -11,8 +11,9 @@ import inspect
 import pkgutil
 import re
 from collections import defaultdict
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable, Iterator, Mapping
 from functools import cache
+from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar, Literal
 
 from pydantic import BaseModel, ConfigDict
@@ -136,7 +137,10 @@ class RuleSet:
     One process may check several projects, and each has only the built-in rules and its own.
     """
 
-    def __init__(self, rules: Iterable[type[Rule]]):
+    def __init__(self, rules: Iterable[type[Rule]], originals: Mapping[Path, Path] | None = None,
+                 missing: Iterable[str] = ()):
+        self.originals = originals or {}   # where the plugins are in the project, by their registered copy
+        self.missing = tuple(missing)      # why plugins were left out, so that a code of theirs is no mistake
         self._by_code: dict[str, type[Rule]] = {}
         self._by_name: dict[str, type[Rule]] = {}
         order = list(CATEGORIES)
@@ -171,6 +175,12 @@ class RuleSet:
     def selectors(self) -> list[str]:
         """Everything that `resolve` knows."""
         return sorted({*self._by_code, *self._by_name, *(r.category() for r in self), "all"})
+
+
+def original(path: Path, originals: Mapping[Path, Path]) -> Path:
+    """The file in the project that a file of a registered plugin is a copy of. Any other file stays as it is."""
+    found = (there / path.relative_to(copy) for copy, there in originals.items() if path.is_relative_to(copy))
+    return next(found, path)
 
 
 @cache

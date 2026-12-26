@@ -1,4 +1,7 @@
-"""Loads the rules that a project adds to the built-in ones, from its files and from packages (ADR 0028 and 0029)."""
+"""Loads the rules that a project adds to the built-in ones, from its files and from packages (ADR 0028 and 0029).
+
+It gets the registered copy of each file (ADR 0044), with the place of the original for messages.
+"""
 
 from __future__ import annotations
 
@@ -7,14 +10,14 @@ import importlib.util
 import os
 import re
 import sys
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from functools import cache
 from importlib.metadata import entry_points
 from pathlib import Path
 from types import ModuleType
 
-from .rules import Rule, RuleSet, built_in, declared, named_in
+from .rules import Rule, RuleSet, built_in, declared, named_in, original
 
 ENTRY_POINTS = "wutt.rules"
 
@@ -34,16 +37,19 @@ class _Changes:
 _last = _Changes(set(), set(), set())
 
 
-def load(files: Iterable[Path] = (), packages: Iterable[str] = ()) -> RuleSet:
-    """The built-in rules and those of a project."""
+def load(files: Mapping[Path, Path], packages: Iterable[str] = (), missing: Iterable[str] = ()) -> RuleSet:
+    """The built-in rules and those of a project.
+
+    `files` has the copy of each plugin and its original, and `missing` says which plugins had to be left out.
+    """
     built = built_in()   # first, so that these are never taken for rules of a plugin that imports them
-    own = _run(tuple((path, path.stat().st_mtime_ns) for path in files), tuple(packages))
-    return RuleSet(dict.fromkeys([*built, *own]))
+    own = _run(tuple(files.items()), tuple(packages))
+    return RuleSet(dict.fromkeys([*built, *own]), files, missing)
 
 
 @cache
-def _run(files: tuple[tuple[Path, int], ...], packages: tuple[str, ...]) -> list[type[Rule]]:
-    """The rules of one project's plugins, which run again only after a file has changed.
+def _run(files: tuple[tuple[Path, Path], ...], packages: tuple[str, ...]) -> list[type[Rule]]:
+    """The rules of one project's plugins, which run again only after one has changed and so has another copy.
 
     They run together, because one may import another.
     """
@@ -54,7 +60,7 @@ def _run(files: tuple[tuple[Path, int], ...], packages: tuple[str, ...]) -> list
         named = [r for file, _ in files for r in named_in(_run_file(file))]
         for package in packages:
             named += _run_package(package, start)
-        return _without_copies([*declared[start:], *named])
+        return _without_copies([*declared[start:], *named], dict(files))
     finally:
         _last = _Changes(before, {_top(r.__module__) for r in declared[start:]}, set(sys.path) - path)
 
@@ -87,7 +93,9 @@ def _found_in(module: ModuleType) -> set[str]:
 
 def _run_file(path: Path) -> ModuleType:
     name = f"wutt_plugin_{path.stem}_{hashlib.sha1(str(path).encode()).hexdigest()[:8]}"   # two may share a stem
-    spec = importlib.util.spec_from_file_location(name, path)
+    inside = [str(path)] if path.is_dir() else None
+    spec = importlib.util.spec_from_file_location(name, path / "__init__.py" if inside else path,
+                                                  submodule_search_locations=inside)
     if spec is None or spec.loader is None:
         raise ImportError(f"can't load plugin {path}")
     module = importlib.util.module_from_spec(spec)
@@ -95,7 +103,8 @@ def _run_file(path: Path) -> ModuleType:
     try:
         spec.loader.exec_module(module)
     except BaseException:
-        del sys.modules[name]
+        for loaded in [m for m in sys.modules if _top(m) == name]:
+            del sys.modules[loaded]
         raise
     return module
 
@@ -120,16 +129,16 @@ def _same(a: str, b: str) -> bool:
     return re.sub(r"[-_.]+", "-", a).lower() == re.sub(r"[-_.]+", "-", b).lower()
 
 
-def _without_copies(found: list[type[Rule]]) -> list[type[Rule]]:
+def _without_copies(found: list[type[Rule]], originals: Mapping[Path, Path]) -> list[type[Rule]]:
     """Leave out the second of two rules that are the same class of the same file.
 
     There are two if the settings list a file that another plugin imports: Python runs it under two names.
     """
     first: dict[tuple[str, str, str], type[Rule]] = {}
     return [r for r in dict.fromkeys(found)
-            if first.setdefault((_file_of(r), r.__qualname__, r.code), r).__module__ == r.__module__]
+            if first.setdefault((_file_of(r, originals), r.__qualname__, r.code), r).__module__ == r.__module__]
 
 
-def _file_of(rule: type[Rule]) -> str:
+def _file_of(rule: type[Rule], originals: Mapping[Path, Path]) -> str:
     path = getattr(sys.modules.get(rule.__module__), "__file__", None)
-    return os.path.realpath(path) if path else rule.__module__
+    return os.path.realpath(original(Path(path), originals)) if path else rule.__module__
