@@ -1,3 +1,4 @@
+from ...forms import SIMPLIFY
 from .. import Rule, rule
 
 
@@ -39,11 +40,15 @@ class RegexExampleFailed(Rule):
                 if f.pattern is None or f.error:
                     continue
                 key = "reject" if f.reject else "forms"
-                for ex in f.examples:
-                    if not f.matches(ex):
-                        yield self.at_term(t, key, f'/{f.source}/ doesn\'t match its example "{ex}".', line=f.line,
+                tests = [("example", x, f.matches(x)) for x in f.examples]
+                tests += [("counterexample", x, f.matches(x)) for x in f.counterexamples]
+                for kind, text, matches in tests:
+                    if matches is None:
+                        yield self.at_term(t, key, f'/{f.source}/ took too long on its {kind} "{text}", so wutt can\'t '
+                                           "tell whether it matches.", line=f.line, ways=[SIMPLIFY])
+                    elif kind == "example" and not matches:
+                        yield self.at_term(t, key, f'/{f.source}/ doesn\'t match its example "{text}".', line=f.line,
                                            ways=["fix the pattern", "or remove the example if it was wrong"])
-                for cx in f.counterexamples:
-                    if f.matches(cx):
-                        yield self.at_term(t, key, f'/{f.source}/ matches its counterexample "{cx}".', line=f.line,
+                    elif kind == "counterexample" and matches:
+                        yield self.at_term(t, key, f'/{f.source}/ matches its counterexample "{text}".', line=f.line,
                                            ways=["narrow the pattern", "or remove the counterexample"])

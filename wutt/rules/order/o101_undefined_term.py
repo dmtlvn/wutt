@@ -2,7 +2,7 @@ import posixpath
 
 from pydantic import Field
 
-from ...markup import page_link
+from ...markup import address, page_link
 from .. import Rule, RuleOptions, rule
 
 
@@ -79,6 +79,6 @@ class UndefinedTerm(Rule):
             where = sites[0].page.doc_rel
             rel = posixpath.relpath(where, posixpath.dirname(pf.doc_rel) or ".")
             ways = [f"link it: {m.as_link()}, defined at {sites[0].where}",
-                    f"or link to the page that defines it: {page_link(s, rel, m.block.html)}",
+                    f"or link to the page that defines it: {page_link(s, address(rel), m.block.html)}",
                     f"or add {where} to {pf.requires_setting}"]
         return self.at(m, f'"{s}" ({tid}) is not introduced at this point.', ways=ways, details=details)

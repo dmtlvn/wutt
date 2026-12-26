@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from urllib.parse import unquote
 
 import markdown
 import pytest
@@ -13,6 +14,7 @@ from conftest import LONG, Repo
 from markdown_it import MarkdownIt
 
 from wutt import hooks
+from wutt.agents import CLAUDE
 
 NPU = Path(__file__).parent / "fixtures" / "npu"
 
@@ -114,6 +116,21 @@ def test_render_shows_a_glossary_entry_as_it_is_written(repo):
         assert "<code>Set&lt;T&gt;</code>" in page and f"Use {name} instead." in shown
 
 
+@pytest.mark.parametrize("suffix", ["md", "html"])
+def test_render_links_to_pages_with_unusual_names(repo, suffix):
+    """A space in the name ended the address of the link, so it wasn't a link any more."""
+    name = f"50% (new) page #1 é.{suffix}"
+    links = {"md": ("[tiler](def:tiler)", "[tiler](term:tiler)"),
+             "html": ('<dfn data-term="tiler">tiler</dfn>', '<a href="term:tiler">tiler</a>')}[suffix]
+    repo.write(f"docs/a b/{name}", f"<p>The {links[0]} is a pass.</p>\n" if suffix == "html" else links[0])
+    repo.write(f"docs/index.{suffix}", f"<p>The {links[1]}.</p>\n" if suffix == "html" else links[1])
+    assert repo.cli("render", "--out", "out").exit_code == 0
+    for page in (f"out/index.{suffix}", f"out/glossary.{suffix}"):
+        text = repo.read(page) if suffix == "html" else MarkdownIt().render(repo.read(page))
+        found = [unquote(path) for path in re.findall(r'href="([^"#]+)#term-tiler"', text)]
+        assert found == [f"a b/{name}"], page
+
+
 def test_render_links_in_admonitions_and_html_blocks(repo):
     repo.write("docs/a.md", "!!! note\n    The [tiler](term:tiler).\n\n"
                             '<p>The <a href="term:tiler">tiler</a>.</p>\n\n<b markdown>x</b>\n')
@@ -136,7 +153,7 @@ def test_export(tmp_path):
 
 def hook(r, event, **data):
     data.setdefault("cwd", str(r.root))
-    return hooks.claude(event, json.dumps(data))
+    return hooks.answer(CLAUDE, event, json.dumps(data))
 
 
 def test_hooks(tmp_path, capsys):
@@ -158,6 +175,24 @@ def test_init(tmp_path):
     settings = json.loads(r.read(".claude/settings.json"))
     assert set(settings["hooks"]) == {"PostToolUse", "PostToolUseFailure", "Stop"}
     assert r.cli("check").exit_code == 0
+
+
+@pytest.mark.parametrize("command", ["tools/venv/Scripts/wutt.EXE", "tools/venv/bin/wutt", "C:/a/wutt.exe"])
+@pytest.mark.parametrize("agent", ["claude", "codex", "antigravity"])
+def test_init_finds_its_own_hooks_again(repo, agent, command):
+    """It didn't on Windows, where a program ends in .exe, so each run added all the hooks once more."""
+    paths = {"claude": ".claude/settings.json", "codex": ".codex/hooks.json", "antigravity": ".agents/hooks.json"}
+    texts = []
+    for _ in range(2):
+        assert repo.cli("init", "--agent", agent, "--command", command).exit_code == 0
+        texts.append(repo.read(paths[agent]))
+    assert texts[0] == texts[1] and texts[0].count("--event stop") == 1
+
+
+def test_a_hook_for_an_agent_that_wutt_does_not_know_holds_nobody(repo):
+    """Exit code 2 would tell the agent to go on, at every stop."""
+    res = repo.cli("hook", "claud", "--event", "stop", stdin="{}")
+    assert res.exit_code == 1 and "'claud' is not one of claude, codex, antigravity" in res.output
 
 
 def test_fix_repeats_until_nothing_is_left(repo):
@@ -408,6 +443,15 @@ def test_rename_updates_reference_style_links(repo):
     assert "R101" not in repo.codes()
 
 
+def test_rename_updates_a_link_after_an_escaped_bracket(repo):
+    """wutt took the bracket of the link for the one that is written as an entity, and couldn't find the link then."""
+    before = "In &#91;[tiler](term:tiler)&#93;, &lsqb;*a* [tiler](term:tiler), \\[[the &#91;tiler&#93;](def:tiler).\n"
+    repo.write("docs/a.md", before)
+    res = repo.cli("term", "rename", "tiler", "splitter")
+    assert res.exit_code == 0 and "3 links updated" in res.output
+    assert repo.read("docs/a.md") == before.replace(":tiler", ":splitter")
+
+
 def test_rename_names_the_links_it_could_not_update(repo):
     repo.write("docs/a.md", "The [tiler](term:tiler).\n\nThe [tiler](term\\:tiler).\n")
     res = repo.cli("term", "rename", "tiler", "splitter")
@@ -447,11 +491,11 @@ def test_github_and_capped_agent_formats(repo):
 
 
 def test_hook_edge_cases(repo, capsys):
-    assert hooks.claude("post-edit", "not json") == 0                     # no file to look at
+    assert hooks.answer(CLAUDE, "post-edit", "not json") == 0                     # no file to look at
     assert hook(repo, "post-edit", tool_input={}) == 0
     assert hook(repo, "post-edit", tool_input={"file_path": "docs/new.md"}) == 0   # relative, and clean
     assert hook(repo, "lunch") == 1 and "unknown hook event" in capsys.readouterr().err
-    assert hooks.claude("post-edit", "[1]") == 0                          # JSON, but not an object
+    assert hooks.answer(CLAUDE, "post-edit", "[1]") == 0                          # JSON, but not an object
 
 
 def test_render_variants(repo):

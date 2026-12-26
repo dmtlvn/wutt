@@ -33,6 +33,7 @@ def config(rules: RuleSet) -> dict[str, Any]:
     settings["rules"] |= {"properties": selectors, "additionalProperties": False}
     settings["per-file-rules"]["additionalProperties"] = {
         "type": "object", "properties": dict.fromkeys(selectors, LEVEL), "additionalProperties": False}
+    defs["FixConfig"]["properties"]["unfixable"]["items"] = {"enum": list(selectors)}
     return schema
 
 

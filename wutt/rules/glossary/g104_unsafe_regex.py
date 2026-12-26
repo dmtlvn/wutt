@@ -1,3 +1,4 @@
+from ...forms import SIMPLIFY
 from .. import Rule, rule
 
 
@@ -54,4 +55,4 @@ class UnsafeRegex(Rule):
                 t = facts.terms[f.term]
                 yield self.at_term(t, "reject" if f.reject else "forms", f"/{f.source}/ hit the time limit on "
                                    f"{where}, so it was skipped there.", line=f.line,
-                                   ways=["simplify the pattern: avoid nested quantifiers such as (a+)+"])
+                                   ways=[SIMPLIFY])

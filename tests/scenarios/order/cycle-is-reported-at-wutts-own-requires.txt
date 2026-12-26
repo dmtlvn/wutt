@@ -1,0 +1,19 @@
+title: A cycle is reported at the line that sets it for wutt, not at the same key of another tool or in a comment
+rules: [O105]
+expect:
+  - "O105 docs/a.md:7"
+--- docs/a.md ---
+---
+theme:
+  requires: [dark.css]
+# requires: this comment is about nothing
+wutt:
+  # requires: nor is this one
+  requires: [b.md]
+---
+A.
+--- docs/b.md ---
+---
+wutt: {ignore: [V101], requires: [a.md]}
+---
+B.

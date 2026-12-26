@@ -15,6 +15,7 @@ from .words import is_acronym, variants, zipf
 
 BEFORE, AFTER = r"(?<![\w-])", r"(?![\w]|-\w)"
 SHORT_TEXT_TIMEOUT = 0.2   # seconds for a pattern to match a name, an example or a link text
+SIMPLIFY = "simplify the pattern: avoid nested quantifiers such as (a+)+"   # the way out if one took longer
 
 
 class FormSpec(BaseModel):
@@ -65,15 +66,16 @@ class CompiledForm:
         """The form for a message: the text itself, or a regular expression between slashes."""
         return f"/{self.source}/" if self.literal is None else self.source
 
-    def matches(self, text: str) -> bool:
-        """Whether the form matches anywhere in `text`, used for tests and cross-checks."""
+    def matches(self, text: str) -> bool | None:
+        """Whether the form matches anywhere in `text`, used for tests and cross-checks. None if a pattern took too
+        long to tell."""
         if self.error:
             return False
         if self.pattern is not None:
             try:
                 return self.pattern.search(text, timeout=SHORT_TEXT_TIMEOUT) is not None
             except TimeoutError:
-                return False
+                return None
         return bool(_Literals([(v, self.exact, (self, p)) for v, p in variants(self.literal or "", self.plural)])
                     .find(normalise(text)))
 
