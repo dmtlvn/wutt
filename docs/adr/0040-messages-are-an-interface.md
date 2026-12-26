@@ -13,7 +13,7 @@ An agent acts on the exact words of a message. It often has no other information
 
 ## Alternatives
 
-- **A code and a short message, with the explanation in the reference.** The agent would need another step to find out what to do.
+- **A code, such as O101, and a short message, with the explanation in the reference.** The agent would need another step to find out what to do.
 - **Tests that compare only the code and the place.** The scenarios do that for what they expect. A changed message would pass unnoticed.
 
 ## Consequences

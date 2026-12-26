@@ -13,7 +13,7 @@ wutt checks the terms in the glossary. It doesn't see a name that nobody registe
 ## Decision
 
 - **V103 is removed.**
-- **The [hook](term:hook) that runs when the agent stops asks it to look for new terms in its own text.** It does so once a session has written about a sentence or more and no errors remain, and holds the agent for that one time. The agent settles each name that a newcomer wouldn't know: it says it in plain words, uses the glossary's name, explains it on the spot, or registers it.
+- **The [hook](term:hook) that runs when the agent stops asks it to look for new terms in its own text.** It does so once a session has written about a sentence or more and no errors remain, and keeps the agent from finishing that one time. The agent settles each name that a newcomer wouldn't know: it says it in plain words, uses the glossary's name, explains it on the spot, or registers it.
 - **wutt asks and doesn't judge.** It asks only once about the same text, and only about text that is new since the last commit before the session changed the page.
 - **The [skill](term:skill) gives the same instructions,** for agents without hooks and for docs that exist already.
 

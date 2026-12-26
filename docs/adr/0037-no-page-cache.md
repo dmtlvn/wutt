@@ -8,7 +8,7 @@ Some rules need all the pages, so wutt always looks at the whole docs folder, al
 
 ## Decision
 
-wutt keeps no parsed pages. What it does keep in `.wutt/cache` is the notes of the agent hooks, and the plurals and word frequencies that it has looked up. The library for plurals, `inflect`, takes about a second to load, and a hook doesn't have to read the list of words each time.
+wutt keeps no parsed pages. What it does keep in `.wutt/cache` is what the [hooks](0012-agents.md) have told each session of an agent, and the plurals and word frequencies that it has looked up. The library for plurals, `inflect`, takes about a second to load, and a hook doesn't have to read the list of words each time.
 
 ## Alternatives
 

@@ -20,7 +20,7 @@ wutt parses standard Markdown. MkDocs adds admonitions, which are boxes for note
 ## Consequences
 
 - **Good:** Term links and terms in these places are checked like all others.
-- **Bad:** wutt has its own code for a syntax that others define and may change. Docs that use these containers got new diagnostics after the upgrade.
+- **Bad:** wutt has its own code for a syntax that others define and may change. Docs that use these containers got new reports after the upgrade.
 - **Risks and follow-ups:** A term link in the title of a tab doesn't work on a MkDocs site. An extension that wutt doesn't know, a macro or an included file can still add text that it never sees.
 - **Revisit if:** the parser gets plugins for tabs and for the `markdown` attribute.
 

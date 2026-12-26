@@ -6,7 +6,7 @@
 
 The [hook](0012-agents.md) that checks the docs after an edit ran only after the agent's editing tools. But agents also write with the shell, not to get around the check, but because `echo ... >> page.md`, `sed` or a short script is quick. In a test with three real sessions, all three did. wutt then neither reported a problem nor counted the session as one that edited the docs, so the agent could finish with errors. Agents usually delete and move pages in the shell, too.
 
-A shell command doesn't say which files it changed. A page may also change because a person saves it, because another session edits it, or because `git pull` brings a new version. None of these should hold an agent that only worked on code.
+A shell command doesn't say which files it changed. A page may also change because a person saves it, because another session edits it, or because `git pull` brings a new version. None of these should keep an agent from finishing that only worked on code.
 
 ## Decision
 

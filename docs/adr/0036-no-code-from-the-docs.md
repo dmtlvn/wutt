@@ -4,7 +4,7 @@
 
 ## Context
 
-wutt runs on files that somebody else may have written, such as the docs in a pull request or in a repository that someone has just cloned. The agent hooks run it without anyone typing a command.
+wutt runs on files that somebody else may have written, such as the docs in a pull request or in a repository that someone has just cloned. The [hooks](0012-agents.md) of an agent run it without anyone typing a command.
 
 Before version 0.9.0, the tool kept parsed pages in `.wutt/cache` with `pickle`, a Python format that runs code when a file is loaded. A repository could carry such a file, and an ordinary `wutt check` would have run it.
 

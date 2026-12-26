@@ -6,7 +6,7 @@
 
 Every rule used to be registered in one table for the whole process, as soon as Python ran its module. That fits a command that checks one project. But a hook may check several: an agent can change two projects, or two worktrees of one, with a single patch, and a session answers for all of them when it stops. The rules of the first project then also ran on the second.
 
-The table also made it hard to tell two cases apart: a plugin, which is a project's own file of rules, that was loaded again, and a rule that took the code of another. The first is normal, because `wutt check --fix` loads the project again after it has applied fixes.
+The table also made it hard to tell two cases apart: a plugin, which is a project's own file of rules, that was loaded again, and a rule that took the code of another, such as O101. The first is normal, because `wutt check --fix` loads the project again after it has applied fixes.
 
 ## Decision
 

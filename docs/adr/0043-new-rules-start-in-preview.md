@@ -4,7 +4,7 @@
 
 ## Context
 
-Projects name rules by their codes, in `wutt.yaml` and in the comments that silence a rule. New questions about the docs keep coming up, and each one becomes a rule ([0009](0009-every-question-is-a-rule.md)). A project that upgrades wutt hasn't asked any of them.
+Each rule has a code, such as O101. Projects use it to name the rule, in `wutt.yaml` and in the comments that silence a rule. New questions about the docs keep coming up, and each one becomes a rule ([0009](0009-every-question-is-a-rule.md)). A project that upgrades wutt hasn't asked any of them.
 
 ## Decision
 
