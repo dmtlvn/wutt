@@ -23,7 +23,6 @@ class BrokenPageLink(Rule):
 
     def check(self, facts):
         for pf in facts.pages.values():
-            for bi, link in pf.broken:
-                block = pf.page.blocks[bi]
-                yield self.at_text(pf, block, link.start, link.end, f"The link to '{link.target}' points to a page "
+            for site in pf.broken_links:
+                yield self.at_link(pf, site, f"The link to '{site.link.target}' points to a page "
                                    "that doesn't exist.", ways=["correct the path, or create the page"])

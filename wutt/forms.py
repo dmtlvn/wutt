@@ -1,0 +1,208 @@
+"""Forms, the wordings that count as a term, and how wutt finds them in a text (ADR 0005 and 0006)."""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from typing import Any, Literal
+
+import regex
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from .text import CODE_SETTINGS, CodeSetting, normalise
+from .words import is_acronym, variants, zipf
+
+BEFORE, AFTER = r"(?<![\w-])", r"(?![\w]|-\w)"
+SHORT_TEXT_TIMEOUT = 0.2   # seconds for a pattern to match a name, an example or a link text
+
+
+class FormSpec(BaseModel):
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+    text: str | None = None
+    pattern: str | None = Field(None, alias="regex")
+    detect: Literal["auto", "always", "never"] | None = None
+    case: Literal["ignore", "exact"] | None = None
+    plural: bool | None = None
+    code: CodeSetting = False
+    raw: bool = False
+    examples: list[str] = []
+    counterexamples: list[str] = []
+
+    @model_validator(mode="after")
+    def _one_kind(self) -> "FormSpec":
+        if (self.text is None) == (self.pattern is None):
+            raise ValueError("a form needs exactly one of `text` or `regex`")
+        if self.text is not None and not self.text.strip():
+            raise ValueError("a form can't be empty")
+        if self.text is not None and (self.examples or self.counterexamples or self.raw):
+            raise ValueError("`examples`, `counterexamples` and `raw` apply to regex forms only")
+        return self
+
+
+@dataclass(eq=False)
+class CompiledForm:
+    """A form or rejected form, resolved and compiled."""
+
+    term: str
+    reject: bool
+    index: int                    # position in `forms` or `reject`; -1 for the name
+    source: str                   # the literal or the pattern as written
+    literal: str | None
+    pattern: Any                  # compiled `regex` pattern, with boundaries unless `raw`
+    detect: bool
+    exact: bool
+    plural: bool
+    code: CodeSetting
+    examples: list[str] = field(default_factory=list)
+    counterexamples: list[str] = field(default_factory=list)
+    line: int = 1
+    error: str | None = None
+    undetected: str = ""          # why `detect` is false
+
+    @property
+    def written(self) -> str:
+        """The form for a message: the text itself, or a regular expression between slashes."""
+        return f"/{self.source}/" if self.literal is None else self.source
+
+    def matches(self, text: str) -> bool:
+        """Whether the form matches anywhere in `text`, used for tests and cross-checks."""
+        if self.error:
+            return False
+        if self.pattern is not None:
+            try:
+                return self.pattern.search(text, timeout=SHORT_TEXT_TIMEOUT) is not None
+            except TimeoutError:
+                return False
+        return bool(_Literals([(v, self.exact, (self, p)) for v, p in variants(self.literal or "", self.plural)])
+                    .find(normalise(text)))
+
+
+def compile_form(term_id: str, spec: FormSpec, index: int, reject: bool, line: int,
+                 common_word_zipf: float) -> CompiledForm:
+    if spec.text is not None:
+        return _compile_text(term_id, spec, spec.text, index, reject, line, common_word_zipf)
+    return _compile_regex(term_id, spec, spec.pattern or "", index, reject, line)
+
+
+def _compile_text(term_id: str, spec: FormSpec, written: str, index: int, reject: bool, line: int,
+                  common_word_zipf: float) -> CompiledForm:
+    text = normalise(written)
+    exact = (spec.case or ("exact" if is_acronym(text) else "ignore")) == "exact"
+    detect = spec.detect or ("always" if reject else "auto")
+    undetected = "has `detect: never`" if detect == "never" else ""
+    # Inline code is deliberate, so a form that counts only there is always looked for.
+    if (detect == "auto" and spec.code != "only" and " " not in text and not (exact and is_acronym(text))
+            and zipf(text) >= common_word_zipf):
+        undetected = (f"is a common English word: {zipf(text):.1f} on the Zipf scale, and the limit is "
+                      f"{common_word_zipf}")
+    return CompiledForm(term_id, reject, index, source=written, literal=text, pattern=None, detect=not undetected,
+                        exact=exact, plural=spec.plural is not False, code=spec.code, line=line, undetected=undetected)
+
+
+def _compile_regex(term_id: str, spec: FormSpec, written: str, index: int, reject: bool, line: int) -> CompiledForm:
+    exact, detect = spec.case == "exact", spec.detect != "never"
+    form = CompiledForm(term_id, reject, index, source=written, literal=None, pattern=None, detect=detect, exact=exact,
+                        plural=False, code=spec.code, examples=list(spec.examples),
+                        counterexamples=list(spec.counterexamples), line=line,
+                        undetected="" if detect else "has `detect: never`")
+    body = written if spec.raw else f"{BEFORE}(?:{written}){AFTER}"
+    try:
+        form.pattern = regex.compile(body, 0 if exact else regex.IGNORECASE)
+    except regex.error as e:
+        form.error = f"the pattern doesn't compile: {e}"
+        return form
+    if form.pattern.search("") is not None or regex.compile(written).fullmatch("") is not None:
+        form.error = "the pattern matches the empty string"
+    return form
+
+
+@dataclass
+class Hit:
+    start: int
+    end: int
+    form: CompiledForm
+    plural: bool = False
+
+
+class _Literals:
+    """Leftmost-longest matching of many literal phrases, each case-insensitive or exact."""
+
+    def __init__(self, items: list[tuple[str, bool, Any]]):
+        exact: dict[str, Any] = {}
+        any_case: dict[str, Any] = {}   # by the phrase in lower case
+        for text, is_exact, payload in items:
+            if text := normalise(text):
+                exact.setdefault(text, payload) if is_exact else any_case.setdefault(text.lower(), payload)
+        self._exact, self._exact_pattern = exact, self._compile(exact, 0)
+        self._any_case, self._any_case_pattern = any_case, self._compile(any_case, re.IGNORECASE)
+
+    @staticmethod
+    def _compile(phrases: dict, flags: int) -> re.Pattern | None:
+        if not phrases:
+            return None
+        longest_first = "|".join(re.escape(p) for p in sorted(phrases, key=len, reverse=True))
+        return re.compile(f"{BEFORE}(?:{longest_first}){AFTER}", flags)
+
+    def __bool__(self) -> bool:
+        return bool(self._exact or self._any_case)
+
+    def find(self, text: str) -> list[tuple[int, int, Any]]:
+        hits = []
+        if self._any_case_pattern:
+            hits += [(m.start(), m.end(), self._any_case.get(m.group().lower()))
+                     for m in self._any_case_pattern.finditer(text)]
+        if self._exact_pattern:
+            hits += [(m.start(), m.end(), self._exact[m.group()]) for m in self._exact_pattern.finditer(text)]
+        return [h for h in hits if h[2] is not None]   # some letters have a lower case that isn't in the table
+
+
+def _leftmost_longest(hits: list[Hit]) -> list[Hit]:
+    hits.sort(key=lambda h: (h.start, h.start - h.end))
+    out, last = [], -1
+    for h in hits:
+        if h.start >= last:
+            out.append(h)
+            last = h.end
+    return out
+
+
+class Matcher:
+    """Finds forms in the text views of a block. A view blanks out what a form shouldn't see."""
+
+    def __init__(self, forms: list[CompiledForm], timeout: float):
+        self.timeout = timeout
+        self.timeouts: list[tuple[CompiledForm, str]] = []
+        self.literals: dict[tuple[CodeSetting, bool], _Literals] = {}
+        for code in CODE_SETTINGS:
+            for detected_only in (False, True):
+                items = [(v, f.exact, (f, plural)) for f in forms
+                         if f.literal is not None and f.code == code and (f.detect or not detected_only)
+                         for v, plural in variants(f.literal, f.plural)]
+                self.literals[(code, detected_only)] = _Literals(items)
+        self.regexes = [f for f in forms if f.pattern is not None and not f.error]
+
+    def find(self, view: Callable[[CodeSetting], str], detected_only: bool, lo: int = 0, hi: int | None = None,
+             where: str = "") -> list[Hit]:
+        hits: list[Hit] = []
+        for code in CODE_SETTINGS:
+            literals = self.literals[(code, detected_only)]
+            if not literals:
+                continue   # building a view costs more than looking through it
+            for s, e, (form, plural) in literals.find(view(code)[lo:hi]):
+                hits.append(Hit(lo + s, lo + e, form, plural))
+        for form in self.regexes:
+            if detected_only and not form.detect:
+                continue
+            text = view(form.code)[lo:hi]
+            try:
+                found = form.pattern.finditer(text, timeout=self.timeout)
+                hits += [Hit(lo + m.start(), lo + m.end(), form) for m in found if m.end() > m.start()]
+            except TimeoutError:
+                self.timeouts.append((form, where))
+        return _leftmost_longest(hits)
+
+
+def text_view(text: str) -> Callable[[CodeSetting], str]:
+    """A view function for plain text that has no code or links, e.g. link text or a summary."""
+    return lambda code: text

@@ -1,8 +1,8 @@
-from .. import Rule, rule
+from .. import MarkerRule, rule
 
 
 @rule("I102", "blanket-ignore", "off", since="0.9.0")
-class BlanketIgnore(Rule):
+class BlanketIgnore(MarkerRule):
     """An ignore marker names no rules and no phrases.
 
     ## Why
@@ -20,9 +20,7 @@ class BlanketIgnore(Rule):
     ```
     """
 
-    post = True  # a blanket range starts on its own line, so it would silence the report about itself
-
-    def check(self, facts):
+    def check_markers(self, facts, unused):
         for pf in facts.pages.values():
             for m in pf.page.markers:
                 if m.directive != "ignore-end" and m.blanket:

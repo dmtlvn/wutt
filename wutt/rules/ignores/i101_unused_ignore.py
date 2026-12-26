@@ -1,9 +1,9 @@
 from ...diagnostics import Edit
-from .. import Rule, rule
+from .. import MarkerRule, rule
 
 
 @rule("I101", "unused-ignore", "warn", fix="safe", since="0.9.0")
-class UnusedIgnore(Rule):
+class UnusedIgnore(MarkerRule):
     """An ignore marker silences nothing.
 
     ## Why
@@ -42,13 +42,11 @@ class UnusedIgnore(Rule):
     ```
     """
 
-    post = True
-
-    def check(self, facts):
+    def check_markers(self, facts, unused):
         for pf in facts.pages.values():
             page = pf.page
             for m in page.markers:
-                if m.directive == "ignore-end" or facts.marker_usage.get(id(m)) or id(m) in facts.inert_markers:
+                if m not in unused:
                     continue
                 if any(not facts.rules.resolve(s) for s in m.selectors):
                     continue   # I103 reports it, and the way out is the right name, not to remove the marker

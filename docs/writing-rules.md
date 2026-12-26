@@ -72,7 +72,7 @@ The parts of a rule:
 |---|---|
 | `@rule(code, name, default, fix=None, status="stable", since=None)` | The code, which starts with a prefix of capital letters that becomes the rule's category; the kebab-case name; and the default level. `fix` declares a `safe` or `unsafe` fix, and `status="preview"` keeps a new rule off until a project opts in. `since` is for rules that come with wutt, and names the first version that has the rule. |
 | The docstring | A one-line summary, a "Why" section and examples. It is the rule's documentation: `wutt rule LOCAL101` prints it. |
-| `Options` | Optional. A nested class with typed fields and defaults, which `wutt.yaml` sets under the rule's name and wutt validates. |
+| `Options` | Optional. A nested class that extends `RuleOptions`, with typed fields and defaults. `wutt.yaml` sets them under the rule's name, and wutt validates them. They are fields of pydantic, the library wutt validates settings with, and the description in `Field(default, description="...")` shows in the rule's documentation. |
 | `check(facts)` | Yields one diagnostic per problem, built with one of the helpers below. |
 
 A rule never decides whether it runs, at what level, or whether a marker silences it. The engine does all of that, the same way for every rule.
@@ -87,18 +87,19 @@ Each helper takes a message, and makes a [diagnostic](term:diagnostic) at one ki
 |---|---|
 | `self.at(mention, message)` | at a mention |
 | `self.at_text(page, block, start, end, message)` | at some characters of a block, which is a paragraph, a list item, a table cell or a heading |
+| `self.at_link(page, site, message)` | at the text of a link, where `site` is an entry of the page's `page_links`, `broken_links` or `unknown_terms`, which are explained under [Facts](#facts) |
 | `self.at_term(term, key, message)` | at a key of a [term entry](term:term_entry), such as `"summary"` |
 | `self.at_line(file, line, message)` | at a line of any file |
 
-All of them take these as well, by name:
+You can give these as well, by name. `at_link` takes only `ways`, and `at_term` no `edits`:
 
 - `ways` is a list of ways out. Give at least one that the writer can act on.
 - `details` is a list of further lines to show under the message.
-- `edits`, which `at_term` doesn't take, is the fix: a list of `Edit(start, end, replacement)` from `wutt.diagnostics`, with offsets in the page's `source`. Declare in `@rule` whether the fix is safe.
+- `edits` is the fix: a list of `Edit(start, end, replacement)` from `wutt.diagnostics`, with offsets in the page's `source`. Declare in `@rule` whether the fix is safe.
 
 If a page can have the same problem many times, set `group` on the diagnostic, for example to the term's ID. wutt then reports the first one of each group on a page and counts the others. `more` says what it counts, such as `"mention"`.
 
-A rule with `post = True` in its class runs after the [ignore markers](term:ignore_marker) have been applied, so no marker can silence it. The rules about ignore markers do this.
+A rule about the [ignore markers](term:ignore_marker) themselves extends `MarkerRule` instead of `Rule`, and has a method `check_markers(facts, unused)` instead of `check`. `unused` holds the markers that silenced nothing. Such a rule runs after all others, and no marker can silence it.
 
 ## Facts
 
@@ -114,7 +115,7 @@ These are the parts to rely on:
 
 | Name | What it is |
 |---|---|
-| `facts.pages` | every page by its path in the docs folder, with its `mentions`, its `page_links`, links to pages that don't exist (`broken`), links to terms that don't exist (`unknown`) and rejected forms (`rejects`). Its `page` has the text of the file (`source`) and the `blocks`. |
+| `facts.pages` | every page by its path in the docs folder, with its `mentions`, its `page_links`, links to pages that don't exist (`broken_links`), links to terms that don't exist (`unknown_terms`) and rejected forms (`rejects`). Its `page` has the text of the file (`source`) and the `blocks`. |
 | `facts.terms` | every term by its ID, with `name`, `summary`, `forms`, rejected forms (`rejects`), `deprecated`, and the ID of the term to use instead (`replaced_by`) |
 | `facts.definitions` | the definitions of each term, by its ID |
 | `facts.all_mentions()`, `facts.forward_mentions()` | the mentions on all pages |

@@ -71,9 +71,8 @@ def test_options_are_validated_and_merged(repo):
     s = settings(repo, "version: 1\nrules:\n  H103: {max: 3}\n  repeated-highlight: {scope: section}\n")
     opts = s.options(R["H103"])
     assert (opts.max, opts.scope) == (3, "section")
-    s = settings(repo, "version: 1\nrules:\n  H103: {maximum: 3}\n")
     with pytest.raises(ConfigError, match="H103"):
-        s.options(R["H103"])
+        settings(repo, "version: 1\nrules:\n  H103: {maximum: 3}\n")
 
 
 @pytest.mark.parametrize("text,match", [

@@ -6,33 +6,42 @@ the justifications a reader might have for knowing its term. Rules make the judg
 
 from __future__ import annotations
 
+import html
 import posixpath
 import re
 import urllib.parse
 from collections import defaultdict
 from dataclasses import dataclass, field
+from itertools import groupby
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 from . import files
 from .config import CONFIG_NAME, Config
 from .diagnostics import plural
-from .glossary import CForm, Glossary, Term
+from .forms import CompiledForm
+from .glossary import Glossary, Term
 from .graph import Graph
-from .parse import HTML, MARKDOWN, TAGGED, Block, Link, Page, line_starts, position
+from .markup import term_link
+from .parse import TAGGED, Block, Link, Page, TermLinkKind, is_page_name, line_starts, position
 
 if TYPE_CHECKING:
     from .rules import RuleSet
 
+MentionKind = Literal["def", "term", "fwd", "link", "plain"]   # link: a page link that names the term
+Reason = Literal["defined", "linked", "inherited", "announced"]
+Reach = Literal["block", "section", "page"]
+Outcome = Literal["block", "section", "page", "descendant", "elsewhere", "none"]
+
 
 @dataclass
 class Justification:
-    kind: str                 # "defined", "linked", "inherited" or "announced"
+    kind: Reason
     source: "Mention"         # the definition, link or forward mention that gives the reason
     page: str | None = None   # inherited: the ancestor page
     depth: int = 0            # linked: extra hops beyond the link's target; 0 for a term link
     distance: int = 0         # inherited: `requires` steps to the ancestor
-    scope: str = ""           # announced: "block", "section" or "page"
+    scope: Reach | Literal[""] = ""   # announced: what the two mentions share
     group: bool = False       # defined: the definition comes later in the same block
 
     def describe(self) -> str:
@@ -49,7 +58,7 @@ class Justification:
 
 @dataclass
 class Resolution:
-    kind: str                 # "block", "section", "page", "descendant", "elsewhere" or "none"
+    kind: Outcome             # where the definition is, seen from the forward mention
     site: "Mention | None" = None
     distance: int = 0
 
@@ -57,7 +66,7 @@ class Resolution:
 @dataclass(eq=False)
 class Mention:
     term: str
-    kind: str                 # "def", "term", "fwd", "link" (a page link that names the term) or "plain"
+    kind: MentionKind
     page: "PageFacts"
     block: Block
     block_index: int
@@ -92,6 +101,11 @@ class Mention:
     def highlighted(self) -> bool:
         return self.kind != "plain"
 
+    def as_link(self, kind: TermLinkKind = "term", text: str | None = None) -> str:
+        """How to write this mention, or another text in its place, as a term link: advice for the page's author."""
+        text = self.surface if text is None else text
+        return term_link(html.escape(text, quote=False) if self.block.html else text, kind, self.term, self.block.html)
+
     @property
     def in_heading(self) -> bool:
         return self.block.heading > 0
@@ -112,12 +126,21 @@ class RejectHit:
     block_index: int
     start: int
     end: int
-    form: CForm
+    form: CompiledForm
     plural: bool
 
     @property
     def surface(self) -> str:
         return self.block.text[self.start:self.end]
+
+
+@dataclass
+class LinkSite:
+    """A link at its place on a page."""
+    block: Block
+    block_index: int
+    link: Link
+    target: str = ""          # for a page link: the page it leads to
 
 
 @dataclass(eq=False)
@@ -126,14 +149,20 @@ class PageFacts:
     doc_rel: str              # relative to the docs folder: the name used in `requires` and the spine
     sections: list[int] = field(default_factory=list)
     mentions: list[Mention] = field(default_factory=list)
-    page_links: list[tuple[int, Link, str]] = field(default_factory=list)   # (block index, link, target)
-    broken: list[tuple[int, Link]] = field(default_factory=list)
-    unknown: list[tuple[int, Link]] = field(default_factory=list)
+    page_links: list[LinkSite] = field(default_factory=list)
+    broken_links: list[LinkSite] = field(default_factory=list)    # to pages that don't exist
+    unknown_terms: list[LinkSite] = field(default_factory=list)   # term links with an ID that isn't in the glossary
     rejects: list[RejectHit] = field(default_factory=list)
 
     @property
     def rel(self) -> str:
         return self.page.rel
+
+    @property
+    def requires_setting(self) -> str:
+        """Where the author of this page writes which pages it requires."""
+        return "`requires` in this page's front matter" if self.page.format == "md" else (
+            "this page's `wutt-requires` meta tag")
 
     def block_mentions(self, block_index: int) -> list[Mention]:
         return [m for m in self.mentions if m.block_index == block_index]
@@ -147,6 +176,11 @@ class SpineIssue:
     required: str
 
 
+def _path_in(href: str) -> str:
+    """The path of a link, without a query or an anchor."""
+    return urllib.parse.unquote(href.split("#", 1)[0].split("?", 1)[0])
+
+
 def _norm(path: str) -> str:
     """A page path from `requires` or `spine`, relative to the docs folder."""
     return posixpath.normpath(path.strip("/"))
@@ -158,6 +192,7 @@ class Facts:
     def __init__(self, root: Path, config: Config, config_path: Path | None, config_lines: dict[str, int],
                  glossary: Glossary, pages: dict[str, Page], rules: RuleSet):
         self.root = root
+        self.docs = (root / config.docs).resolve()
         self.config = config
         self.config_path = config_path
         self.config_lines = config_lines
@@ -165,13 +200,12 @@ class Facts:
         self.rules = rules
         self.terms: dict[str, Term] = glossary.terms
         self.pages: dict[str, PageFacts] = {d: PageFacts(p, d) for d, p in sorted(pages.items())}
+        self.doc_rels = {pf.rel: doc_rel for doc_rel, pf in self.pages.items()}   # by the path from the project
         self.link_graph = Graph()
         self.spine = Graph()
         self.spine_issues: list[SpineIssue] = []
         self.concept_graph = Graph()
         self.definitions: dict[str, list[Mention]] = defaultdict(list)
-        self.marker_usage: dict[int, int] = {}   # id(marker) -> diagnostics it silenced; set by the engine
-        self.inert_markers: set[int] = set()   # ids of markers whose rules are all off; set by the engine
         self._reach: dict[str, dict[str, int]] = {}
         self._line_starts = {p.rel: p.line_starts for p in pages.values()}
         self._build()
@@ -198,7 +232,7 @@ class Facts:
         for pf in self.pages.values():
             self._link_mentions(pf)
         for pf in self.pages.values():
-            self._walk(pf)
+            self._justify(pf)
         self._resolve_forwards()
         self._build_concept_graph()
 
@@ -209,7 +243,7 @@ class Facts:
         """
         if re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*:", href) or href.startswith("//"):
             return None, False
-        path = urllib.parse.unquote(href.split("#", 1)[0].split("?", 1)[0])
+        path = _path_in(href)
         if not path:
             return None, False
         cand = path.lstrip("/") if path.startswith("/") else posixpath.normpath(
@@ -224,29 +258,29 @@ class Facts:
         for o in options:
             if o in self.pages:
                 return o, True
-        return None, posixpath.splitext(cand)[1].lower() in (*MARKDOWN, *HTML)
+        return None, is_page_name(cand)
 
     def _on_disk(self, pf: PageFacts, href: str) -> bool:
         """Whether an href names a file that isn't a page here: one outside the docs folder, or an excluded one."""
-        path = urllib.parse.unquote(href.split("#", 1)[0].split("?", 1)[0])
-        docs = self.root / self.config.docs
-        return ((docs / path.lstrip("/")) if path.startswith("/") else (docs / pf.doc_rel).parent / path).is_file()
+        path = _path_in(href)
+        folder = self.docs if path.startswith("/") else (self.docs / pf.doc_rel).parent
+        return (folder / path.lstrip("/")).is_file()
 
     def _links(self, pf: PageFacts) -> None:
         for bi, block in enumerate(pf.page.blocks):
             for link in block.links:
                 if link.kind in TAGGED:
                     if link.target not in self.terms:
-                        pf.unknown.append((bi, link))
+                        pf.unknown_terms.append(LinkSite(block, bi, link))
                     continue
                 # Site generators convert the links in Markdown, but not those in the HTML around it.
                 target, internal = self._target(pf, link.target, built=block.html and pf.page.format == "md")
                 if target is not None:
-                    pf.page_links.append((bi, link, target))
+                    pf.page_links.append(LinkSite(block, bi, link, target))
                     if target != pf.doc_rel:
                         self.link_graph.add_edge(pf.doc_rel, target)
                 elif internal and not self._on_disk(pf, link.target):
-                    pf.broken.append((bi, link))
+                    pf.broken_links.append(LinkSite(block, bi, link))
 
     def _tagged_and_plain(self, pf: PageFacts) -> None:
         forms, rejects = self.glossary.forms, self.glossary.rejects
@@ -295,13 +329,13 @@ class Facts:
     def _link_mentions(self, pf: PageFacts) -> None:
         """Page links whose text names a term introduce it (ADR 0008)."""
         added: list[Mention] = []
-        for bi, link, target in pf.page_links:
-            block = pf.page.blocks[bi]
-            for h in self.glossary.forms.find(block.views(), detected_only=False, lo=link.start, hi=link.end):
-                d = self.depth(target, h.form.term)
-                if d is not None:
-                    added.append(Mention(h.form.term, "link", pf, block, bi, h.start, h.end, link, depth=d,
-                                         section=pf.sections[bi]))
+        for site in pf.page_links:
+            for h in self.glossary.forms.find(site.block.views(), detected_only=False,
+                                              lo=site.link.start, hi=site.link.end):
+                depth = self.depth(site.target, h.form.term)
+                if depth is not None:
+                    added.append(Mention(h.form.term, "link", pf, site.block, site.block_index, h.start, h.end,
+                                         site.link, depth=depth, section=pf.sections[site.block_index]))
         if added:
             spans = {(m.block_index, m.start, m.end) for m in added}
 
@@ -341,57 +375,55 @@ class Facts:
                     out[m.term].append(Justification("inherited", m, page=anc, distance=dist))
         return out
 
-    def _scope(self, source: Mention, m: Mention) -> str:
+    def _scope(self, source: Mention, m: Mention) -> Reach:
         if source.block_index == m.block_index:
             return "block"
         return "section" if source.section == m.section else "page"
 
-    def _walk(self, pf: PageFacts, stop_line: int | None = None) -> list[tuple[Mention, str]]:
+    def _justify(self, pf: PageFacts) -> None:
         """The knowledge walk (ADR 0008): give every mention on the page its justifications."""
         inherited = self.inherited(pf.doc_rel)
-        linkish = self.config.term_style == "link"
-        seen: list[tuple[Mention, str]] = []
-        by_block: dict[int, list[Mention]] = defaultdict(list)
-        for m in pf.mentions:
-            by_block[m.block_index].append(m)
-        for bi in sorted(by_block):
-            ms = by_block[bi]
-            if stop_line is not None and pf.page.blocks[bi].line >= stop_line:
-                break
-            defs = [m for m in ms if m.kind == "def"]
-            for m in ms:
-                js = []
-                for src, kind in seen:
-                    if src.term != m.term:
-                        continue
-                    if kind == "announced":
-                        js.append(Justification("announced", src, scope=self._scope(src, m)))
-                    elif kind == "linked":
-                        js.append(Justification("linked", src, depth=src.depth))
-                    else:
-                        js.append(Justification("defined", src))
-                js += inherited.get(m.term, [])
-                if m.kind != "def":
-                    js += [Justification("defined", d, group=True) for d in defs
-                           if d.term == m.term and d.start > m.start]
-                    js += [Justification("defined", d) for d in defs if d.term == m.term and d.start < m.start]
-                if stop_line is None:
-                    m.justifications = js
-                if (m.kind == "term" and linkish) or m.kind == "link":
-                    seen.append((m, "linked"))
-                elif m.kind == "fwd":
-                    seen.append((m, "announced"))
-            seen += [(d, "defined") for d in defs]
-        return seen
+        introduced: dict[str, list[tuple[Reason, Mention]]] = defaultdict(list)   # so far, by term
+        for _, block_mentions in groupby(pf.mentions, key=lambda m: m.block_index):
+            mentions = list(block_mentions)
+            definitions = [m for m in mentions if m.kind == "def"]
+            for m in mentions:
+                m.justifications = [self._justification(reason, source, self._scope(source, m))
+                                    for reason, source in introduced[m.term]]
+                m.justifications += inherited.get(m.term, [])
+                if m.kind == "def":
+                    continue
+                # All definitions in a paragraph count as made together, also for what comes before them.
+                here = [d for d in definitions if d.term == m.term]
+                m.justifications += [Justification("defined", d, group=True) for d in here if d.start > m.start]
+                m.justifications += [Justification("defined", d) for d in here if d.start < m.start]
+                if reason := self._introduces(m):
+                    introduced[m.term].append((reason, m))
+            for d in definitions:
+                introduced[d.term].append(("defined", d))
 
-    def known_at(self, pf: PageFacts, line: int) -> dict[str, list[str]]:
-        """What the reader knows just before `line`, for `wutt scope`."""
+    def _introduces(self, m: Mention) -> Reason | None:
+        """How a mention lets the reader know its term from there on, if it does."""
+        if m.kind == "link" or (m.kind == "term" and self.config.term_style == "link"):
+            return "linked"
+        if m.kind == "fwd":
+            return "announced"
+        return "defined" if m.kind == "def" else None
+
+    @staticmethod
+    def _justification(reason: Reason, source: Mention, scope: Reach) -> Justification:
+        return Justification(reason, source, depth=source.depth, scope=scope if reason == "announced" else "")
+
+    def known_at(self, pf: PageFacts, line: int | None = None) -> dict[str, list[str]]:
+        """What the reader knows just before `line`, or at the end of the page, for `wutt scope`."""
         out: dict[str, list[str]] = defaultdict(list)
         for term_id, js in self.inherited(pf.doc_rel).items():
             out[term_id] += [j.describe() for j in js]
-        for src, kind in self._walk(pf, stop_line=line):
-            j = Justification(kind, src, depth=src.depth, scope="page")
-            out[src.term].append(j.describe())
+        for m in sorted(pf.mentions, key=lambda m: (m.block_index, m.kind == "def")):
+            if line is not None and m.block.line >= line:
+                break
+            if reason := self._introduces(m):
+                out[m.term].append(self._justification(reason, m, "page").describe())
         return out
 
     def _resolve_forwards(self) -> None:
@@ -404,9 +436,7 @@ class Facts:
                 later = [d for d in sites if d.page is pf and (d.block_index, d.start) > (m.block_index, m.start)]
                 if later:
                     d = later[0]
-                    kind = "block" if d.block_index == m.block_index else (
-                        "section" if d.section == m.section else "page")
-                    m.resolution = Resolution(kind, d)
+                    m.resolution = Resolution(self._scope(d, m), d)
                     continue
                 if descendants is None:
                     descendants = self.descendants(pf.doc_rel)

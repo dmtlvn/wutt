@@ -10,6 +10,7 @@ from test_cli import hook, npu
 
 from wutt import __version__, skill
 from wutt import rules as registry
+from wutt.agents import AGENTS
 from wutt.parse import parse_page
 
 # What the skill may run without asking: commands that only read
@@ -175,10 +176,10 @@ def test_install_updates_every_copy_of_the_skill(tmp_path):
     r = Repo(tmp_path)
     for agent in ("claude", "codex"):
         r.cli("init", "--agent", agent)
-        r.write(f"{skill.FOLDERS[agent]}/wutt/SKILL.md", "old\n")
+        r.write(f"{AGENTS[agent].skills}/wutt/SKILL.md", "old\n")
     r.cli("skill", "install")
     for agent in ("claude", "codex"):
-        assert r.read(f"{skill.FOLDERS[agent]}/wutt/SKILL.md").startswith("---\nname: wutt\n")
+        assert r.read(f"{AGENTS[agent].skills}/wutt/SKILL.md").startswith("---\nname: wutt\n")
 
 
 def test_hook_names_the_skill_once_per_session(tmp_path, capsys):

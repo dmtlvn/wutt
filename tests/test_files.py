@@ -1,12 +1,13 @@
 """Reading and writing the user's files: encodings, line endings, links on disk, and what wutt must never touch."""
 
+import codecs
 import json
 import os
 import pickle
 from pathlib import Path
 
 import pytest
-from conftest import LONG
+from conftest import LONG, Repo
 
 from wutt import files, render
 from wutt.config import ConfigError
@@ -238,6 +239,17 @@ def test_init_keeps_an_existing_setup(tmp_path):
     assert res.exit_code == 2 and "isn't plain JSON" in res.output
     assert r.read(".claude/settings.json").startswith("{ // a comment")
     assert r.cli("init", "--agent", "cursor").exit_code == 2
+
+
+def test_init_keeps_the_line_endings_and_byte_order_mark_of_the_settings(tmp_path):
+    r = Repo(tmp_path)
+    path = r.write(".claude/settings.json", "")
+    path.write_bytes(codecs.BOM_UTF8 + b'{\r\n  "model": "opus"\r\n}\r\n')
+    assert r.cli("init", "--agent", "claude").exit_code == 0
+    raw = path.read_bytes()
+    assert raw.startswith(codecs.BOM_UTF8) and raw.count(b"\r\n") == raw.count(b"\n") > 3
+    settings = json.loads(raw.decode("utf-8-sig"))
+    assert settings["model"] == "opus" and "Stop" in settings["hooks"]
 
 
 def test_init_can_name_the_command(tmp_path):

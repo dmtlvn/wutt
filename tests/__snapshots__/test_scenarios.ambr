@@ -473,7 +473,7 @@
       'message': "'tiler' is never highlighted in this page.",
       'term': 'tiler',
       'ways': list([
-        'highlight it: [tiler](term:tiler)',
+        'highlight it: <a href="term:tiler">tiler</a>',
       ]),
     }),
     dict({
@@ -519,7 +519,7 @@
       'message': "'tiler' is never highlighted in this page.",
       'term': 'tiler',
       'ways': list([
-        'highlight it: [tiler](term:tiler)',
+        'highlight it: <a href="term:tiler">tiler</a>',
       ]),
     }),
   ])
@@ -1120,6 +1120,26 @@
   list([
   ])
 # ---
+# name: test_scenario[glossary/regex-too-slow-to-compare-with-a-form]
+  list([
+    dict({
+      'at': 'docs/glossary/alpha.yaml:4:1',
+      'code': 'G103',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '04bbac6d2d9ad008',
+      'fix': None,
+      'level': 'error',
+      'message': 'The regex /(x|xx)+y/ of \'alpha\' took too long on "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", a form of \'long\', so wutt can\'t tell whether it matches that too.',
+      'term': 'alpha',
+      'ways': list([
+        'simplify the pattern: avoid nested quantifiers such as (a+)+',
+      ]),
+    }),
+  ])
+# ---
 # name: test_scenario[glossary/regex-wrapped-in-word-boundaries]
   list([
   ])
@@ -1561,6 +1581,173 @@
     }),
   ])
 # ---
+# name: test_scenario[html/advice-for-html-text-is-in-html]
+  list([
+    dict({
+      'at': 'docs/a.html:1:8',
+      'code': 'H101',
+      'details': list([
+      ]),
+      'edits': list([
+        tuple(
+          7,
+          12,
+          '<a href="term:tiler">tiler</a>',
+        ),
+      ]),
+      'fingerprint': 'aded03a9c335f0fb',
+      'fix': 'safe',
+      'level': 'warn',
+      'message': "'tiler' is never highlighted in this page.",
+      'term': 'tiler',
+      'ways': list([
+        'highlight it: <a href="term:tiler">tiler</a>',
+      ]),
+    }),
+    dict({
+      'at': 'docs/a.html:1:8',
+      'code': 'O101',
+      'details': list([
+        'Summary: The compiler pass that splits tensors into tiles.',
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '7b9d92aa6fcbc256',
+      'fix': None,
+      'level': 'warn',
+      'message': '"tiler" (tiler) is not introduced at this point.',
+      'term': 'tiler',
+      'ways': list([
+        'link it: <a href="term:tiler">tiler</a>, defined at docs/index.md:1',
+        'or link to the page that defines it: <a href="index.md">tiler</a>',
+        "or add index.md to this page's `wutt-requires` meta tag",
+      ]),
+    }),
+    dict({
+      'at': 'docs/a.html:2:8',
+      'code': 'D103',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'd4e83bfaa73cff2d',
+      'fix': None,
+      'level': 'warn',
+      'message': "'dma_queue' has no definition site anywhere in the docs.",
+      'term': 'dma_queue',
+      'ways': list([
+        'define it where it belongs: <dfn data-term="dma_queue">DMA queue</dfn>, followed by an explanation',
+      ]),
+    }),
+    dict({
+      'at': 'docs/a.html:2:8',
+      'code': 'H101',
+      'details': list([
+      ]),
+      'edits': list([
+        tuple(
+          40,
+          49,
+          '<a href="term:dma_queue">DMA queue</a>',
+        ),
+      ]),
+      'fingerprint': '648015374ac28fbb',
+      'fix': 'safe',
+      'level': 'warn',
+      'message': "'dma_queue' is never highlighted in this page.",
+      'term': 'dma_queue',
+      'ways': list([
+        'highlight it: <a href="term:dma_queue">DMA queue</a>',
+      ]),
+    }),
+    dict({
+      'at': 'docs/a.html:2:8',
+      'code': 'O101',
+      'details': list([
+        'Summary: The instruction queue that holds data-movement instructions.',
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '1996e51667c42c81',
+      'fix': None,
+      'level': 'warn',
+      'message': '"DMA queue" (dma_queue) is not introduced at this point.',
+      'term': 'dma_queue',
+      'ways': list([
+        'define it here: <dfn data-term="dma_queue">DMA queue</dfn>, followed by an explanation',
+        'or mark it <a href="fwd:dma_queue">DMA queue</a> if it is explained further down',
+        'or link it: <a href="term:dma_queue">DMA queue</a>, which points at the glossary page until it is defined',
+      ]),
+    }),
+    dict({
+      'at': 'docs/a.html:3:32',
+      'code': 'R103',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '56f65749ea93dd7d',
+      'fix': None,
+      'level': 'warn',
+      'message': 'Link text "shelf" is not a form of \'mem_bank\' ("memory bank").',
+      'term': 'mem_bank',
+      'ways': list([
+        'use a form as the link text, e.g. <dfn data-term="mem_bank">memory bank</dfn>',
+        "or add this wording to the term's forms",
+      ]),
+    }),
+    dict({
+      'at': 'docs/index.md:3:32',
+      'code': 'R102',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '14a8de01440651c1',
+      'fix': None,
+      'level': 'error',
+      'message': "'mem_bank' is already defined at docs/a.html:3.",
+      'term': 'mem_bank',
+      'ways': list([
+        'link to that definition instead: <a href="term:mem_bank">memory bank</a>',
+      ]),
+    }),
+    dict({
+      'at': 'docs/index.md:5:36',
+      'code': 'D103',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'b6cf5d5c4690fd41',
+      'fix': None,
+      'level': 'warn',
+      'message': "'compute_queue' has no definition site anywhere in the docs.",
+      'term': 'compute_queue',
+      'ways': list([
+        'define it where it belongs: <dfn data-term="compute_queue">compute queue</dfn>, followed by an explanation',
+      ]),
+    }),
+    dict({
+      'at': 'docs/index.md:5:36',
+      'code': 'O102',
+      'details': list([
+        "'compute_queue' has no definition site.",
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': 'c2ebb4742b0b4864',
+      'fix': None,
+      'level': 'warn',
+      'message': "Forward mention of 'compute_queue', but no definition follows.",
+      'term': 'compute_queue',
+      'ways': list([
+        'define it further down this page',
+        'or link it instead: <a href="term:compute_queue">compute queue</a>',
+      ]),
+    }),
+  ])
+# ---
 # name: test_scenario[html/dfn-with-data-term-is-a-definition-site]
   list([
   ])
@@ -1580,7 +1767,7 @@
       'message': "'tiler' has no definition site anywhere in the docs.",
       'term': 'tiler',
       'ways': list([
-        'define it where it belongs: [tiler](def:tiler), followed by an explanation',
+        'define it where it belongs: <dfn data-term="tiler">tiler</dfn>, followed by an explanation',
       ]),
     }),
     dict({
@@ -1597,9 +1784,9 @@
       'message': '"tiler" (tiler) is not introduced at this point.',
       'term': 'tiler',
       'ways': list([
-        'define it here: [tiler](def:tiler), followed by an explanation',
-        'or mark it [tiler](fwd:tiler) if it is explained further down',
-        'or link it: [tiler](term:tiler), which points at the glossary page until it is defined',
+        'define it here: <dfn data-term="tiler">tiler</dfn>, followed by an explanation',
+        'or mark it <a href="fwd:tiler">tiler</a> if it is explained further down',
+        'or link it: <a href="term:tiler">tiler</a>, which points at the glossary page until it is defined',
       ]),
     }),
   ])
@@ -1624,9 +1811,9 @@
       'message': '"compute queue" (compute_queue) is not introduced at this point.',
       'term': 'compute_queue',
       'ways': list([
-        'define it here: [compute queue](def:compute_queue), followed by an explanation',
-        'or mark it [compute queue](fwd:compute_queue) if it is explained further down',
-        'or link it: [compute queue](term:compute_queue), which points at the glossary page until it is defined',
+        'define it here: <dfn data-term="compute_queue">compute queue</dfn>, followed by an explanation',
+        'or mark it <a href="fwd:compute_queue">compute queue</a> if it is explained further down',
+        'or link it: <a href="term:compute_queue">compute queue</a>, which points at the glossary page until it is defined',
       ]),
     }),
   ])
@@ -1647,9 +1834,9 @@
       'message': '"DMA queue" (dma_queue) is not introduced at this point.',
       'term': 'dma_queue',
       'ways': list([
-        'define it here: [DMA queue](def:dma_queue), followed by an explanation',
-        'or mark it [DMA queue](fwd:dma_queue) if it is explained further down',
-        'or link it: [DMA queue](term:dma_queue), which points at the glossary page until it is defined',
+        'define it here: <dfn data-term="dma_queue">DMA queue</dfn>, followed by an explanation',
+        'or mark it <a href="fwd:dma_queue">DMA queue</a> if it is explained further down',
+        'or link it: <a href="term:dma_queue">DMA queue</a>, which points at the glossary page until it is defined',
       ]),
     }),
   ])
@@ -1669,7 +1856,7 @@
       'message': "'dma_kind' has no definition site anywhere in the docs.",
       'term': 'dma_kind',
       'ways': list([
-        'define it where it belongs: [kind](def:dma_kind), followed by an explanation',
+        'define it where it belongs: <dfn data-term="dma_kind">kind</dfn>, followed by an explanation',
       ]),
     }),
   ])
@@ -1690,9 +1877,9 @@
       'message': '"DMA queue" (dma_queue) is not introduced at this point.',
       'term': 'dma_queue',
       'ways': list([
-        'define it here: [DMA queue](def:dma_queue), followed by an explanation',
-        'or mark it [DMA queue](fwd:dma_queue) if it is explained further down',
-        'or link it: [DMA queue](term:dma_queue), which points at the glossary page until it is defined',
+        'define it here: <dfn data-term="dma_queue">DMA queue</dfn>, followed by an explanation',
+        'or mark it <a href="fwd:dma_queue">DMA queue</a> if it is explained further down',
+        'or link it: <a href="term:dma_queue">DMA queue</a>, which points at the glossary page until it is defined',
       ]),
     }),
     dict({
@@ -1999,9 +2186,9 @@
       'message': '"tiler" (tiler) is not introduced at this point.',
       'term': 'tiler',
       'ways': list([
-        'define it here: [tiler](def:tiler), followed by an explanation',
-        'or mark it [tiler](fwd:tiler) if it is explained further down',
-        'or link it: [tiler](term:tiler), which points at the glossary page until it is defined',
+        'define it here: <dfn data-term="tiler">tiler</dfn>, followed by an explanation',
+        'or mark it <a href="fwd:tiler">tiler</a> if it is explained further down',
+        'or link it: <a href="term:tiler">tiler</a>, which points at the glossary page until it is defined',
       ]),
     }),
     dict({
@@ -2835,9 +3022,9 @@
       'message': '"DMA queue" (dma_queue) is not introduced at this point.',
       'term': 'dma_queue',
       'ways': list([
-        'define it here: [DMA queue](def:dma_queue), followed by an explanation',
-        'or mark it [DMA queue](fwd:dma_queue) if it is explained further down',
-        'or link it: [DMA queue](term:dma_queue), which points at the glossary page until it is defined',
+        'define it here: <dfn data-term="dma_queue">DMA queue</dfn>, followed by an explanation',
+        'or mark it <a href="fwd:dma_queue">DMA queue</a> if it is explained further down',
+        'or link it: <a href="term:dma_queue">DMA queue</a>, which points at the glossary page until it is defined',
       ]),
     }),
   ])

@@ -17,7 +17,7 @@ from .glossary import ENTRY_FILES
 from .project import discover, folders
 
 STATE = "files.json"
-LAG = 3.0          # seconds that may pass between the end of a command and the start of the hook
+MAX_DELAY = 3.0    # seconds that may pass between the end of a command and the start of the hook
 SETTLED = 3600.0   # a change this old can't be the work of a command that has just finished
 
 # Git commands that change files in the docs without anyone writing in them
@@ -46,36 +46,24 @@ def changed_since(root: Path, since: float, command: str) -> list[Path]:
     Every file that somebody already answers for is remembered as it was, so that two sessions don't both answer for
     the same change.
     """
-    config = root / CONFIG_NAME
-    try:
-        files = _files(root)
-    except ConfigError:   # only the command that broke the settings should hear of it
-        files = {CONFIG_NAME: config}
-        partial = True
-    else:
-        partial = False
-    found = {rel: s for rel, p in files.items() if (s := _state(p))}
+    files, complete = _watched_files(root)
+    found = {rel: state for rel, path in files.items() if (state := _state(path))}
     known = read_cache(root, STATE)
     first = not isinstance(known, dict)
-    before = dict(found) if first else dict(known)
-    after = dict(before)
+    before = found if first else known
+    changed_when = {rel: changed_at(files[rel]) for rel, state in found.items() if first or before.get(rel) != state}
+    if complete:
+        changed_when |= {rel: _folder_changed_at(root / rel) for rel in before.keys() - found.keys()}
 
-    changed = []
-    for rel, state in found.items():
-        if first or before.get(rel) != state:
-            at = changed_at(files[rel])
-            if at > since:
-                changed.append(files[rel])
-            if at > since or now() - at > SETTLED:
-                after[rel] = state
-    for rel in [] if partial else before.keys() - found.keys():
-        at = _folder_changed_at(root / rel)
-        if at > since:
-            changed.append(root / rel)
+    after = dict(before)
+    for rel, at in changed_when.items():
         if at > since or now() - at > SETTLED:
-            del after[rel]
+            after.pop(rel, None)
+            if rel in found:
+                after[rel] = found[rel]
     if first or after != before:
         write_cache(root, STATE, after)
+    changed = [files.get(rel, root / rel) for rel, at in changed_when.items() if at > since]
     return _written_here(root, changed) if changed and BRINGS_FILES.search(command) else changed
 
 
@@ -88,11 +76,15 @@ def answered_for(root: Path, paths: list[Path]) -> None:
         write_cache(root, STATE, {rel: state for rel, state in known.items() if state})
 
 
-def _files(root: Path) -> dict[str, Path]:
-    config, _ = load_config(root / CONFIG_NAME)
+def _watched_files(root: Path) -> tuple[dict[str, Path], bool]:
+    """The files that count, by their path in the project, and whether that is all of them."""
+    try:
+        config, _ = load_config(root / CONFIG_NAME)
+    except ConfigError:   # only the command that broke the settings should hear of it
+        return {CONFIG_NAME: root / CONFIG_NAME}, False
     glossary = folders(root, config)[1]
     entries = [p for p in glossary.iterdir() if p.suffix in ENTRY_FILES] if glossary.is_dir() else []
-    return {_rel(root, p): p for p in (root / CONFIG_NAME, *entries, *discover(root, config).values())}
+    return {_rel(root, p): p for p in (root / CONFIG_NAME, *entries, *discover(root, config).values())}, True
 
 
 def _rel(root: Path, path: Path) -> str:

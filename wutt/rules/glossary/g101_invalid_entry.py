@@ -27,6 +27,5 @@ class InvalidEntry(Rule):
 
     def check(self, facts):
         for p in facts.glossary.problems:
-            if p.code == "G101":
-                yield self.at_line(p.rel, p.line, p.message, term=p.term,
-                                   ways=["fix the entry; `wutt config schema --glossary` prints the schema"])
+            yield self.at_line(p.rel, p.line, p.message, term=p.term,
+                               ways=["fix the entry; `wutt config schema --glossary` prints the schema"])

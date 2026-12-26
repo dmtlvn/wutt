@@ -1,7 +1,5 @@
-from collections import defaultdict
-from typing import Literal
-
-from .. import Rule, RuleOptions, rule, scope_key, unwrap_edit, wrap_edit
+from ...markup import unwrap_edit, wrap_edit
+from .. import Rule, RuleOptions, Scope, by_scope, rule
 
 
 @rule("H102", "late-highlight", "off", fix="safe", since="0.9.0")
@@ -36,14 +34,10 @@ class LateHighlight(Rule):
     """
 
     class Options(RuleOptions):
-        scope: Literal["page", "section"] = "page"
+        scope: Scope = "page"
 
     def check(self, facts):
-        groups: dict[tuple, list] = defaultdict(list)
-        for m in facts.all_mentions():
-            if not m.in_heading:
-                groups[(*scope_key(m, self.opts.scope), m.term)].append(m)
-        for ms in groups.values():
+        for ms in by_scope((m for m in facts.all_mentions() if not m.in_heading), self.opts.scope):
             highlight = next((m for m in ms if m.highlighted), None)
             if highlight is None or ms[0] is highlight:
                 continue
@@ -54,4 +48,4 @@ class LateHighlight(Rule):
                 edits = [unwrap, wrap] if unwrap and wrap else []
             yield self.at(highlight, f"The first highlight of '{highlight.term}' comes after a plain mention at "
                           f"line {first.pos[0]}.", edits=edits,
-                          ways=[f"move the highlight to the first mention: [{first.surface}](term:{first.term})"])
+                          ways=[f"move the highlight to the first mention: {first.as_link()}"])

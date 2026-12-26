@@ -9,12 +9,12 @@ import re
 from collections import Counter
 from pathlib import Path
 
+from .agents import MAX_SESSIONS
 from .files import git, read, recall, remember
 from .skill import default_command
 
 STATE = "review"
-SESSIONS = 20   # how many sessions to remember
-ENOUGH = 20   # new words on a page, about a sentence, that are worth another look
+MIN_NEW_WORDS = 20   # on a page: about a sentence is worth another look
 NOT_TEXT = re.compile(
     r"\A---\n.*?\n---\n"                                             # front matter
     r"|^[ \t]*(?P<fence>`{3,}|~{3,}).*?^[ \t]*(?P=fence)[`~]*[ \t]*$"
@@ -61,7 +61,7 @@ def note(root: Path, session: str, pages: list[Path], gone: list[Path], since: f
         moved = sum((committed(p) for p in gone), Counter())
         for page in new:
             before[page.relative_to(root).as_posix()] = committed(page) + moved
-        remember(root, STATE, session, record, SESSIONS)
+        remember(root, STATE, session, record, MAX_SESSIONS)
 
 
 def ask(root: Path, session: str, again: bool) -> str:
@@ -71,10 +71,10 @@ def ask(root: Path, session: str, again: bool) -> str:
     now = {rel: words(read(root / rel)) for rel in before if (root / rel).is_file()}
     if again and record["asked"]:
         # Settled, so from here on only later text is new.
-        remember(root, STATE, session, {"asked": False, "before": now}, SESSIONS)
+        remember(root, STATE, session, {"asked": False, "before": now}, MAX_SESSIONS)
         return ""
-    pages = [rel for rel, count in now.items() if (count - Counter(before[rel])).total() >= ENOUGH]
+    pages = [rel for rel, count in now.items() if (count - Counter(before[rel])).total() >= MIN_NEW_WORDS]
     if not pages:
         return ""
-    remember(root, STATE, session, {**record, "asked": True}, SESSIONS)
+    remember(root, STATE, session, {**record, "asked": True}, MAX_SESSIONS)
     return QUESTION.format(pages=", ".join(sorted(pages)), wutt=default_command(root))

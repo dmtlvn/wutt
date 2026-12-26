@@ -24,5 +24,4 @@ class MissingDefinition(Rule):
             if m.term not in facts.definitions and m.term not in seen and not facts.terms[m.term].deprecated:
                 seen.add(m.term)
                 yield self.at(m, f"'{m.term}' has no definition site anywhere in the docs.",
-                              ways=[f"define it where it belongs: [{m.surface}](def:{m.term}), followed by an "
-                                    "explanation"])
+                              ways=[f"define it where it belongs: {m.as_link('def')}, followed by an explanation"])

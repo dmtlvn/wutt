@@ -48,9 +48,9 @@ class UnsafeRegex(Rule):
         seen = set()
         for matcher in (facts.glossary.forms, facts.glossary.rejects):
             for f, where in matcher.timeouts:
-                if id(f) in seen:
+                if f in seen:
                     continue
-                seen.add(id(f))
+                seen.add(f)
                 t = facts.terms[f.term]
                 yield self.at_term(t, "reject" if f.reject else "forms", f"/{f.source}/ hit the time limit on "
                                    f"{where}, so it was skipped there.", line=f.line,

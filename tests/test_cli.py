@@ -419,7 +419,8 @@ def test_render_variants(repo):
     assert "<p>The <span" in page and "and this.</p>" in page
     assert (out / "img/logo.png").read_text() == "not really a picture" and not (out / "stale.txt").exists()
     glossary = (out / "glossary.html").read_text()
-    assert '<dt id="term-dataflow_unit">dataflow unit (deprecated)</dt>' in glossary
+    assert '<dt id="term-dataflow_unit">dataflow unit <em>(deprecated)</em></dt>' in glossary
+    assert 'Use <a href="#term-compute_queue">compute queue</a> instead.</dd>' in glossary
     assert '<a href="a.html#term-tiler">Defined in a.html</a>' in glossary
     repo.write("docs/glossary.md", "My own glossary page.\n")
     repo.cli("render", "--out", "out")
@@ -434,3 +435,33 @@ def test_a_bug_in_wutt_does_not_look_like_an_error_in_the_docs(monkeypatch, caps
     with pytest.raises(SystemExit) as e:
         cli.main()
     assert e.value.code == 2 and "ZeroDivisionError" in capsys.readouterr().err
+
+
+def test_a_wrong_option_value_is_a_clean_error(repo):
+    """It used to end in a traceback, with the exit code that means "errors found"."""
+    repo.write("wutt.yaml", "version: 1\nrules:\n  thin-definition: {min-words: many}\n")
+    repo.write("docs/a.md", "Text.\n")
+    for args in (["check"], ["config", "show"], ["skill", "context"]):
+        res = repo.cli(*args)
+        assert "wutt.yaml:3: options for D101 thin-definition: min-words:" in res.output, args
+        assert res.exit_code == (0 if args[0] == "skill" else 2) and res.exception.__class__ in (SystemExit, type(None))
+
+
+def test_rule_names_a_config_it_cannot_read(repo):
+    assert repo.cli("rule", "O101", "-c", "missing.yaml").exit_code == 2
+    repo.write("wutt.yaml", "version: 1\nrules:\n  X999: error\n")
+    res = repo.cli("rule", "O101")
+    assert res.exit_code == 0 and "O101 undefined-term" in res.stdout          # the documentation is there all the same
+    assert "wutt.yaml:3: 'X999' is not a rule" in res.stderr and "In this project" not in res.stdout
+
+
+def test_render_keeps_a_file_with_the_name_of_the_glossary_page(repo):
+    """A page that the project excludes is copied too, and the glossary used to replace it."""
+    repo.write("wutt.yaml", "version: 1\nexclude: [glossary.md, _glossary.md]\n")
+    repo.write("docs/a.md", "The [tiler](term:tiler).\n")
+    repo.write("docs/glossary.md", "Mine.\n")
+    repo.write("docs/_glossary.md", "Mine too.\n")
+    assert repo.cli("render", "--out", "out").exit_code == 0
+    assert repo.read("out/glossary.md") == "Mine.\n" and repo.read("out/_glossary.md") == "Mine too.\n"
+    assert "# Glossary" in repo.read("out/__glossary.md")
+    assert "](__glossary.md#term-tiler" in repo.read("out/a.md")

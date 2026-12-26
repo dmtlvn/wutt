@@ -1,7 +1,5 @@
-from collections import defaultdict
-from typing import Literal
-
-from .. import Rule, RuleOptions, rule, scope_key, unwrap_edit
+from ...markup import unwrap_edit
+from .. import Rule, RuleOptions, Scope, by_scope, rule
 
 
 @rule("H103", "repeated-highlight", "off", fix="safe", since="0.9.0")
@@ -35,15 +33,11 @@ class RepeatedHighlight(Rule):
     """
 
     class Options(RuleOptions):
-        scope: Literal["page", "section"] = "page"
+        scope: Scope = "page"
         max: int = 1
 
     def check(self, facts):
-        groups: dict[tuple, list] = defaultdict(list)
-        for m in facts.all_mentions():
-            if m.kind in ("term", "fwd"):
-                groups[(*scope_key(m, self.opts.scope), m.term)].append(m)
-        for ms in groups.values():
+        for ms in by_scope((m for m in facts.all_mentions() if m.kind in ("term", "fwd")), self.opts.scope):
             for m in ms[self.opts.max:]:
                 edit = unwrap_edit(m.page.page.source, m.link) if m.kind == "term" else None
                 yield self.at(m, f"'{m.term}' is already highlighted {self.opts.max} "

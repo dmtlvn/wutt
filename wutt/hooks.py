@@ -1,71 +1,60 @@
 """The agent hooks (ADR 0012, 0021 and 0025). They read the hook's JSON on stdin.
 
-What to say is the same for every agent; an adapter knows how. Claude Code and Codex treat a hook's answer nearly
-alike: exit code 2 sends stderr to the agent, and with exit code 0 nobody sees stderr, so a message for the user goes
-to stdout as JSON, in `systemMessage`. Antigravity reads only JSON on stdout.
+This module decides what to say, which is the same for every agent. `agents.py` knows how each one is told.
 """
 
 from __future__ import annotations
 
 import json
-import re
 import sys
-from collections.abc import Callable
-from dataclasses import dataclass
 from pathlib import Path
 
 from . import review, watch
+from .agents import ANTIGRAVITY, CLAUDE, CODEX, MAX_SESSIONS, Agent, HookCall
 from .config import CONFIG_NAME, CheckError, Settings, find_config, load_config
 from .diagnostics import ERROR, Diagnostic, format_agent, plural
 from .engine import run
 from .files import read_cache, recall, remember, write_cache
-from .parse import HTML, MARKDOWN
+from .parse import is_page_name
 from .project import concerns_docs, load
-from .review import SESSIONS
-from .skill import FOLDERS
+from .skill import path_in
 
-SHELLS = ("Bash", "PowerShell")
-COMMANDS = 50   # how many running commands to remember
-UNKNOWN = 10.0  # how many seconds a command took if nothing says so
-PATCHED = re.compile(r"^[ \t]*\*\*\* (?:(?:Add|Update|Delete) File|Move to): (.+)$", re.MULTILINE)
-FINISHED = ("NO_TOOL_CALL", "TERMINAL_STEP_TYPE")   # why Antigravity stops if the agent itself is done
+MAX_COMMANDS = 50          # how many running commands to remember
+DEFAULT_SECONDS = 10.0     # how long a command took if nothing says so
 
 
-@dataclass(frozen=True)
-class Agent:
-    """What is different from one agent to the next. Both answers may be empty."""
-    skills: str                                  # where its skills are, from the project
-    edited: Callable[[dict], list[str]]          # the files that a tool call changed, from the hook's input
-    after_edit: Callable[[dict, str], int]       # tell the agent this report
-    at_stop: Callable[[dict, str, str], int]     # hold the agent for this reason, or tell the user this
+def claude(event: str, stdin: str, ask: bool = True) -> int:
+    return _answer(CLAUDE, event, stdin, ask)
 
 
-def _run(event: str, data: dict, agent: Agent, ask: bool) -> int:
+def codex(event: str, stdin: str, ask: bool = True) -> int:
+    return _answer(CODEX, event, stdin, ask)
+
+
+def antigravity(event: str, stdin: str, ask: bool = True) -> int:
+    return _answer(ANTIGRAVITY, event, stdin, ask)
+
+
+def _answer(agent: Agent, event: str, stdin: str, ask: bool) -> int:
+    """Run a hook and return its exit code. `ask` allows the question about new terms."""
+    call = agent.read(_json_object(stdin))
     if event == "pre-shell":
-        _pre_shell(data)
-        return 0
+        _before_command(call)
+        return agent.before_command()
     if event == "post-edit":
         try:
-            report = _post_edit(data, agent)
+            report = _after_edit(call, agent)
         except Exception as e:
-            report = _once(data, f"wutt: {_problem(e)}\nSo wutt didn't check this change. Tell the user, and go on.")
-        return agent.after_edit(data, report)
+            report = _once(call, f"wutt: {_problem(e)}\nSo wutt didn't check this change. Tell the user, and go on.")
+        return agent.after_edit(call, report)
     if event == "stop":
         try:
-            hold, tell = _stop(data, ask)
+            hold, tell = _at_stop(call, ask) if call.may_hold else ("", "")
         except Exception as e:
             hold, tell = "", f"wutt couldn't check the docs: {_problem(e)}"
-        return agent.at_stop(data, hold, tell)
+        return agent.at_stop(call, hold, tell)
     print(f"wutt: unknown hook event '{event}'", file=sys.stderr)
     return 1
-
-
-def _input(stdin: str) -> dict:
-    try:
-        data = json.loads(stdin or "{}")
-    except json.JSONDecodeError:
-        return {}
-    return data if isinstance(data, dict) else {}
 
 
 def _problem(e: Exception) -> str:
@@ -73,118 +62,26 @@ def _problem(e: Exception) -> str:
     return str(e) if isinstance(e, CheckError) else f"wutt itself failed: {type(e).__name__}: {e}"
 
 
-def _once(data: dict, text: str) -> str:
+def _once(call: HookCall, text: str) -> str:
     """A text that a session needs to hear only once, or nothing if it has."""
-    config, session = find_config(_cwd(data)), data.get("session_id")
-    if config is None or not session:
+    config = find_config(call.cwd)
+    if config is None or not call.session:
         return text
     try:
-        if recall(config.parent, "failed", session) == text:
+        if recall(config.parent, "failed", call.session) == text:
             return ""
-        remember(config.parent, "failed", session, text, SESSIONS)
+        remember(config.parent, "failed", call.session, text, MAX_SESSIONS)
     except OSError:   # perhaps this is what failed in the first place
         pass
     return text
 
 
-# -- Claude Code --------------------------------------------------------------------------
-
-
-def claude(event: str, stdin: str, ask: bool = True) -> int:
-    return _run(event, _input(stdin), Agent(FOLDERS["claude"], _edited_file, _block, _block_or_tell), ask)
-
-
-def _edited_file(data: dict) -> list[str]:
-    path = (data.get("tool_input") or {}).get("file_path")
-    return [str(path)] if path else []
-
-
-def _block(data: dict, report: str) -> int:
-    if not report:
-        return 0
-    print(report, file=sys.stderr)
-    return 2
-
-
-def _block_or_tell(data: dict, hold: str, tell: str) -> int:
-    if tell and not hold:
-        print(json.dumps({"systemMessage": tell}))
-    return _block(data, hold)
-
-
-# -- Codex --------------------------------------------------------------------------------
-
-
-def codex(event: str, stdin: str, ask: bool = True) -> int:
-    return _run(event, _input(stdin), Agent(FOLDERS["codex"], _patched_files, _add_context, _block_or_tell), ask)
-
-
-def _patched_files(data: dict) -> list[str]:
-    """Codex edits files with `apply_patch`, and the hook gets the patch. One patch may change several files."""
-    if data.get("tool_name") != "apply_patch":
-        return []
-    return [path.strip() for path in PATCHED.findall(str((data.get("tool_input") or {}).get("command") or ""))]
-
-
-def _add_context(data: dict, report: str) -> int:
-    """Exit code 2 would make Codex replace the result of the edit with the report, as if the edit had failed."""
-    if report:
-        print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": report}}))
-    return 0
-
-
-# -- Antigravity --------------------------------------------------------------------------
-
-
-def antigravity(event: str, stdin: str, ask: bool = True) -> int:
-    data = _input(stdin)
-    call = data.get("toolCall") or {}
-    args = call.get("args") or {}
-    shell = call.get("name") == "run_command"
-    # A subagent has its own conversation, and the one it works for answers for its edits.
-    session = data.get("rootConversationId") or data.get("conversationId")
-    data |= {"cwd": data.get("cwd") or next(iter(data.get("workspacePaths") or []), None), "session_id": session,
-             "tool_name": SHELLS[0] if shell else call.get("name"), "tool_use_id": call.get("id"),
-             "tool_input": {"command": args.get("CommandLine")} if shell else args,
-             "stop_hook_active": data.get("continuationActive")}
-    if event == "pre-shell":
-        print("{}")   # no decision, so Antigravity asks for permission as it would without wutt
-    if event == "stop" and (data.get("terminationReason", FINISHED[0]) not in FINISHED
-                            or data.get("conversationId") != session):
-        return _continue(data, "", "")   # the user or a limit stopped the agent, or this is a subagent
-    return _run(event, data, Agent(FOLDERS["antigravity"], _written_file, _add_to_result, _continue), ask)
-
-
-def _written_file(data: dict) -> list[str]:
-    path = data["tool_input"].get("Path")
-    return [str(path)] if path and not data.get("error") else []
-
-
-def _add_to_result(data: dict, report: str) -> int:
-    """After a tool call, a hook can't say anything to the agent, but it can replace the tool's result."""
-    result = str(data.get("result") or "").rstrip()
-    print(json.dumps({"overwriteResult": f"{result}\n\n{report}".lstrip()} if report else {}))
-    return 0
-
-
-def _continue(data: dict, hold: str, tell: str) -> int:
-    """Nothing a hook says at the end reaches the user, so the agent has to pass it on, which takes one more round."""
-    config = find_config(_cwd(data))
-    if tell and not hold and config is not None:
-        told = recall(config.parent, "told", data["session_id"]) if data["stop_hook_active"] else None
-        if told != tell:
-            remember(config.parent, "told", str(data["session_id"]), tell, SESSIONS)
-            hold = ("wutt: you can stop now, but the user can't see the following message from wutt. End with a short "
-                    f"message that passes it on, and say why the problem remains.\n{tell}")
-    print(json.dumps({"decision": "continue", "reason": hold} if hold else {"decision": ""}))
-    return 0
-
-
-# -- what all of them share ---------------------------------------------------------------
-
-
-def _cwd(data: dict) -> Path:
-    return Path(data.get("cwd") or Path.cwd()).resolve()
+def _json_object(text: str) -> dict:
+    try:
+        data = json.loads(text or "{}")
+    except json.JSONDecodeError:
+        return {}
+    return data if isinstance(data, dict) else {}
 
 
 def _check(config: Path) -> list[Diagnostic]:
@@ -195,24 +92,24 @@ def _check(config: Path) -> list[Diagnostic]:
 # -- after an edit --------------------------------------------------------------------
 
 
-def _post_edit(data: dict, agent: Agent) -> str:
+def _after_edit(call: HookCall, agent: Agent) -> str:
     """What the agent should hear after a tool call."""
     edited: dict[Path, list[Path]] = {}
     since = watch.now()
-    if data.get("tool_name") in SHELLS:
-        since = _started(data)
-        edited = _after_command(data, since)
-    for raw in agent.edited(data):
-        path = (_cwd(data) / raw.replace("\\", "/")).resolve()
+    if call.command is not None:
+        since = _command_started(call)
+        edited = _changed_by_command(call, since)
+    for name in call.edited:
+        path = (call.cwd / name.replace("\\", "/")).resolve()
         config = find_config(path.parent)   # from the file, not the session, so an edit in a worktree is checked there
         if config is not None:              # otherwise it isn't a wutt project
             edited.setdefault(config, []).append(path)
-    reports = [_check_edit(data, config, paths, since) for config, paths in edited.items()]
+    reports = [_check_edit(call, config, paths, since) for config, paths in edited.items()]
     text = "\n".join(r for r in reports if r)
-    return _skill_hint(data, next(iter(edited)).parent, agent) + text if text else ""
+    return _skill_hint(call, next(iter(edited)).parent, agent) + text if text else ""
 
 
-def _check_edit(data: dict, config: Path, paths: list[Path], since: float) -> str:
+def _check_edit(call: HookCall, config: Path, paths: list[Path], since: float) -> str:
     """What an agent should hear after it changed these files of one project."""
     root = config.parent
     docs: list[Path] = []
@@ -222,15 +119,15 @@ def _check_edit(data: dict, config: Path, paths: list[Path], since: float) -> st
         if not docs:
             return ""
         rels = [p.relative_to(root).as_posix() for p in docs]
-        _remember(data, root)
-        if data.get("session_id"):
-            pages = [p for p in docs if p.suffix.lower() in (*MARKDOWN, *HTML)]
-            review.note(root, data["session_id"], [p for p in pages if p.is_file()],
+        _note_edited(call, root)
+        if call.session:
+            pages = [p for p in docs if is_page_name(p.name)]
+            review.note(root, call.session, [p for p in pages if p.is_file()],
                         [p for p in pages if not p.exists()], since)
         watch.answered_for(root, paths)
         diags = _check(config)
     except CheckError as e:
-        if docs or any(p == config or p.suffix.lower() in (*MARKDOWN, *HTML) for p in paths):
+        if docs or any(p == config or is_page_name(p.name) for p in paths):
             return f"wutt: {e}\nwutt can't check the docs until this is fixed."
         return ""
 
@@ -246,47 +143,44 @@ def _check_edit(data: dict, config: Path, paths: list[Path], since: float) -> st
     return format_agent(report) if report else ""
 
 
-def _pre_shell(data: dict) -> None:
+def _before_command(call: HookCall) -> None:
     """Note when a command starts, for an agent that doesn't say afterwards how long it ran."""
-    config = find_config(_cwd(data))
-    if config is not None and data.get("tool_use_id"):
-        remember(config.parent, "commands", data["tool_use_id"], watch.now(), COMMANDS)
+    config = find_config(call.cwd)
+    if config is not None and call.command_id:
+        remember(config.parent, "commands", call.command_id, watch.now(), MAX_COMMANDS)
 
 
-def _started(data: dict) -> float:
+def _command_started(call: HookCall) -> float:
     """When the shell command started that has just ended."""
-    config = find_config(_cwd(data))
-    noted = recall(config.parent, "commands", data.get("tool_use_id")) if config else None
+    config = find_config(call.cwd)
+    noted = recall(config.parent, "commands", call.command_id) if config else None
     if noted is not None:
         return noted
-    took = data.get("duration_ms")
-    return watch.now() - watch.LAG - (took / 1000 if isinstance(took, int | float) else UNKNOWN)
+    return watch.now() - watch.MAX_DELAY - (DEFAULT_SECONDS if call.seconds is None else call.seconds)
 
 
-def _after_command(data: dict, since: float) -> dict[Path, list[Path]]:
+def _changed_by_command(call: HookCall, since: float) -> dict[Path, list[Path]]:
     """The files of each project that changed while a shell command of this session ran."""
-    home = find_config(_cwd(data))
+    home = find_config(call.cwd)
     if home is None:
         return {}
-    command = str((data.get("tool_input") or {}).get("command") or "")
-    checked = _checked(home.parent, data.get("session_id"))
+    last_checks = _last_checks(home.parent, call.session)
     changed = {}
-    for root in dict.fromkeys([home.parent, *map(Path, checked)]):
+    for root in dict.fromkeys([home.parent, *map(Path, last_checks)]):
         if (root / CONFIG_NAME).is_file():     # otherwise it was a worktree that is gone
             # What this session has already heard about is no news, even if it happened a moment ago.
-            paths = watch.changed_since(root, max(since, checked.get(str(root), 0)), command)
+            paths = watch.changed_since(root, max(since, last_checks.get(str(root), 0)), call.command or "")
             if paths:
                 changed[root / CONFIG_NAME] = paths
     return changed
 
 
-def _skill_hint(data: dict, root: Path, agent: Agent) -> str:
+def _skill_hint(call: HookCall, root: Path, agent: Agent) -> str:
     """Name the skill in the first report of a session, if the project installed it."""
-    session = data.get("session_id")
-    if (not session or not (root / agent.skills / "wutt/SKILL.md").is_file()
-            or recall(root, "hinted", session)):
+    if (not call.session or not path_in(root / agent.skills).is_file()
+            or recall(root, "hinted", call.session)):
         return ""
-    remember(root, "hinted", session, True, SESSIONS)
+    remember(root, "hinted", call.session, True, MAX_SESSIONS)
     return ("wutt: the wutt skill explains these conventions and lists this project's terms; load it before "
             "writing more.\n")
 
@@ -294,29 +188,29 @@ def _skill_hint(data: dict, root: Path, agent: Agent) -> str:
 # -- before the agent stops -------------------------------------------------------------
 
 
-def _checked(home: Path, session: str | None) -> dict[str, float]:
+def _last_checks(home: Path, session: str | None) -> dict[str, float]:
     """The projects whose docs this session edited, and when wutt last checked each because of that."""
     return recall(home, "sessions", session) or {}
 
 
-def _remember(data: dict, root: Path) -> None:
+def _note_edited(call: HookCall, root: Path) -> None:
     """Note, in the project the session runs in, that this session edited the docs under `root`."""
-    session = data.get("session_id")
-    if not session:
+    if not call.session:
         return
-    home = find_config(_cwd(data))
-    home = home.parent if home else root
-    remember(home, "sessions", session, {**_checked(home, session), str(root): watch.now()}, SESSIONS)
+    config = find_config(call.cwd)
+    home = config.parent if config else root
+    checks = {**_last_checks(home, call.session), str(root): watch.now()}
+    remember(home, "sessions", call.session, checks, MAX_SESSIONS)
 
 
-def _stop(data: dict, ask: bool) -> tuple[str, str]:
+def _at_stop(call: HookCall, ask: bool) -> tuple[str, str]:
     """Why the agent can't stop yet, and what the user should hear if it can. Both may be empty."""
-    config = find_config(_cwd(data))
+    config = find_config(call.cwd)
     if config is None:
         return "", ""
-    home, session = config.parent, data.get("session_id")
+    home = config.parent
     # Without a session ID, wutt can't tell who edited what, so it checks the project.
-    roots = _checked(home, session) if session else [str(home)]
+    roots = _last_checks(home, call.session) if call.session else [str(home)]
     reports, told = [], []
     for root in map(Path, roots):
         if not (root / CONFIG_NAME).is_file():
@@ -327,14 +221,14 @@ def _stop(data: dict, ask: bool) -> tuple[str, str]:
             told.append(f"wutt couldn't check the docs: {_problem(e)}")
             continue
         fingerprints = sorted(d.fingerprint for d in errors)
-        previous = recall(root, "held", session or "")
-        remember(root, "held", session or "", fingerprints, SESSIONS)
+        previous = recall(root, "held", call.session or "")
+        remember(root, "held", call.session or "", fingerprints, MAX_SESSIONS)
         if not errors:
-            question = review.ask(root, session, bool(data.get("stop_hook_active"))) if ask and session else ""
+            question = review.ask(root, call.session, call.held_before) if ask and call.session else ""
             if question:
                 reports.append(question)
             continue
-        if data.get("stop_hook_active") and previous == fingerprints:
+        if call.held_before and previous == fingerprints:
             told.append(f"wutt let the agent stop although {plural(len(errors), 'error')} "
                         f"{'remains' if len(errors) == 1 else 'remain'}, because its last attempt changed none of "
                         f"them:\n{format_agent(errors)}")

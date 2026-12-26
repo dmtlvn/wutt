@@ -1,5 +1,5 @@
-from wutt.glossary import GAP
 from wutt.parse import parse_page
+from wutt.text import GAP
 
 MD = """\
 ---

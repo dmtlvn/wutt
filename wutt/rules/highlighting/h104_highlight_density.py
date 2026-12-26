@@ -1,7 +1,4 @@
-from collections import defaultdict
-from typing import Literal
-
-from .. import Rule, RuleOptions, rule, scope_key
+from .. import Rule, RuleOptions, Scope, by_scope, rule
 
 
 @rule("H104", "highlight-density", "off", since="0.9.0")
@@ -28,15 +25,11 @@ class HighlightDensity(Rule):
     """
 
     class Options(RuleOptions):
-        scope: Literal["page", "section"] = "section"
+        scope: Scope = "section"
         max: int = 10
 
     def check(self, facts):
-        groups: dict[tuple, list] = defaultdict(list)
-        for m in facts.all_mentions():
-            if m.highlighted:
-                groups[scope_key(m, self.opts.scope)].append(m)
-        for ms in groups.values():
+        for ms in by_scope((m for m in facts.all_mentions() if m.highlighted), self.opts.scope, per_term=False):
             if len(ms) > self.opts.max:
                 m = ms[self.opts.max]
                 yield self.at(m, f"This {self.opts.scope} has {len(ms)} highlights (the limit is {self.opts.max}).",

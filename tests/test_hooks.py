@@ -10,6 +10,7 @@ import pytest
 from conftest import LONG, Repo
 
 from wutt import files, hooks, watch
+from wutt.agents import MAX_SESSIONS
 
 DEFINITION = f"The [tiler](def:tiler) {LONG}.\n"
 BAD = "The [x](term:nope).\n"
@@ -120,11 +121,11 @@ def test_an_edit_in_a_worktree_is_checked_there(repo, hook):
 
 def test_old_sessions_are_forgotten(repo, hook):
     repo.write("docs/a.md", "Text.\n")
-    for i in range(hooks.SESSIONS + 5):
+    for i in range(MAX_SESSIONS + 5):
         repo.age_cache("sessions")
         hook("post-edit", "docs/a.md", session_id=f"s{i}")
-    assert len(list((repo.root / ".wutt/cache/sessions").iterdir())) == hooks.SESSIONS
-    assert files.recall(repo.root, "sessions", f"s{hooks.SESSIONS + 4}")
+    assert len(list((repo.root / ".wutt/cache/sessions").iterdir())) == MAX_SESSIONS
+    assert files.recall(repo.root, "sessions", f"s{MAX_SESSIONS + 4}")
     assert files.recall(repo.root, "sessions", "s0") is None
 
 
@@ -431,7 +432,7 @@ def test_without_a_start_wutt_assumes_a_short_command(repo, shell):
     shell.write("docs/a.md", BAD)
     data = {"cwd": str(repo.root), "session_id": "s1", "tool_name": "Bash", "tool_input": {"command": "x"}}
     assert hooks.codex("post-edit", json.dumps(data)) == 0
-    assert not (repo.root / ".wutt/cache/sessions.json").exists()
+    assert not (repo.root / ".wutt/cache/sessions").exists()
 
 
 def test_a_shell_command_in_a_worktree_this_session_knows(repo, hook, shell):
@@ -559,6 +560,15 @@ def test_antigravity_is_held_and_passes_on_what_the_user_should_hear(repo, antig
     assert told["decision"] == "continue" and "1 error remains" in told["reason"] and "passes it on" in told["reason"]
     assert antigravity("stop", continuationActive=True) == {"decision": ""}
     assert antigravity("stop", continuationActive=False)["decision"] == "continue"     # the user asked for more
+
+
+def test_antigravity_without_a_conversation_id_can_stop(repo, antigravity):
+    """wutt used to look for what it had said under another key than it stored it, and held the agent forever."""
+    repo.write("docs/a.md", BAD)
+    nameless = {"conversationId": None, "rootConversationId": None}
+    assert "Fix them before finishing" in antigravity("stop", continuationActive=False, **nameless)["reason"]
+    assert "passes it on" in antigravity("stop", continuationActive=True, **nameless)["reason"]
+    assert antigravity("stop", continuationActive=True, **nameless) == {"decision": ""}
 
 
 def test_antigravity_may_always_be_stopped_from_outside(repo, antigravity):

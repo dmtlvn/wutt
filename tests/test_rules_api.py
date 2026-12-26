@@ -7,7 +7,7 @@ import pytest
 from conftest import Repo
 
 from wutt import rules
-from wutt.glossary import plurals
+from wutt.words import plurals
 
 
 def test_rule_registration_errors():
@@ -142,6 +142,8 @@ OPTIONS = '''
 
     from typing import Literal
 
+    from pydantic import Field
+
     from wutt.rules import Rule, RuleOptions, rule
 
 
@@ -150,7 +152,7 @@ OPTIONS = '''
         """A rule of the project's own."""
 
         class Options(RuleOptions):
-            scope: Literal["page", "section"] = "page"  # where to look
+            scope: Literal["page", "section"] = Field("page", description="where to look")
 
         def check(self, facts):
             yield self.at_line("docs/a.md", 1, f"Looked in the {self.opts.scope}.")
@@ -179,3 +181,23 @@ def test_a_plugin_cannot_replace_a_built_in_rule(repo):
         ''')
     res = repo.cli("check")
     assert res.exit_code == 2 and "rule 'R101' is registered twice" in res.output
+
+
+def test_ways_out_for_text_in_html_show_no_markdown(repo):
+    """The fixes knew HTML, but the advice next to them didn't."""
+    repo.write("wutt.yaml", "version: 1\npreview: true\nrules: {all: warn}\n")
+    repo.write("docs/deep.html", '<p>A <dfn data-term="mem_bank">memory bank</dfn>.</p><a href="far.html">Next</a>')
+    repo.write("docs/far.html", '<p>A <dfn data-term="mem_channel">memory channel</dfn>.</p>')
+    repo.write("docs/a.html", """
+        <meta name="wutt-requires" content="b.html">
+        <p>The tiler &amp; the memory bank. A <a href="deep.html">memory channel</a>.</p>
+        <p>The <a href="fwd:compute_queue">compute queue</a> and <a href="term:tiler">that thing</a>.</p>
+        <p>The compute queue. A <dfn data-term="mem_bank">memory bank</dfn>.</p>
+        """)
+    repo.write("docs/b.html", '<meta name="wutt-requires" content="c.html"><p>Text.</p>')
+    repo.write("docs/c.html", '<p>The <dfn data-term="dma_queue">DMA queue</dfn> and the tiler.</p>')
+    found = repo.check()
+    assert {"O101", "O102", "O104", "R102", "R103", "D103", "H101"} <= {d.code for d in found}
+    ways = [w for d in found for w in d.ways]
+    assert [w for w in ways if "](" in w or "front matter" in w] == []
+    assert any('<dfn data-term="tiler">tiler</dfn>' in w for w in ways)

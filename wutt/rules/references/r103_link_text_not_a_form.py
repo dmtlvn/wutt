@@ -1,3 +1,4 @@
+from ...parse import TAGGED
 from .. import Rule, rule
 
 
@@ -20,8 +21,8 @@ class LinkTextNotAForm(Rule):
 
     def check(self, facts):
         for m in facts.all_mentions():
-            if m.kind in ("def", "term", "fwd") and not facts.terms[m.term].contains_form(m.surface):
+            if m.kind in TAGGED and not facts.terms[m.term].contains_form(m.surface):
                 t = facts.terms[m.term]
                 yield self.at(m, f'Link text "{m.surface}" is not a form of \'{t.id}\' ("{t.name}").',
-                              ways=[f"use a form as the link text, e.g. [{t.name}]({m.kind}:{t.id})",
+                              ways=[f"use a form as the link text, e.g. {m.as_link(m.kind, t.name)}",
                                     "or add this wording to the term's forms"])

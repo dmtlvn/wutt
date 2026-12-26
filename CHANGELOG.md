@@ -9,6 +9,9 @@
 - **Rules from an installed package run only if `plugins` in `wutt.yaml` names the package,** as in `plugins: [our-docs-rules]`. Until now, those of every installed package ran as soon as `plugins` listed any file, and never otherwise. See [ADR 0029](docs/adr/0029-rules-from-packages.md).
 - [Writing rules](docs/writing-rules.md) lists the helpers and the facts that a project's own rule can rely on, and the package tells type checkers about its annotations. `REGISTRY`, `BY_NAME`, `resolve` and `load_builtin` are gone from `wutt.rules`: a rule finds the rules of its run in `facts.rules`.
 - `wutt config schema` describes the level and the options of every rule, including the project's own, so an editor can point out a misspelled one. It used to accept anything under `rules`.
+- For text written in HTML, the ways out now show HTML: `<a href="term:tiler">tiler</a>` instead of `[tiler](term:tiler)`, and the `wutt-requires` meta tag instead of front matter.
+- `wutt rule` says why it can't read the project's settings. With `--config`, it stops with an error.
+- The interface for a project's own rules has clearer names. `CForm` is `CompiledForm`. The links that a page lists, `page_links`, `broken_links` and `unknown_terms`, are now objects instead of tuples. A rule about ignore markers extends `MarkerRule`. The edits that add or remove a link moved from `wutt.rules` to `wutt.markup`. The description of an option is now a pydantic `Field` description, not a comment, and `wutt config schema` includes it.
 
 ### Fixed
 
@@ -20,6 +23,13 @@
 - `wutt rule` failed for a project's own rule with options, and `wutt check` failed if the file of the rule also had `from __future__ import annotations`.
 - A project's own rule could take the place of a built-in one without a word. That is now an error.
 - When an agent worked on two projects at once, the hooks could run the rules of one project on the docs of the other.
+- A wrong value for a rule's option, such as `min-words: many`, ended `wutt check` with a traceback. It is now an error that names the line in `wutt.yaml`, also if the rule is off.
+- A YAML merge key (`<<`) under `rules` in `wutt.yaml` ended every command with a traceback.
+- A regular expression that takes very long on another term's form ended `wutt check` and the agent hooks with a traceback. G103 (ambiguous-form) now reports it.
+- The Antigravity hook could keep the agent from ever stopping if a conversation had no ID.
+- `wutt init --agent` changed the line endings of the agent's settings file, and refused one that starts with a byte-order mark.
+- The glossary page that `wutt render` writes for HTML docs now names the replacement of a deprecated term, and shows `code` in a summary as code.
+- `wutt render` replaced a file named `glossary.md` that the project excludes with the generated glossary page.
 
 ## 0.10.0
 

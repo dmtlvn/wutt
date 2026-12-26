@@ -116,7 +116,7 @@ This command is unstable: any release may change what it writes.
 | `term:` and `fwd:` links | A link to the definition, with the summary as its title; with `term-style: highlight`, a `<span class="term">` instead |
 | A link to an unknown ID | The plain link text |
 
-It also writes a `glossary.md`, or `glossary.html` for docs written in HTML only, with every term, its summary and where it is defined.
+It also writes a `glossary.md`, or `glossary.html` for docs written in HTML only, with every term, its summary and where it is defined. If the docs already have a file with that name, the generated page is `_glossary.md` or `_glossary.html`.
 
 A MkDocs site doesn't need this command: a [plugin](../publishing.md) does the same during the build.
 

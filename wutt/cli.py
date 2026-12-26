@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import io
 import json
 import os
 import sys
@@ -13,14 +12,14 @@ from typing import Annotated, NoReturn, Optional
 
 import typer
 from pydantic import ValidationError
-from ruamel.yaml import YAML
 
-from . import __version__, files, hooks, ruledocs, schema, skill
-from .config import CONFIG_NAME, CheckError, Config, ConfigError, Settings, find_config, load_config
+from . import __version__, files, hooks, install, ruledocs, schema, skill, term_edits
+from .agents import AGENTS, Agent
+from .config import CONFIG_NAME, CheckError, ConfigError, Settings, find_config
 from .diagnostics import ERROR, FORMATTERS, JSON_VERSION, plural
 from .engine import Result, apply_fixes, run
 from .facts import Facts
-from .glossary import TERM_ID, Entry
+from .glossary import TERM_ID, by_name
 from .project import load, load_rules, locate
 from .render import render, unsafe_target
 from .rules import RuleSet, built_in
@@ -37,18 +36,6 @@ app.add_typer(hook_app, name="hook")
 app.add_typer(skill_app, name="skill")
 
 FIX_ROUNDS = 10
-HOOK_FILES = {"claude": ".claude/settings.json", "codex": ".codex/hooks.json", "antigravity": ".agents/hooks.json"}
-HOOKS = {   # the agent's event, wutt's name for it, and the tools it is for
-    "claude": [("PostToolUse", "post-edit", "Edit|Write|Bash|PowerShell"),
-               ("PostToolUseFailure", "post-edit", "Bash|PowerShell"),    # a failing command may have changed a page
-               ("Stop", "stop", None)],
-    "codex": [("PreToolUse", "pre-shell", "Bash"),                        # Codex doesn't say how long a command ran
-              ("PostToolUse", "post-edit", "apply_patch|Bash"),
-              ("Stop", "stop", None)],
-    "antigravity": [("PreToolUse", "pre-shell", "run_command"),           # nor does Antigravity
-                    ("PostToolUse", "post-edit", "write_file|edit_file|run_command"),
-                    ("Stop", "stop", None)]}
-OLD_MATCHERS = ("Edit|Write", "apply_patch")   # what wutt 0.9 wrote, before the hooks saw shell commands
 ConfigOpt = Annotated[Optional[Path], typer.Option("--config", "-c", help=f"Path to {CONFIG_NAME}.")]
 
 
@@ -124,10 +111,9 @@ def _only(result: Result, keep) -> Result:
 
 def _doc_rel(facts: Facts, path: Path) -> str | None:
     p = _lexical(path)
-    docs = (facts.root / facts.config.docs).resolve()
     if not p.exists():
-        p = _lexical(docs / path)
-    return p.relative_to(docs).as_posix() if p.is_relative_to(docs) else None
+        p = _lexical(facts.docs / path)
+    return p.relative_to(facts.docs).as_posix() if p.is_relative_to(facts.docs) else None
 
 
 # -- check -------------------------------------------------------------------------
@@ -179,7 +165,7 @@ def check(paths: Annotated[Optional[list[Path]], typer.Argument(help="Only repor
         typer.echo(f"Fixed {plural(total, 'problem')}.", err=True)
     diags = result.diagnostics
     if statistics:
-        rows = [(c, n, s, h) for c, n, s, h in result.statistics()]
+        rows = result.statistics()
         width = max([len(n) for _, n, _, _ in rows] + [4])
         typer.echo(f"{'code':6} {'name':{width}}  shown  ignored")
         for c, n, s, h in rows:
@@ -201,12 +187,7 @@ def rule_cmd(key: Annotated[Optional[str], typer.Argument(help="A rule code or n
              config: ConfigOpt = None):
     """Show a rule's documentation, or the whole catalogue, or test rules against their examples."""
     _one_of("--format", fmt, ("table", "md"))
-    rules, settings = built_in(), None
-    try:
-        facts = load(config)
-        rules, settings = facts.rules, Settings.from_facts(facts)
-    except ConfigError:
-        pass
+    rules, settings = _rules_and_settings(config)
     if test:
         _test_rules(rules, [rules.find(key)] if key else list(rules))
         return
@@ -222,6 +203,23 @@ def rule_cmd(key: Annotated[Optional[str], typer.Argument(help="A rule code or n
     if cls is None:
         _fail(f"unknown rule '{key}'")
     typer.echo(ruledocs.rule_text(cls, settings), nl=False)
+
+
+def _rules_and_settings(config: Path | None) -> tuple[RuleSet, Settings | None]:
+    """The project's rules and settings. Where there are none to read, a built-in rule has its documentation all the
+    same."""
+    rules = built_in()
+    if config is None and find_config(Path.cwd()) is None:
+        return rules, None
+    try:
+        path, settings, lines = locate(config)
+        rules = load_rules(path, settings, lines)
+        return rules, Settings(rules, settings, path, lines)
+    except ConfigError as e:
+        if config is not None:
+            _fail(str(e))
+        typer.echo(f"wutt: {e}", err=True)
+        return rules, None
 
 
 def _test_rules(rules: RuleSet, classes) -> None:
@@ -255,10 +253,7 @@ def config_show(file: Annotated[Optional[Path], typer.Argument(help="A page; per
     doc_rel = _doc_rel(facts, file) if file else None
     for cls in facts.rules:
         level, source = settings.explain(cls, doc_rel)
-        try:
-            opts = settings.options(cls)
-        except ConfigError as e:
-            _fail(str(e))
+        opts = settings.options(cls)
         changed = {k: v for k, v in opts.model_dump(by_alias=True).items()
                    if v != cls.Options.model_fields[k.replace("-", "_")].default}
         extra = f"  {changed}" if changed else ""
@@ -269,14 +264,7 @@ def config_show(file: Annotated[Optional[Path], typer.Argument(help="A page; per
 def config_schema(glossary: Annotated[bool, typer.Option("--glossary", help="The schema of a term entry.")] = False,
                   config: ConfigOpt = None):
     """JSON Schemas for wutt.yaml, with every rule and its options, and for term entries."""
-    rules = built_in()
-    if not glossary:
-        try:
-            rules = load_rules(*locate(config))
-        except ConfigError as e:
-            if config or find_config(Path.cwd()):   # without a project, there are only the built-in rules
-                typer.echo(f"wutt: this schema has only the built-in rules, because {e}", err=True)
-    typer.echo(json.dumps(schema.entry() if glossary else schema.config(rules), indent=2))
+    typer.echo(json.dumps(schema.entry() if glossary else schema.config(_rules_and_settings(config)[0]), indent=2))
 
 
 # -- reading aids ---------------------------------------------------------------------
@@ -287,19 +275,19 @@ def scope(target: Annotated[str, typer.Argument(help="PAGE or PAGE:LINE")], conf
     """What a reader knows at a point in a page, and how they came to know it."""
     facts = _load(config)
     head, _, tail = target.rpartition(":")
-    path_s, line = (head, int(tail)) if tail.isdigit() else (target, 10 ** 9)
+    path_s, line = (head, int(tail)) if tail.isdigit() else (target, None)
     doc_rel = _doc_rel(facts, Path(path_s))
     if doc_rel not in facts.pages:
         _fail(f"{path_s} is not a page of these docs")
     pf = facts.pages[doc_rel]
     known = facts.known_at(pf, line)
     reqs = sorted(facts.spine.predecessors(doc_rel))
-    typer.echo(f"{pf.rel}{'' if line == 10 ** 9 else f':{line}'}  requires: {', '.join(reqs) or 'nothing'}")
+    typer.echo(f"{pf.rel}{'' if line is None else f':{line}'}  requires: {', '.join(reqs) or 'nothing'}")
     typer.echo("\nKnown here:")
-    for t in sorted((facts.terms[x] for x in known), key=lambda t: t.name.lower()):
+    for t in by_name(facts.terms[term_id] for term_id in known):
         typer.echo(f"  {t.name} ({t.id}): {'; '.join(dict.fromkeys(known[t.id]))}")
     typer.echo("\nNot known yet (define it, link it, mark it fwd:, or require its page):")
-    for t in sorted((t for t in facts.terms.values() if t.id not in known), key=lambda t: t.name.lower()):
+    for t in by_name(t for t in facts.terms.values() if t.id not in known):
         sites = facts.definitions.get(t.id)
         where = f"defined at {sites[0].where}" if sites else "no definition site"
         typer.echo(f"  {t.name} ({t.id}): {t.summary} [{where}]")
@@ -323,14 +311,8 @@ def ignores(paths: Annotated[Optional[list[Path]], typer.Argument(help="Only the
                 continue
             what = " ".join([*m.selectors, *(f'"{p}"' for p in m.phrases)]) or "every rule"
             comment = f"  -- {m.comment}" if m.comment else ""
-            if m.block is not None:
-                lo, hi = m.block.line, m.block.end_line
-            elif m.directive == "ignore-start":
-                lo, hi = m.line, next((e.line for e in pf.page.markers if e.directive == "ignore-end" and
-                                       e.line > m.line), len(pf.page.line_starts))
-            else:
-                lo, hi = m.next_lines or (m.line, m.line)
-            covered = " ".join(b.text for b in pf.page.blocks if lo <= b.line <= hi)[:100]
+            lines = pf.page.lines_ignored_by(m)
+            covered = " ".join(b.text for b in pf.page.blocks if b.line in lines)[:100]
             typer.echo(f"{pf.rel}:{m.line}: {m.directive} {what}{comment}\n    covers: {covered}")
             count += 1
     typer.echo(f"{plural(count, 'marker')}.")
@@ -363,23 +345,15 @@ def spine(fmt: Annotated[str, typer.Option("--format", help="list, mermaid or js
 # -- terms ---------------------------------------------------------------------------
 
 
-def _yaml() -> YAML:
-    y = YAML()
-    y.default_flow_style = False
-    y.width = 4096
-    return y
-
-
 @term_app.command("list")
 def term_list(undetected: Annotated[bool, typer.Option("--undetected", help="Only the terms that wutt doesn't look "
                                                        "for in plain text, and why.")] = False,
               config: ConfigOpt = None):
     """Every term, or those that count only where a link marks them."""
     facts = _load(config)
-    terms = sorted(facts.terms.values(), key=lambda t: t.name.lower())
+    terms = by_name(facts.terms.values())
     if not terms:
-        folder = (facts.config.glossary or f"{facts.config.docs}/glossary").rstrip("/")
-        typer.echo(f"There are no terms in {folder}/ yet.")
+        typer.echo(f"There are no terms in {facts.config.glossary_folder}/ yet.")
         return
     if not undetected:
         for t in terms:
@@ -396,8 +370,8 @@ def term_list(undetected: Annotated[bool, typer.Option("--undetected", help="Onl
     for t in found:
         typer.echo(f"\n{t.name} ({t.id}) - {t.rel}")
         for f in t.forms:
-            quote = '"' if f.literal else "/"
-            typer.echo(f"  {quote}{f.source}{quote} {f.undetected}")
+            name = f.written if f.literal is None else f'"{f.written}"'
+            typer.echo(f"  {name} {f.undetected}")
         typer.echo(f"  written without a link to the term: {_uses(uses[t.id])}")
     typer.echo(f"\nTo look for a term everywhere, repeat its name under `forms` in its entry, such as:\n"
                f"  - {{text: {found[0].name}, detect: always}}\n"
@@ -424,13 +398,12 @@ def term_show(key: Annotated[str, typer.Argument(help="Term ID or form")], confi
         typer.echo(f"'{key}' is a rejected form of this term.")
     typer.echo(f"{t.name} ({t.id}) - {t.rel}")
     typer.echo(f"  summary: {t.summary}")
-    typer.echo("  forms: " + ", ".join(f"{f.source if f.literal else '/' + f.source + '/'}"
-                                       f"{'' if f.detect else ' (marked only)'}" for f in t.forms))
+    typer.echo("  forms: " + ", ".join(f"{f.written}{'' if f.detect else ' (marked only)'}" for f in t.forms))
     if not t.detected:
         typer.echo("  in plain text: wutt doesn't look for this term. Written without a link to it: "
                    f"{_uses(facts.unlooked_for()[t.id])}")
     if t.rejects:
-        typer.echo("  rejected: " + ", ".join(f.source if f.literal else f"/{f.source}/" for f in t.rejects))
+        typer.echo("  rejected: " + ", ".join(f.written for f in t.rejects))
     if t.deprecated:
         typer.echo(f"  deprecated{': use ' + t.replaced_by if t.replaced_by else ''}")
     typer.echo(f"  defined at: {sites[0].where if sites else '(no definition site)'}")
@@ -462,14 +435,9 @@ def term_new(term_id: Annotated[str, typer.Argument(help="The new term's ID, e.g
     if reject:
         data["reject"] = list(reject)
     try:
-        Entry.model_validate(data)
+        path = term_edits.create(facts, term_id, data)
     except ValidationError as e:
         _fail("; ".join(err["msg"] for err in e.errors()))
-    folder = facts.root / (facts.config.glossary or f"{facts.config.docs}/glossary")
-    folder.mkdir(parents=True, exist_ok=True)
-    path = folder / f"{term_id}.yaml"
-    with path.open("w", encoding="utf-8") as fh:
-        _yaml().dump(data, fh)
     typer.echo(f"Wrote {path.relative_to(facts.root).as_posix()}.")
 
 
@@ -482,42 +450,12 @@ def term_rename(old: Annotated[str, typer.Argument(help="The current ID")],
         _fail(f"no term '{old}'")
     if new in facts.terms or not TERM_ID.match(new):
         _fail(f"'{new}' already exists or isn't a valid ID")
-    changed = 0
-    for pf in facts.pages.values():
-        source = pf.page.source
-        edits = []
-        for block in pf.page.blocks:
-            for link in block.links:
-                if link.kind in ("def", "term", "fwd") and link.target == old and link.id_start >= 0:
-                    span = source[link.id_start:link.id_end]
-                    edits.append((link.id_start, link.id_end, span[: len(span) - len(old)] + new))
-        edits += [(r.id_end - len(old), r.id_end, new) for r in pf.page.references if r.target == old]
-        for s, e, r in sorted(set(edits), reverse=True):
-            source = source[:s] + r + source[e:]
-        if edits:
-            files.write(pf.page.path, source)
-            changed += len(edits)
-    for other in facts.terms.values():
-        if other.replaced_by == old:
-            _set_deprecated(other.path, new)
-    t = facts.terms[old]
-    t.path.rename(t.path.with_name(f"{new}.yaml"))
+    changed = term_edits.rename(facts, old, new)
     typer.echo(f"Renamed {old} to {new}: {plural(changed, 'link')} updated.")
-    left = [f"{pf.rel}:{pf.page.position(link.src_start)[0]}" for pf in _load(config).pages.values()
-            for _, link in pf.unknown if link.target == old]
-    if left:
+    if left := term_edits.still_named(_load(config), old):
         typer.echo(f"wutt: {plural(len(left), 'link')} still {'names' if len(left) == 1 else 'name'} {old}, so change "
                    f"{'it' if len(left) == 1 else 'them'} by hand: {', '.join(left)}", err=True)
         raise typer.Exit(1)
-
-
-def _set_deprecated(path: Path, value: str | bool) -> None:
-    y = YAML(typ="rt")
-    data = y.load(files.read(path))
-    data["deprecated"] = value
-    text = io.StringIO()
-    y.dump(data, text)
-    files.write(path, text.getvalue())
 
 
 @term_app.command("deprecate")
@@ -530,7 +468,7 @@ def term_deprecate(term_id: Annotated[str, typer.Argument(help="The term to reti
         _fail(f"no term '{term_id}'")
     if by is not None and by not in facts.terms:
         _fail(f"no term '{by}'")
-    _set_deprecated(facts.terms[term_id].path, by or True)
+    term_edits.deprecate(facts.terms[term_id].path, by)
     typer.echo(f"Deprecated {term_id}" + (f" in favour of {by}." if by else "."))
 
 
@@ -570,7 +508,7 @@ def export(kind: Annotated[str, typer.Argument(help="json")],
     if out is None:
         typer.echo(text)
     else:
-        out.write_text(text + "\n", encoding="utf-8")
+        files.write(out, text + "\n")
 
 
 # -- setup and hooks -------------------------------------------------------------------
@@ -588,98 +526,27 @@ def init(agent: Annotated[Optional[str], typer.Option(help="Also set up this age
          command: CommandOpt = None):
     """Create wutt.yaml and the glossary folder in the current folder."""
     if agent is not None:
-        _one_of("--agent", agent, tuple(HOOK_FILES))
+        _one_of("--agent", agent, tuple(AGENTS))
     root = Path.cwd()
-    settings = _hook_settings(root / HOOK_FILES[agent]) if agent else {}   # first: a problem here must change nothing
-    cfg = root / CONFIG_NAME
-    if cfg.exists():
-        try:
-            config, _ = load_config(cfg)
-        except ConfigError as e:
-            _fail(str(e))
-        if docs is not None and docs != config.docs:
-            _fail(f"{CONFIG_NAME} exists and its docs folder is '{config.docs}'; change it there")
-    else:
-        config = Config.model_validate({"docs": docs or "docs"})
-        cfg.write_text(f"version: 1\ndocs: {config.docs}\n", encoding="utf-8")
-        typer.echo(f"Created {CONFIG_NAME}.")
-    (root / (config.glossary or f"{config.docs}/glossary")).mkdir(parents=True, exist_ok=True)
-    if agent:
-        _init_agent(root, agent, settings, command or skill.default_command(root))
-
-
-def _hook_settings(path: Path) -> dict:
-    if not path.is_file():
-        return {}
-    name = f"{path.parent.name}/{path.name}"
+    chosen = AGENTS[agent] if agent else None
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except ValueError as e:
-        _fail(f"{name} isn't plain JSON, so wutt can't add its hooks: {e}")
-    if not isinstance(data, dict):
-        _fail(f"{name} isn't a JSON object, so wutt can't add its hooks")
-    return data
+        settings = install.read_agent_settings(root, chosen) if chosen else {}   # first: a problem must change nothing
+        if install.create_config(root, docs):
+            typer.echo(f"Created {CONFIG_NAME}.")
+        if chosen:
+            _init_agent(root, chosen, settings, command or skill.default_command(root))
+    except ConfigError as e:
+        _fail(str(e))
 
 
-def _init_agent(root: Path, agent: str, data: dict, command: str) -> None:
-    hooks_cfg = _hook_events(agent, data)
-    for event, name, matcher in HOOKS[agent]:
-        run = f"wutt hook {agent} --event {name}"
-        hook = {"type": "command", "command": _from_project(root, agent, command) + run[4:]}
-        existing = hooks_cfg.setdefault(event, [])
-        found = [(e, h) for e in existing for h in e.get("hooks", [e]) if run in h.get("command", "")]
-        for old, ours in found:
-            if old.get("matcher") in OLD_MATCHERS:   # the user may have other hooks in this entry, so take ours out
-                hook = ours
-                old["hooks"].remove(ours)
-                if not old["hooks"]:
-                    existing.remove(old)
-                found = []
-        if not found:
-            existing.append({"matcher": matcher, "hooks": [hook]} if matcher else
-                            hook if agent == "antigravity" else {"hooks": [hook]})
-    if agent == "claude":
-        # The skill pre-approves read-only wutt commands, so Claude Code asks before the agent loads it.
-        allow = data.setdefault("permissions", {}).setdefault("allow", [])
-        if "Skill(wutt)" not in allow:
-            allow.append("Skill(wutt)")
-    settings = root / HOOK_FILES[agent]
-    settings.parent.mkdir(exist_ok=True)
-    settings.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    typer.echo(f"Installed hooks in {HOOK_FILES[agent]}" + (
-        ", and allowed the agent to load the skill." if agent == "claude" else
-        ". Codex runs them after you trust the project and approve them with /hooks in Codex." if agent == "codex" else
-        ". Antigravity runs them once you trust the project's folder."))
-    folder = skill.FOLDERS[agent]
-    if (root / folder / "wutt" / "SKILL.md").exists():
-        typer.echo(f"Kept {folder}/wutt/SKILL.md; `wutt skill install` replaces it.")
+def _init_agent(root: Path, agent: Agent, settings: dict, command: str) -> None:
+    install.install_hooks(root, agent, settings, command)
+    typer.echo(f"Installed hooks in {agent.settings_file}{agent.after_install}")
+    path = f"{agent.skills}/wutt/SKILL.md"
+    if install.install_skill(root, agent, command):
+        typer.echo(f"Installed the wutt skill in {path}.")
     else:
-        skill.install(_load(root / CONFIG_NAME), root / folder, command)
-        typer.echo(f"Installed the wutt skill in {folder}/wutt/SKILL.md.")
-
-
-def _hook_events(agent: str, data: dict) -> dict:
-    """The part of an agent's settings that lists hooks by event."""
-    if agent != "antigravity":
-        return data.setdefault("hooks", {})
-    # There, every group of hooks has a name, which the user may have changed.
-    ours = [group for group in data.values() if f"wutt hook {agent}" in json.dumps(group)]
-    return ours[0] if ours else data.setdefault("wutt", {})
-
-
-def _from_project(root: Path, agent: str, command: str) -> str:
-    """The command for a hook, which may start in any folder of the project."""
-    if "/" not in command or command.startswith(("/", "~")):
-        return command
-    if agent == "claude":
-        return f'"$CLAUDE_PROJECT_DIR"/{command}'
-    if agent == "antigravity":   # it runs a hook in the folder of its hooks.json
-        path = f"../{command}"
-        return path.replace("/", "\\") if os.name == "nt" else path
-    top = next((d for d in [root, *root.parents] if (d / ".git").exists()), None)
-    if top is None or os.name == "nt":   # without Git, Codex reads the hooks only when it starts in this folder
-        return command
-    return "/".join(['"$(git rev-parse --show-toplevel)"', *root.relative_to(top).parts, command])
+        typer.echo(f"Kept {path}; `wutt skill install` replaces it.")
 
 
 ReviewOpt = Annotated[bool, typer.Option("--review/--no-review", help="At stop, ask the agent to look for names in "

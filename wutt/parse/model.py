@@ -6,20 +6,21 @@ import bisect
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from ..diagnostics import closest
-from ..glossary import GAP
+from ..text import GAP, CodeSetting, straighten
 
-TAGGED = ("def", "term", "fwd")
-_QUOTES = str.maketrans({"’": "'", "‘": "'", "“": '"', "”": '"'})
+TermLinkKind = Literal["def", "term", "fwd"]
+LinkKind = Literal["def", "term", "fwd", "href"]   # href: any other link
+TAGGED: tuple[TermLinkKind, ...] = ("def", "term", "fwd")
 _COLLAPSIBLE = re.compile(r"[^\S ]|  ")   # whitespace that isn't a single space
 MARKER = re.compile(r"<!--\s*wutt:\s*(ignore-start|ignore-end|ignore)\b(.*?)-->", re.DOTALL)
 
 
 @dataclass
 class Link:
-    kind: str                 # "def", "term", "fwd", or "href" for any other link
+    kind: LinkKind
     target: str               # the term ID, or the raw href
     start: int                # link text span in Block.text
     end: int = -1
@@ -29,6 +30,11 @@ class Link:
     text_end: int = -1
     id_start: int = -1        # source span of "kind:ID" (Markdown, HTML href) or of the ID (HTML data-term)
     id_end: int = -1
+
+    @property
+    def located(self) -> bool:
+        """Whether the parser found the whole link and its text in the source, so that it can be rewritten."""
+        return min(self.src_start, self.src_end, self.text_start, self.text_end) >= 0
 
 
 @dataclass
@@ -47,7 +53,7 @@ class Block:
     html: bool = False                                  # written in HTML, also when it is in a Markdown page
     _views: dict = field(default_factory=dict, repr=False)
 
-    def view(self, code: Any = False, keep_tagged: bool = False) -> str:
+    def view(self, code: CodeSetting = False, keep_tagged: bool = False) -> str:
         """The text that a form with this `code` setting may see; everything else becomes GAP."""
         key = (code, keep_tagged)
         if key not in self._views:
@@ -78,11 +84,11 @@ class Block:
         return self.offsets[start], self.offsets[end - 1] + 1
 
 
-@dataclass
+@dataclass(eq=False)
 class Marker:
     """An ignore marker (ADR 0010)."""
 
-    directive: str            # "ignore", "ignore-start" or "ignore-end"
+    directive: Literal["ignore", "ignore-start", "ignore-end"]
     selectors: list[str]
     phrases: list[str]
     comment: str
@@ -100,6 +106,14 @@ class Marker:
 
 
 @dataclass
+class SettingsProblem:
+    """Something wrong with a page's own settings, in its front matter or meta tags."""
+    line: int
+    message: str
+    ways: list[str]           # ways out
+
+
+@dataclass
 class Page:
     path: Path
     rel: str                  # relative to the project root, used in diagnostics
@@ -112,11 +126,24 @@ class Page:
     requires_line: int = 1
     ignore: list[str] = field(default_factory=list)
     ignore_line: int = 1
-    settings_problems: list[tuple[int, str, list[str]]] = field(default_factory=list)  # (line, message, ways)
+    settings_problems: list[SettingsProblem] = field(default_factory=list)
     references: list[Link] = field(default_factory=list)   # targets given apart from the text: "[t]: term:tiler"
 
     def position(self, offset: int) -> tuple[int, int]:
         return position(self.line_starts, offset)
+
+    def lines_ignored_by(self, marker: Marker) -> range:
+        """The lines that an ignore marker covers; none for the marker that only ends a range."""
+        first, last = 1, 0
+        if marker.directive == "ignore-start":
+            rest = self.markers[self.markers.index(marker) + 1:]
+            end = next((m.line for m in rest if m.directive == "ignore-end"), len(self.line_starts))
+            first, last = marker.line, end
+        elif marker.directive == "ignore" and marker.block is not None:
+            first, last = marker.block.line, marker.block.end_line
+        elif marker.directive == "ignore" and marker.next_lines is not None:
+            first, last = marker.next_lines
+        return range(first, last + 1)
 
 
 def position(line_starts: list[int], offset: int) -> tuple[int, int]:
@@ -138,14 +165,15 @@ def line_starts(source: str) -> list[int]:
 PAGE_SETTINGS = ("requires", "ignore")
 
 
-def unknown_setting(spelled: str, prefix: str = "") -> tuple[str, list[str]]:
-    """The message and ways out for a page setting wutt doesn't know; HTML names them `wutt-...`."""
+def unknown_setting(line: int, spelled: str, prefix: str = "") -> SettingsProblem:
+    """The problem with a page setting that wutt doesn't know. HTML names them `wutt-...`."""
     close = closest(spelled.removeprefix(prefix), PAGE_SETTINGS)
     ways = [f"did you mean {prefix}{close}?"] if close else [f"use {' or '.join(prefix + k for k in PAGE_SETTINGS)}"]
-    return f"'{spelled}' is not a {'wutt meta tag' if prefix else 'page setting'}, so wutt ignores it.", ways
+    what = "wutt meta tag" if prefix else "page setting"
+    return SettingsProblem(line, f"'{spelled}' is not a {what}, so wutt ignores it.", ways)
 
 
-def classify(href: str) -> tuple[str, str]:
+def classify(href: str) -> tuple[LinkKind, str]:
     scheme, sep, rest = href.partition(":")
     if sep and scheme in TAGGED:
         return scheme, rest
@@ -153,7 +181,8 @@ def classify(href: str) -> tuple[str, str]:
 
 
 def parse_marker(match: re.Match, src_start: int, source: str, starts: list[int]) -> Marker:
-    directive, body = match.group(1), match.group(2).strip()
+    directive: Any = match.group(1)   # MARKER allows only the three
+    body = match.group(2).strip()
     body = body.replace("“", '"').replace("”", '"')   # an editor's smart quotes still quote a phrase
     comment = ""
     if body.startswith("--"):
@@ -183,39 +212,36 @@ class TextBuilder:
         self.links: list[Link] = []
         self.open: Link | None = None
 
-    def emit(self, s: str, positions, code: bool = False) -> None:
-        tagged = self.open is not None and self.open.kind in TAGGED
-        in_link = self.open is not None and self.open.kind == "href"
-        chars, offsets = self.chars, self.offsets
-        start = len(chars)
-        last = chars[-1] if chars else " "
-        s = s.translate(_QUOTES)
-        if len(s) == len(positions) and not _COLLAPSIBLE.search(last + s):
-            chars += s
-            offsets += positions
+    def emit(self, text: str, positions, code: bool = False) -> None:
+        """Add a text whose characters are at these places in the source, with each run of whitespace as one space."""
+        before = len(self.chars)
+        last = self.chars[-1] if self.chars else " "
+        text = straighten(text)
+        if len(text) == len(positions) and not _COLLAPSIBLE.search(last + text):
+            self.chars += text
+            self.offsets += positions
         else:
-            for ch, p in zip(s, positions, strict=False):
+            for ch, p in zip(text, positions, strict=False):
                 if ch.isspace():
                     if last == " ":
                         continue
                     ch = " "
-                chars.append(ch)
-                offsets.append(p)
+                self.chars.append(ch)
+                self.offsets.append(p)
                 last = ch
-        n = len(chars) - start
-        self.tagged += [tagged] * n
-        self.in_link += [in_link] * n
-        self.code += [code] * n
+        self._mark(len(self.chars) - before, code)
 
     def gap(self) -> None:
-        self._push(GAP, -1, False)
+        self.chars.append(GAP)
+        self.offsets.append(-1)
+        self._mark(1, code=False)
 
-    def _push(self, ch: str, p: int, code: bool) -> None:
-        self.chars.append(ch)
-        self.offsets.append(p)
-        self.tagged.append(self.open is not None and self.open.kind in TAGGED)
-        self.in_link.append(self.open is not None and self.open.kind == "href")
-        self.code.append(code)
+    def _mark(self, count: int, code: bool) -> None:
+        """Note for the last characters whether they are in a link and in code."""
+        kind = self.open.kind if self.open is not None else None
+        self.tagged += [kind in TAGGED] * count
+        self.in_link += [kind == "href"] * count
+        self.code += [code] * count
 
     def open_link(self, link: Link) -> None:
         link.start = len(self.chars)
