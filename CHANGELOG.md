@@ -43,7 +43,7 @@
 - A misspelled rule under `fix.unfixable`, or an impossible pattern such as `!` under `exclude`, is now an error that names the line in `wutt.yaml`. The first went unnoticed, and the second ended every command with a traceback.
 - `{level: false}` under `rules` turns a rule off, as `false` alone does and as `wutt config schema` allows.
 - A mistake in the front matter of a page was reported at the wrong line if another tool had a key of the same name there. Tags that only another tool knows, such as `!ENV`, no longer keep wutt from reading the page's settings.
-- `wutt term rename` missed a link that follows a `[` written as `&#91;`.
+- `wutt term rename` could miss a link that follows a bracket written as `&#91;` or `&#93;`.
 - G105 (regex-example-failed) and G106 (reject-conflict) took a regular expression that is too slow to test for one that doesn't match. They now report it.
 
 ## 0.10.0
