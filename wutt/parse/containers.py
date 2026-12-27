@@ -10,6 +10,7 @@ The title of an admonition or a tab counts as a heading, because a reader sees i
 from __future__ import annotations
 
 import re
+from time import perf_counter
 
 from markdown_it import MarkdownIt
 from markdown_it.rules_block import StateBlock
@@ -19,10 +20,20 @@ TYPE = r"[\w-]+(?: +[\w-]+)*"
 TITLED = re.compile(rf'(?:(?:!!!|\?\?\?\+?) *(?:{TYPE}(?: +"(?P<title>.*)")?|"(?P<only>.*)")'
                     r'|===[!+]* +"(?P<tab>.*)") *$')
 TITLE_TAG = "h7"        # like a heading, but below every real one, so it starts no section
-ELEMENT = re.compile(r"""<([a-z][\w-]*)\b(?:[^<>]*\s)?markdown(?:=(["']?)(?:1|block|span)?\2)?(?=[\s>])[^<>]*>"""
-                     r"(?: *|(?P<text>.*)</\1 *> *)$", re.IGNORECASE)
-ONE_LINE = re.compile(r"<([a-z][\w-]*)\b.*</\1 *> *$", re.IGNORECASE)
+ELEMENT = re.compile(r"<([a-z][\w-]*)(?P<attributes>\s[^<>]*)>(?: *|(?P<text>.*)</\1 *> *)$", re.IGNORECASE)
+IS_MARKDOWN = re.compile(r"""\smarkdown(?:=(["']?)(?:1|block|span)?\1)?(?=\s|$)""", re.IGNORECASE)
+ONE_LINE = re.compile(r"<([a-z][\w-]*+).*</\1 *> *$", re.IGNORECASE)   # `*+`: a shorter name isn't worth a try
 IN_ELEMENT = "wutt_in_element"
+DEADLINE = "wutt_deadline"
+
+
+class TooSlow(Exception):
+    """markdown-it can take minutes for a page of 100 KB whose blocks alternate in a certain way."""
+
+
+def _time_limit(source: str) -> float:
+    """Seconds for a page: far more than a slow computer needs for an ordinary one."""
+    return 5 + len(source) / 50_000
 
 
 def containers_plugin(md: MarkdownIt) -> None:
@@ -31,6 +42,8 @@ def containers_plugin(md: MarkdownIt) -> None:
 
 
 def _container(state: StateBlock, start: int, end: int, silent: bool) -> bool:
+    if perf_counter() > state.env.setdefault(DEADLINE, perf_counter() + _time_limit(state.src)):
+        raise TooSlow   # here, because markdown-it asks this rule at the start of every block
     if state.is_code_block(start):
         return False
     begin = state.bMarks[start] + state.tShift[start]
@@ -44,7 +57,10 @@ def _container(state: StateBlock, start: int, end: int, silent: bool) -> bool:
             _parse_inside(state, start + 1, last, state.sCount[start] + INDENT)
             _close(state, last)
         return True
-    if (m := ELEMENT.match(line)) and m.group("text") is not None:
+    m = ELEMENT.match(line)
+    if m and not IS_MARKDOWN.search(m.group("attributes")):
+        m = None
+    if m and m.group("text") is not None:
         if not silent:
             _text(state, start, "p", m.group("text"), begin + m.start("text") - state.bMarks[start])
             state.line = start + 1

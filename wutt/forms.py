@@ -11,16 +11,18 @@ import regex
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from .text import CODE_SETTINGS, CodeSetting, normalise
+from .time_limit import TOO_MUCH, TimeLimit
 from .words import is_acronym, variants, zipf
 
 BEFORE, AFTER = r"(?<![\w-])", r"(?![\w]|-\w)"
 SHORT_TEXT_TIMEOUT = 0.2   # seconds for a pattern to match a name, an example or a link text
 SIMPLIFY = "simplify the pattern: avoid nested quantifiers such as (a+)+"   # the way out if one took longer
+ALL_PATTERNS = 5.0         # seconds for all patterns of a glossary, beyond what ordinary ones take
 MOST_ADDED = 1_000         # characters that the counts of a pattern may add if they are written out
 
 # What counts in the structure of a pattern: an escaped character, a call such as (?R), flags such as (?i), a set, a
 # parenthesis, a count, or any other character
-_PARTS = re.compile(r"\\.|(?P<call>\(\?(?:R|\d|&|P>))|(?P<flags>\(\?[\w-]+\))|\[\^?\]?(?:\\.|[^\]\\])*\]"
+_PARTS = re.compile(r"\\.|(?P<call>\(\?(?:R|\d|&|P>))|(?P<flags>\(\?[\w-]+\))|\[\^?\]?(?:\\.|[^\]\\])*(?:\]|\\?\Z)"
                     r"|\{(?P<count>\d+)(?:,\d*)?\}|.", re.DOTALL)
 # Comments, sets in sets and the flags `x` and `V1` can make a parenthesis or a count mean something else. With `x`,
 # there may also be spaces and comments inside a call or a count.
@@ -28,7 +30,6 @@ _UNUSUAL = re.compile(r"\(\?#|\[\[|\[:|\(\?[a-zA-Z0-9-]*[xV]")
 _IGNORED = r"(?:#[^\n]*\n|\s)"
 _ANY_CALL = re.compile(rf"\({_IGNORED}*\?{_IGNORED}*(?:R|\d|&|P{_IGNORED}*>)")
 _ANY_COUNT = re.compile(rf"\{{((?:\d|{_IGNORED})*)")
-TOO_MUCH = (TimeoutError, MemoryError)   # what `regex` raises if a match takes more than it may
 
 
 class FormSpec(BaseModel):
@@ -73,11 +74,16 @@ class CompiledForm:
     line: int = 1
     error: str | None = None
     undetected: str = ""          # why `detect` is false
+    time: TimeLimit = field(default_factory=lambda: TimeLimit(ALL_PATTERNS))   # shared with the rest of the glossary
 
     @property
     def written(self) -> str:
         """The form for a message: the text itself, or a regular expression between slashes."""
         return f"/{self.source}/" if self.literal is None else self.source
+
+    def fullmatch(self, text: str) -> bool:
+        """Whether a regular expression matches all of a text. Raises one of TOO_MUCH if that takes too long."""
+        return self.time.run(self, self.pattern.fullmatch, text, SHORT_TEXT_TIMEOUT) is not None
 
     def matches(self, text: str) -> bool | None:
         """Whether the form matches anywhere in `text`, used for tests and cross-checks. None if a pattern took too
@@ -86,7 +92,7 @@ class CompiledForm:
             return False
         if self.pattern is not None:
             try:
-                return self.pattern.search(text, timeout=SHORT_TEXT_TIMEOUT) is not None
+                return self.time.run(self, self.pattern.search, text, SHORT_TEXT_TIMEOUT) is not None
             except TOO_MUCH:
                 return None
         return bool(_Literals([(v, self.exact, (self, p)) for v, p in variants(self.literal or "", self.plural)])
@@ -94,10 +100,10 @@ class CompiledForm:
 
 
 def compile_form(term_id: str, spec: FormSpec, index: int, reject: bool, line: int,
-                 common_word_zipf: float) -> CompiledForm:
+                 common_word_zipf: float, time: TimeLimit | None = None) -> CompiledForm:
     if spec.text is not None:
         return _compile_text(term_id, spec, spec.text, index, reject, line, common_word_zipf)
-    return _compile_regex(term_id, spec, spec.pattern or "", index, reject, line)
+    return _compile_regex(term_id, spec, spec.pattern or "", index, reject, line, time or TimeLimit(ALL_PATTERNS))
 
 
 def _compile_text(term_id: str, spec: FormSpec, written: str, index: int, reject: bool, line: int,
@@ -115,12 +121,13 @@ def _compile_text(term_id: str, spec: FormSpec, written: str, index: int, reject
                         exact=exact, plural=spec.plural is not False, code=spec.code, line=line, undetected=undetected)
 
 
-def _compile_regex(term_id: str, spec: FormSpec, written: str, index: int, reject: bool, line: int) -> CompiledForm:
+def _compile_regex(term_id: str, spec: FormSpec, written: str, index: int, reject: bool, line: int,
+                   time: TimeLimit) -> CompiledForm:
     exact, detect = spec.case == "exact", spec.detect != "never"
     form = CompiledForm(term_id, reject, index, source=written, literal=None, pattern=None, detect=detect, exact=exact,
                         plural=False, code=spec.code, examples=list(spec.examples),
                         counterexamples=list(spec.counterexamples), line=line,
-                        undetected="" if detect else "has `detect: never`")
+                        undetected="" if detect else "has `detect: never`", time=time)
     body = written if spec.raw else f"{BEFORE}(?:{written}){AFTER}"
     form.error = _why_unsafe(written)
     if form.error:
@@ -135,8 +142,7 @@ def _compile_regex(term_id: str, spec: FormSpec, written: str, index: int, rejec
         form.error = f"the pattern doesn't compile: {e}"
         return form
     try:
-        if (form.pattern.search("", timeout=SHORT_TEXT_TIMEOUT) is not None
-                or alone.fullmatch("", timeout=SHORT_TEXT_TIMEOUT) is not None):
+        if any(time.run(form, find, "", SHORT_TEXT_TIMEOUT) for find in (form.pattern.search, alone.fullmatch)):
             form.error = "the pattern matches the empty string"
     except TOO_MUCH:
         form.error = "the pattern takes too long even on an empty text"
@@ -268,10 +274,11 @@ class Matcher:
         for form in self.regexes:
             if detected_only and not form.detect:
                 continue
-            text = view(form.code)[lo:hi]
+            def spans(text: str, timeout: float, pattern=form.pattern) -> list[tuple[int, int]]:
+                return [m.span() for m in pattern.finditer(text, timeout=timeout)]
             try:
-                found = form.pattern.finditer(text, timeout=self.timeout)
-                hits += [Hit(lo + m.start(), lo + m.end(), form) for m in found if m.end() > m.start()]
+                found = form.time.run(form, spans, view(form.code)[lo:hi], self.timeout)
+                hits += [Hit(lo + s, lo + e, form) for s, e in found if e > s]
             except TOO_MUCH:
                 self.timeouts.append((form, where))
         return _leftmost_longest(hits)

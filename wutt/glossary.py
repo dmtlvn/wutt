@@ -10,8 +10,9 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
-from .forms import SHORT_TEXT_TIMEOUT, CompiledForm, FormSpec, Matcher, compile_form, text_view
+from .forms import ALL_PATTERNS, SHORT_TEXT_TIMEOUT, CompiledForm, FormSpec, Matcher, compile_form, text_view
 from .text import normalise
+from .time_limit import TimeLimit
 from .words import load_word_cache, save_word_cache, variants
 from .yaml_files import YamlError
 from .yaml_files import load as load_yaml
@@ -125,6 +126,7 @@ class Glossary:
 
 
 def load_glossary(folder: Path, root: Path, common_word_zipf: float = 3.0, regex_timeout: float = 0.05) -> Glossary:
+    time = TimeLimit(ALL_PATTERNS)
     terms: dict[str, Term] = {}
     problems: list[Problem] = []
     load_word_cache(root)
@@ -132,7 +134,7 @@ def load_glossary(folder: Path, root: Path, common_word_zipf: float = 3.0, regex
         rel = path.relative_to(root).as_posix() if path.is_relative_to(root) else str(path)
         term = _read_entry(path, rel)
         if isinstance(term, Term):
-            _compile_forms(term, common_word_zipf)
+            _compile_forms(term, common_word_zipf, time)
             terms[term.id] = term
         else:
             problems += term
@@ -175,11 +177,11 @@ def _explain(loc: tuple[int | str, ...], message: str, lines: dict[str, int]) ->
     return f"{'.'.join(names) or 'entry'}: {message.removeprefix('Value error, ')}", line
 
 
-def _compile_forms(t: Term, common_word_zipf: float) -> None:
+def _compile_forms(t: Term, common_word_zipf: float, time: TimeLimit) -> None:
     """Give a term its forms, of which its name is always the first."""
     def compiled(key: str, specs: list[FormSpec]) -> list[CompiledForm]:
         return [compile_form(t.id, spec, i, key == "reject", t.key_lines.get(f"{key}.{i}", t.line(key)),
-                             common_word_zipf) for i, spec in enumerate(specs)]
+                             common_word_zipf, time) for i, spec in enumerate(specs)]
 
     name = FormSpec.model_validate({"text": t.entry.name})
     t.forms = [compile_form(t.id, name, -1, False, t.line("name"), common_word_zipf), *compiled("forms", t.entry.forms)]

@@ -54,7 +54,7 @@ fix:
 | `section-level` | `2` | A heading at this level or above starts a new [section](term:section) |
 | `term-style` | `link` | How `wutt render` and the MkDocs plugin write [term links](term:term_link). With `highlight`, a term link is only a visual mark, so it no longer introduces the term. `highlight` is unstable: any release may change it. |
 | `matching.common-word-zipf` | `3.0` | A single word below this English frequency, on the Zipf scale, counts in plain text by default |
-| `matching.regex-timeout-ms` | `50` | The time limit for one regular expression on one paragraph |
+| `matching.regex-timeout-ms` | `50` | The time limit for one regular expression on one paragraph. All of them together may take 5 seconds longer than ordinary ones. |
 | `spine` | `{}` | Extra `requires` lists, for pages that can't carry front matter |
 | `extends` | `[recommended]` | The [presets](term:preset) to start from: names, or paths to files |
 | `preview` | `false` | Also run preview rules |

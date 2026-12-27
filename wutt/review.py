@@ -16,11 +16,11 @@ from .text import one_line
 
 STATE = "review"
 MIN_NEW_WORDS = 20   # on a page: about a sentence is worth another look
-NOT_TEXT = re.compile(
-    r"\A---\n.*?\n---\n"                                             # front matter
-    r"|^[ \t]*(?P<fence>`{3,}|~{3,}).*?^[ \t]*(?P=fence)[`~]*[ \t]*$"
-    r"|<(?P<tag>script|style|pre|code)\b.*?</(?P=tag)\s*>|<!--.*?-->|<[^<>]*>"
-    r"|`[^`\n]+`|(?<=\])\([^()\n]*\)", re.DOTALL | re.MULTILINE | re.IGNORECASE)
+# Where something starts that isn't text: the front matter, fenced code, HTML, code, or the target of a link
+NOT_TEXT = re.compile(r"\A(?P<front>---\n)|^[ \t]*(?P<fence>`{3,}+(?![^\n]*`)|~{3,})"
+                      r"|<(?P<tag>script|style|pre|code)\b[^<>]*>?|(?P<comment><!--)|<[^<>]*>"
+                      r"|`[^`\n]+`|(?<=\])\([^()\n]*\)", re.MULTILINE | re.IGNORECASE)
+ENDS = {"front": r"^---\n", "fence": r"^[ \t]*{}[`~]*[ \t]*$", "tag": r"</{}\s*>", "comment": "-->"}
 
 QUESTION = """\
 wutt: before you finish, read what you wrote once more, as a newcomer would: {pages}
@@ -43,7 +43,23 @@ user that says what you registered and what you reworded.\
 
 def words(text: str) -> Counter[str]:
     """How often a page uses each word in its text, roughly: without code, markup and the targets of links."""
-    return Counter(re.findall(r"[^\W\d_]{2,}", NOT_TEXT.sub(" ", text).lower()))
+    return Counter(re.findall(r"[^\W\d_]{2,}", _only_text(text).lower()))
+
+
+def _only_text(text: str) -> str:
+    """One expression for all of `NOT_TEXT` with its ends would look for a missing end again and again."""
+    out, at = [], 0
+    endless: set[str] = set()   # the ends that don't come after `at`
+    while m := NOT_TEXT.search(text, at):
+        out.append(text[at:m.start()])
+        at = m.end()
+        end = ENDS[m.lastgroup].format(m[m.lastgroup].lower()) if m.lastgroup else ""
+        if end and end not in endless:
+            if closed := re.compile(end, re.MULTILINE | re.IGNORECASE).search(text, at):
+                at = closed.end()
+            else:
+                endless.add(end)
+    return " ".join([*out, text[at:]])
 
 
 def note(root: Path, session: str, pages: list[Path], gone: list[Path], since: float) -> None:

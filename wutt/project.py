@@ -7,13 +7,12 @@ import posixpath
 from collections.abc import Callable, Iterable
 from pathlib import Path
 
-import pathspec
-
 from . import files, plugins, registry
-from .config import CONFIG_NAME, Config, ConfigError, find_config, load_config, matches
+from .config import CONFIG_NAME, Config, ConfigError, FilePatterns, find_config, load_config
 from .facts import Facts
 from .glossary import ENTRY_FILES, load_glossary
 from .parse import PAGES, Page, is_page_name, parse_page
+from .parse.containers import TooSlow
 from .rules import RuleSet
 
 OUTSIDE = "leads out of the project through a symlink"
@@ -80,14 +79,14 @@ def docs_behind(path: Path, root: Path, config: Config) -> list[Path]:
 def _page_test(root: Path, config: Config) -> Callable[[Path], bool]:
     """A test for files in the docs folder: is this one a page?"""
     docs, glossary = folders(root, config)
-    include = pathspec.GitIgnoreSpec.from_lines(config.include)
-    exclude = pathspec.GitIgnoreSpec.from_lines([HIDDEN, *config.exclude])   # so `!.github/` brings one back
+    include = FilePatterns(config.include)
+    exclude = FilePatterns([HIDDEN, *config.exclude])   # so `!.github/` brings one back
 
     def is_page(path: Path) -> bool:
         if not is_page_name(path.name) or glossary in path.resolve().parents:
             return False
         doc_rel = path.relative_to(docs).as_posix()
-        return matches(include, doc_rel) and not matches(exclude, doc_rel)
+        return include.match(doc_rel) and not exclude.match(doc_rel)
     return is_page
 
 
@@ -166,3 +165,6 @@ def _parse(path: Path, rel: str) -> Page:
         return parse_page(path, rel)
     except UnicodeDecodeError as e:
         raise ConfigError(f"{rel} is not valid UTF-8: {e.reason} at byte {e.start}.") from None
+    except TooSlow:
+        raise ConfigError(f"{rel} takes too long to read. Its Markdown mixes or nests blocks in an unusual way: "
+                          f"simplify it, or leave the page out with `exclude` in {CONFIG_NAME}.") from None

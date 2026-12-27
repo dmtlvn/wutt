@@ -34,6 +34,12 @@
 - For a link to an unknown ID such as `term:DMA queue`, which isn't a valid ID, R101 (unknown-term) advised running `wutt term new` with it. It now says what an ID may look like.
 - An invalid character in the front matter of a page, written as `"\ud800"` for example, ended `wutt check -f json` with a traceback and turned the agent hooks off.
 - A pattern with an impossible range in `wutt.yaml`, such as `exclude: ["[z-a].md"]`, ended every command with a traceback and turned the agent hooks off. It is now an error that names the line.
+- **A small page, term entry or `wutt.yaml` could keep wutt and the agent hooks busy for minutes or hours.**
+  - All regular expressions together may take 5 seconds longer than ordinary ones. After that, wutt skips the slow ones, and G104 (unsafe-regex) reports them. Until now, only each one on each paragraph had a limit, and `regex-timeout-ms` could raise it without end.
+  - A few `*` in one pattern under `include`, `exclude` or `per-file-rules` and one long file name were enough. Such patterns are now fast, and it is an error if one takes too long all the same.
+  - It is also an error if a page takes far longer to read than its size explains.
+  - Some of wutt's own expressions, for HTML elements, for the MkDocs plugin and for the question at the end of a session, took minutes on a long text with something unclosed in it.
+- A term whose name has several hundred digits ended every command with a traceback.
 - `wutt config schema --glossary` didn't allow a plain string under `forms` and `reject`.
 - `wutt term rename` missed reference-style links, such as `[tiler][t]` with `[t]: term:tiler`, and still said that all was well. It now updates them, and names any link that it can't update.
 - After an upgrade, wutt could go on using word frequencies and plurals that an older version had saved in `.wutt/cache`, and so give another result than CI.

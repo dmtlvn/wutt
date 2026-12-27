@@ -9,6 +9,8 @@ from __future__ import annotations
 import html
 import posixpath
 import re
+from collections.abc import Iterator
+from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import unquote
 
@@ -28,12 +30,41 @@ from .text import LONGEST, one_line
 
 log = get_plugin_logger("wutt")
 
-LINK = re.compile(r"""<a(?P<before>(?:\s[^>]*?)?)\shref=(?P<q>["'])(?P<kind>def|term|fwd):(?P<id>[^"'>]*)(?P=q)"""
-                  r"""(?P<after>[^>]*)>(?P<text>.*?)</a>""", re.S)
-DFN = re.compile(r"""<dfn(?P<before>(?:\s[^>]*?)?)\sdata-term=(?P<q>["'])(?P<id>[^"'>]*)(?P=q)"""
-                 r"""(?P<after>[^>]*)>(?P<text>.*?)</dfn>""", re.S)
-PAGE_LINK = re.compile(r"""(?P<before><a\b[^>]*?\shref=(?P<q>["']))(?P<path>[^"'>?#:]+\.(?:md|markdown))"""
+# An attribute that makes an element a term link, a definition or a link to a page
+LINK = re.compile(r"""\shref=(?P<q>["'])(?P<kind>def|term|fwd):(?P<id>[^"'>]*)(?P=q)""")
+DFN = re.compile(r"""\sdata-term=(?P<q>["'])(?P<id>[^"'>]*)(?P=q)""")
+PAGE_LINK = re.compile(r"""(?P<before>\shref=(?P<q>["']))(?P<path>[^"'>?#:]+\.(?:md|markdown))"""
                        r"""(?P<after>(?:[?#][^"'>]*)?(?P=q))""", re.I)
+A_TAG = re.compile(r"<a\b[^>]*>", re.I)
+
+
+@dataclass
+class Element:
+    """A term link or a definition in the HTML of a page."""
+    start: int
+    end: int
+    kind: str
+    id: str
+    attributes: str   # the others
+    text: str
+
+
+def elements(source: str, name: str, mark: re.Pattern) -> Iterator[Element]:
+    """The elements of this name that have an attribute like `mark`.
+
+    One expression for a whole element would look for a missing end again and again. This reads each part once.
+    """
+    tag, closing = re.compile(rf"<{name}\s[^>]*>"), f"</{name}>"
+    at, last = 0, source.rfind(closing)
+    last = source.rfind(">", 0, max(last, 0)) + 1   # so every tag that starts before this also ends
+    while opened := tag.search(source, at, last):
+        at = opened.end()
+        if m := mark.search(source, opened.start(), at):
+            end = source.index(closing, at)
+            others = source[opened.start() + 1 + len(name):m.start()] + source[m.end():at - 1]
+            yield Element(opened.start(), end + len(closing), m.groupdict().get("kind", "def"), m["id"], others,
+                          source[at:end])
+            at = end
 
 
 class WuttConfig(base.Config):
@@ -96,9 +127,9 @@ class WuttPlugin(BasePlugin[WuttConfig]):
                     continue
             else:
                 continue
-            for m in (*LINK.finditer(text), *DFN.finditer(text)):
-                if m.groupdict().get("kind", "def") == "def":
-                    self.homes.setdefault(m["id"], file)
+            for e in (*elements(text, "a", LINK), *elements(text, "dfn", DFN)):
+                if e.kind == "def":
+                    self.homes.setdefault(e.id, file)
         for file, text in static.items():
             converted = self._page_links(self._convert(text, file), file, files)
             if converted != text:
@@ -123,19 +154,19 @@ class WuttPlugin(BasePlugin[WuttConfig]):
             target = files.get_file_from_path(posixpath.normpath(posixpath.join(folder, path.lstrip("/"))))
             return m[0] if target is None else m["before"] + target.url_relative_to(here) + m["after"]
 
-        return PAGE_LINK.sub(link, text)
+        end = text.rfind(">") + 1   # so every tag that starts before this also ends
+        return A_TAG.sub(lambda tag: PAGE_LINK.sub(link, tag[0], count=1), text[:end]) + text[end:]
 
     def _convert(self, text: str, here: File) -> str:
         anchored: set[str] = set()
 
-        def element(m: re.Match) -> str:
-            kind, term_id, inner = m.groupdict().get("kind", "def"), m["id"], m["text"]
+        def element(e: Element) -> str:
+            kind, term_id, inner, attrs = e.kind, e.id, e.text, e.attributes
             term = self.glossary.terms.get(term_id)
             if term is None:
                 log.warning("%s: '%s' is not a term in the glossary, so its link is dropped.",
                             one_line(here.src_uri), one_line(term_id, LONGEST))
                 return inner
-            attrs = m["before"] + m["after"]
             if not re.search(r"\stitle=", attrs):
                 attrs += f' title="{html.escape(term.summary)}"'
             if kind == "def":
@@ -150,4 +181,10 @@ class WuttPlugin(BasePlugin[WuttConfig]):
             url = "" if home is here else get_relative_url(home.url, here.url)
             return f'<a data-term="{term_id}" href="{url}#{anchor(term_id)}"{attrs}>{inner}</a>'
 
-        return DFN.sub(element, LINK.sub(element, text))
+        for name, mark in (("a", LINK), ("dfn", DFN)):
+            out, at = [], 0
+            for e in elements(text, name, mark):
+                out += [text[at:e.start], element(e)]
+                at = e.end
+            text = "".join([*out, text[at:]])
+        return text

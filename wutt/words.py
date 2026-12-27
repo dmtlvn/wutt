@@ -10,6 +10,8 @@ from pathlib import Path
 
 from . import __version__, files
 
+LONGEST_WORD = 100   # characters; what is longer isn't an English word, and looking for its plural could take minutes
+
 
 def is_acronym(text: str) -> bool:
     letters = [c for c in text if c.isalpha()]
@@ -34,7 +36,7 @@ def _engines() -> tuple:
 def plurals(word: str) -> tuple[str, ...]:
     """Regular and classical plurals of one word ("index" gives "indexes" and "indices")."""
     global _PLURALS_DIRTY
-    if not word[:1].isalpha():
+    if not word[:1].isalpha() or len(word) > LONGEST_WORD:
         return ()
     if is_acronym(word):
         return (word + "s",)
@@ -58,6 +60,8 @@ _ZIPF_DIRTY = False
 
 def zipf(word: str) -> float:
     global _ZIPF_DIRTY
+    if len(word) > LONGEST_WORD:
+        return 0.0
     if word not in _ZIPF:
         from . import frequency
         _ZIPF[word] = frequency.zipf(word)
