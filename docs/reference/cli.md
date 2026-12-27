@@ -170,7 +170,7 @@ wutt spine [--format FORMAT]
 | Format | Output |
 |---|---|
 | `list` (the default) | One order in which a reader can read the pages, with the pages that each one requires |
-| `mermaid` | The graph as a Mermaid diagram |
+| `mermaid` | The graph in the language of Mermaid, which GitHub and other programs show as a drawing |
 | `json` | An object with `pages`, a list sorted by path, and `requires`, a list of pairs. Each pair has a page and a page that it requires. |
 
 If the reading order has a cycle, `list` can't print one, and exits with 2.
@@ -347,7 +347,7 @@ Without `--dir`, it updates each copy in `.claude/skills` and `.agents/skills`. 
 
 ### wutt skill context
 
-Prints the part of the skill that describes this project. It has the number of errors and warnings, the mandatory rules, and every term with the names to avoid. The skill runs this command each time it loads.
+Prints the part of the skill that describes this project. It has the number of errors and warnings, the rules that report errors, and every term with the names to avoid. The skill runs this command each time it loads.
 
 ```sh
 wutt skill context [--skill-version VERSION]
@@ -379,4 +379,4 @@ The command reads the input of the hook as JSON on standard input. How it answer
 | `codex` | Exit code 0 | At `stop`, as for `claude`. After an edit, exit code 0, with the report as `additionalContext` in JSON on standard output. With exit code 2, Codex would show the report instead of the result of the edit. |
 | `antigravity` | Exit code 0, with JSON on standard output | Exit code 0, with JSON on standard output. After an edit, this is the result of the edit with the report after it. At `stop`, it is the decision to go on, with the reason. |
 
-For Claude Code and Codex, a message for you goes to standard output, as `systemMessage` in JSON. In a folder without `wutt.yaml`, the command always lets the agent go on. If wutt itself fails, the exit code is 1, which doesn't hold the agent.
+For Claude Code and Codex, a message for you goes to standard output, as `systemMessage` in JSON. In a folder without `wutt.yaml`, the command always lets the agent go on. If wutt itself fails, the exit code is 1, and the agent can go on too.

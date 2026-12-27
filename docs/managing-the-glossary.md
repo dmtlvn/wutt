@@ -27,7 +27,7 @@ deprecated: false
 | Field | Meaning |
 |---|---|
 | `name` | The name that the docs should use. It is always a form, and fixes write it. |
-| `summary` | One or two sentences for tooltips, the glossary page and `wutt scope`. It is plain text, apart from backticks around code. It shouldn't use the term itself (G107). |
+| `summary` | One or two sentences for tooltips, `wutt scope`, and the page on your site that lists all terms. It is plain text, apart from backticks around code. It shouldn't use the term itself (G107). |
 | `forms` | Other wordings that the docs may use, as [described below](#forms) |
 | `reject` | Wordings that the docs must not use for the term, written in the same way |
 | `deprecated` | `true` to retire the term, or the ID of the term that replaces it |

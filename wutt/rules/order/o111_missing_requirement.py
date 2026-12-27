@@ -49,7 +49,7 @@ class MissingRequirement(Rule):
     """
 
     class Options(RuleOptions):
-        min_terms: int = Field(3, description="how many terms of the same page are too many without a requirement")
+        min_terms: int = Field(3, description="how many terms from one page it takes for a report")
 
     def check(self, facts):
         for pf in facts.pages.values():

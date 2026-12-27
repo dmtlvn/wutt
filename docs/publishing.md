@@ -41,7 +41,7 @@ nav:
 
 ### Styling
 
-Material for MkDocs shows the summaries in its own tooltip style when its `content.tooltips` feature is on. To make term links look different from other links, add a style sheet with `extra_css`:
+Material for MkDocs, a popular theme, shows the summaries in its own tooltip style when its `content.tooltips` feature is on. To make term links look different from other links, add a style sheet with `extra_css`:
 
 ```css
 a[data-term] { text-decoration: underline dotted; }
@@ -49,7 +49,7 @@ a[data-term] { text-decoration: underline dotted; }
 
 ### Versions
 
-The plugin needs MkDocs 1.6 or later, and also works with its forks MkDocs NG and ProperDocs. Zensical doesn't run MkDocs plugins, and the plan for MkDocs 2 is to have none. Use `wutt render` with them.
+The plugin needs MkDocs 1.6 or later, and also works with its forks MkDocs NG and ProperDocs. Zensical, a site generator by the authors of that theme, doesn't run MkDocs plugins, and the plan for MkDocs 2 is to have none. Use `wutt render` with them.
 
 ## With another site generator
 

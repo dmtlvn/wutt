@@ -54,7 +54,7 @@ If the project has a [plugin](writing-rules.md#registering-a-plugin) with its ow
 
 ## With pre-commit
 
-The rules about reading order need all pages. So this hook checks all the docs, and not only the changed files:
+pre-commit is a tool that runs checks before each Git commit. The rules about reading order need all pages, so these settings check all the docs, and not only the changed files:
 
 ```yaml
 # .pre-commit-config.yaml

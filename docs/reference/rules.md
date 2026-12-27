@@ -829,7 +829,7 @@ Default: `off`. Fix: none, preview.
 
 | Option | Default | Meaning |
 |---|---|---|
-| `min-terms` | `3` | how many terms of the same page are too many without a requirement |
+| `min-terms` | `3` | how many terms from one page it takes for a report |
 
 A page that leans on another page's vocabulary probably assumes the reader has read it. Saying
 so with `requires` lets the page use those terms without a link each time. A page that comes

@@ -47,7 +47,7 @@ Antigravity runs the commands of the agent in a sandbox, which limits the files 
 | Hook | When it runs | What it does |
 |---|---|---|
 | `post-edit` | After the agent edits a file or runs a shell command | It tells the agent about errors and new warnings in the docs. The agent sees each warning once. |
-| `stop` | When the agent wants to finish | It holds the agent while errors remain. Then it asks the agent once to look for new terms. |
+| `stop` | When the agent wants to finish | It holds the agent while errors remain: the agent can't finish, and has to go on working. Then it asks the agent once to look for new terms. |
 
 Only errors hold an agent, so only rules that you [made mandatory](rules.md#levels) do. Warnings never hold it. The hooks also never hold an agent that didn't edit the docs.
 

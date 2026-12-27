@@ -61,7 +61,7 @@ wutt init --agent claude      # or codex, or antigravity
 This sets up Claude Code, Codex or Antigravity with three things:
 
 - a hook that reports problems after each edit;
-- a hook that holds the agent while errors remain;
+- a hook that keeps the agent from finishing while errors remain;
 - a skill that teaches the agent your terms before it writes.
 
 Other agents can use the skill and the command line. [Working with agents](docs/working-with-agents.md) has the details.
