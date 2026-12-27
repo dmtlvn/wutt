@@ -7,9 +7,11 @@
 
 ----
 
-**A linter that catches unexplained terms and invented names in documentation, while an AI agent is still writing it.**
+**AI agents write docs that people can't follow.** While an agent works, it learns the project's terms and makes up names of its own. Then it writes as if the reader knew them too. The explanations stay behind in the agent's conversation and reasoning, which nobody reads in full. So the docs use terms that they never explain, and no prompt reliably prevents this.
 
-An agent finishes a task and writes down what it learned:
+wutt is a linter that exists to solve this problem. It catches unexplained terms and invented names in documentation, while the agent is still writing it.
+
+For example, an agent finishes a task and writes down what it learned:
 
 ```markdown
 Each channel has 8 memory banks, and each bank has a 32-byte row.

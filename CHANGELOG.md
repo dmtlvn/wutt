@@ -4,7 +4,7 @@
 
 ### Changed
 
-- The home page of the docs shows how to use wutt, from the first command to a published site. [Commands](docs/reference/cli.md) describes each command in the same way, and [How the hooks and the skill work](docs/hooks-and-skill.md) is a new page with the details that were in "Working with agents".
+- The home page of the docs says which problem wutt solves, and shows how to use it, from the first command to a published site. [Commands](docs/reference/cli.md) describes each command in the same way, and [How the hooks and the skill work](docs/hooks-and-skill.md) is a new page with the details that were in "Working with agents".
 - `wutt rule` and the [rules reference](docs/reference/rules.md) say what every option means.
 
 ### Fixed
