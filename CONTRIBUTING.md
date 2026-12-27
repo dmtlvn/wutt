@@ -65,7 +65,7 @@ High coverage says little here: most bugs so far were in lines that the tests di
 
 ## Pull requests
 
-`main` changes only through a pull request. The "CI passed" check has to be green and the maintainer has to approve. CI runs `tools/check.py` on Linux with every supported Python, and on macOS and Windows with one. It also runs the tests with the lowest versions of the dependencies that `pyproject.toml` allows, and tests the built package. The pull request is then squashed into one commit, with its title and description as the commit message, so write them for someone who reads the history later.
+`main` changes only through a pull request. The "CI passed" check has to be green and the maintainer has to approve. CI runs `tools/check.py` on Linux with every supported Python, and on macOS and Windows with one. It also runs the tests with the lowest versions of the dependencies that `pyproject.toml` allows, and tests the built package. The workflows name each GitHub Action by its commit, with the version in a comment, and Dependabot proposes new ones once a month. The pull request is then squashed into one commit, with its title and description as the commit message, so write them for someone who reads the history later.
 
 ## Releases
 
