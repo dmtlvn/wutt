@@ -29,7 +29,8 @@ STEPS = {
 
 def run(step: str) -> tuple[str, int, float, str]:
     start = time.perf_counter()
-    done = subprocess.run([sys.executable, "-m", *STEPS[step]], cwd=ROOT, capture_output=True, text=True, check=False)
+    done = subprocess.run([sys.executable, "-m", *STEPS[step]], cwd=ROOT, capture_output=True, text=True,
+                          errors="replace", check=False)   # on Windows, not every step prints in the same encoding
     return step, done.returncode, time.perf_counter() - start, (done.stdout + done.stderr).strip()
 
 
