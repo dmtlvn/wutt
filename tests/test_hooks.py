@@ -4,6 +4,7 @@ user, and stderr with exit code 0 reaches nobody."""
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import sysconfig
@@ -769,16 +770,20 @@ def test_antigravity_without_a_folder_of_its_own(repo, antigravity, monkeypatch)
 # -- the commands that `wutt init` installs -------------------------------------------------
 
 
-@pytest.mark.parametrize("agent, edit, after_edit, at_stop", [
-    ("claude", {"session_id": "s1", "tool_name": "Write", "tool_input": {"file_path": "docs/a.md"}},
-     (2, "wutt: the wutt skill explains "), (2, "wutt: the docs have 1 error ")),   # `init` installs the skill, too
-    ("codex", {"session_id": "s1", "tool_name": "apply_patch",
-               "tool_input": {"command": patch("*** Add File: docs/a.md", f"+{BAD}")}},
-     (0, '{"hookSpecificOutput": '), (2, "wutt: the docs have 1 error ")),
-    ("antigravity", {"conversationId": "s1", "toolCall": {"name": "write_file", "args": {"Path": "docs/a.md"}}},
-     (0, '{"overwriteResult": '), (0, '{"decision": "continue", ')),
+# What each agent tells its hooks after it has written docs/a.md
+WROTE = {
+    "claude": {"session_id": "s1", "tool_name": "Write", "tool_input": {"file_path": "docs/a.md"}},
+    "codex": {"session_id": "s1", "tool_name": "apply_patch",
+              "tool_input": {"command": patch("*** Add File: docs/a.md", f"+{BAD}")}},
+    "antigravity": {"conversationId": "s1", "toolCall": {"name": "write_file", "args": {"Path": "docs/a.md"}}}}
+
+
+@pytest.mark.parametrize("agent, after_edit, at_stop", [
+    ("claude", (2, "wutt: the wutt skill explains "), (2, "wutt: the docs have 1 error ")),   # `init` installs it, too
+    ("codex", (0, '{"hookSpecificOutput": '), (2, "wutt: the docs have 1 error ")),
+    ("antigravity", (0, '{"overwriteResult": '), (0, '{"decision": "continue", ')),
 ])
-def test_the_installed_hooks_answer_their_agent(repo, agent, edit, after_edit, at_stop):
+def test_the_installed_hooks_answer_their_agent(repo, agent, after_edit, at_stop):
     """Runs the commands from the agent's settings as the agent does. The other tests call the functions behind them."""
     assert repo.cli("init", "--agent", agent, "--command", "wutt").exit_code == 0
     installed = re.findall(r'"command": "(wutt hook .* --event ([\w-]+))"', repo.read(AGENTS[agent].settings_file))
@@ -793,9 +798,37 @@ def test_the_installed_hooks_answer_their_agent(repo, agent, edit, after_edit, a
     if agent != "claude":                                 # Claude Code says how long a command ran
         assert run("pre-shell") == (0, "{}\n" if agent == "antigravity" else "")
     repo.write("docs/a.md", BAD)
-    for (code, said), (expected, start) in ((run("post-edit", **edit), after_edit), (run("stop", **edit), at_stop)):
+    for (code, said), (expected, start) in ((run("post-edit", **WROTE[agent]), after_edit),
+                                           (run("stop", **WROTE[agent]), at_stop)):
         assert code == expected and said.startswith(start) and "docs/a.md:1:6 error R101 " in said
 
+
+
+@pytest.mark.parametrize("agent", ["claude", "codex", "antigravity"])
+def test_the_installed_hooks_survive_the_names_of_folders(tmp_path, monkeypatch, agent):
+    """The names went into the command as they were, so a space broke it, and `$(...)` in one ran as a command."""
+    if agent == "claude" and os.name == "nt":
+        pytest.skip("Claude Code runs hooks in Git Bash there")
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    repo = Repo(tmp_path / "it's $(touch hit) `touch hit`")
+    scripts = repo.root / "my tools" / ("Scripts" if os.name == "nt" else "bin")
+    scripts.mkdir(parents=True)
+    shutil.copy(shutil.which("wutt", path=sysconfig.get_path("scripts")) or "", scripts)
+    monkeypatch.setattr(sys, "executable", str(scripts.resolve() / "python"))
+    for _ in range(2):                                    # the second time, `init` has to find its own hooks
+        assert repo.cli("init", "--agent", agent).exit_code == 0
+    monkeypatch.undo()
+    settings = json.loads(repo.read(AGENTS[agent].settings_file))
+    events = settings["wutt" if agent == "antigravity" else "hooks"]
+    (entry,) = events["PostToolUse"]
+    command = entry["hooks"][0]["command"]
+    assert "my tools" in command
+    repo.write("docs/a.md", BAD)
+    done = subprocess.run(command, shell=True, cwd=repo.root / (".agents" if agent == "antigravity" else "."),
+                          env={**os.environ, "CLAUDE_PROJECT_DIR": str(repo.root)}, check=False, capture_output=True,
+                          encoding="utf-8", input=json.dumps({"cwd": str(repo.root), **WROTE[agent]}))
+    assert "docs/a.md:1:6 error R101 " in done.stderr + done.stdout, done
+    assert not list(tmp_path.rglob("hit"))
 
 # -- the review before the agent stops (ADR 0024) -----------------------------------------
 

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+import re
 import shutil
 import sys
 from collections import Counter
@@ -20,20 +22,34 @@ from .project import load
 from .text import LONGEST, one_line
 
 SUMMARY_LIMIT = 100   # above this many terms, the term list leaves out summaries, forms and definition sites
+SAFE_PATH = re.compile(r"[\w ./@+-]+")   # in quotes, it is only a path to every shell, and to YAML and Markdown
 
 
 def default_command(root: Path) -> str:
-    """How an agent in this project runs wutt: by path if wutt is installed inside the project, else by name."""
+    """How an agent in this project runs wutt: by path if wutt is installed inside the project, else by name.
+
+    The path is quoted if a shell needs that. If its folders have such odd names that this isn't enough everywhere,
+    it is left to the user to say how to run wutt.
+    """
     here = shutil.which("wutt", path=str(Path(sys.executable).parent))
     root = root.resolve()
-    return Path(here).relative_to(root).as_posix() if here and Path(here).is_relative_to(root) else "wutt"
+    if not here or not Path(here).is_relative_to(root):
+        return "wutt"
+    path = Path(here).relative_to(root).as_posix()
+    if not SAFE_PATH.fullmatch(path):
+        return "wutt"
+    return path if " " not in path else f'"{path}"' if os.name == "nt" else f"'{path}'"
 
 
 def render(facts: Facts, command: str = "wutt") -> str:
+    """The text of the skill. An agent follows it, and runs what stands in it as !`command` when it loads the skill."""
+    def name(folder: str) -> str:   # it comes from wutt.yaml, whose author may be a stranger
+        return one_line(folder, LONGEST).replace("`", "'")
+
     cfg = facts.config
     text = files("wutt").joinpath("skill.md").read_text(encoding="utf-8")
-    for key, value in (("wutt", command), ("version", __version__), ("docs", cfg.docs_folder),
-                       ("glossary", cfg.glossary_folder)):
+    for key, value in (("wutt", command), ("version", __version__), ("docs", name(cfg.docs_folder)),
+                       ("glossary", name(cfg.glossary_folder))):
         text = text.replace("{{" + key + "}}", value)
     return text
 

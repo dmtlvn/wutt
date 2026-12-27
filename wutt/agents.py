@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shlex
 import sys
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -75,7 +76,10 @@ class Agent:
     # -- setting up the hooks -------------------------------------------------------------
 
     def hook_command(self, root: Path, wutt: str) -> str:
-        """How a hook runs wutt. It may start in any folder of the project, and `wutt` may be a path from its root."""
+        """How a hook runs wutt. It may start in any folder of the project.
+
+        `wutt` is how to write it in a shell, and may be a path from the project's root.
+        """
         return self.from_project(root, wutt) if "/" in wutt and not wutt.startswith(("/", "~")) else wutt
 
     def from_project(self, root: Path, path: str) -> str:
@@ -182,7 +186,8 @@ class Codex(_ExitCodeAgent):
         top = next((d for d in [root, *root.parents] if (d / ".git").exists()), None)
         if top is None or os.name == "nt":   # without Git, Codex reads the hooks only when it starts in this folder
             return path
-        return "/".join(['"$(git rev-parse --show-toplevel)"', *root.relative_to(top).parts, path])
+        folders = [shlex.quote(name) for name in root.relative_to(top).parts]   # whoever chose the names
+        return "/".join(['"$(git rev-parse --show-toplevel)"', *folders, path])
 
 
 class Antigravity(Agent):

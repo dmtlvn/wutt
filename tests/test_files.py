@@ -307,6 +307,20 @@ def test_the_default_command_is_a_path_only_inside_the_project(tmp_path, monkeyp
     assert skill.default_command(tmp_path / "elsewhere") == "wutt"
 
 
+@pytest.mark.parametrize("folder, command", [
+    ("my tools", '"my tools/wutt.exe"' if os.name == "nt" else "'my tools/wutt'"), ("$(touch hit)", "wutt"),
+    ("a` !`touch hit", "wutt"), ("a'b", "wutt")])
+def test_the_default_command_is_quoted_or_left_out(tmp_path, monkeypatch, folder, command):
+    """It goes into a shell, and into the YAML and the Markdown of the skill."""
+    from wutt import skill
+    exe = tmp_path / folder / ("wutt.exe" if os.name == "nt" else "wutt")
+    exe.parent.mkdir()
+    exe.write_text("#!/bin/sh\n")
+    exe.chmod(0o755)
+    monkeypatch.setattr(skill.sys, "executable", str(exe.resolve().with_name("python")))
+    assert skill.default_command(tmp_path) == command
+
+
 def test_version_and_unknown_formats(repo):
     from wutt import __version__
     assert repo.cli("--version").output == f"wutt {__version__}\n"

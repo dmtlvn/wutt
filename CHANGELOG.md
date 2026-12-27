@@ -27,6 +27,8 @@
 ### Fixed
 
 - **A tiny page or term entry could use up the computer's memory,** through the agent hooks, too. wutt now reports a regular expression whose counts multiply, as in `(?:a{99}){99}`, or that calls itself or another part of itself, as with `(?R)`, under G104 (unsafe-regex) and doesn't use it. A YAML file, or the front matter of a page, whose aliases repeat too much of it counts as invalid.
+- **The names of folders can no longer turn into commands.** `wutt init --agent codex` wrote the folders between the top of the repository and the project into its hooks without quotes, so a folder named `$(...)` would have run a command. `wutt skill install` copied the names of the docs and glossary folders from `wutt.yaml` into the skill, where they could allow the agent every command, or add one that runs when the skill loads. If your folders have such names, install the hooks and the skill again.
+- The hooks and the skill work if the path to wutt contains a space, as in `my tools/venv/bin/wutt`.
 - A regular expression with thousands of nested groups or with contradictory flags ended every command with a traceback and turned the agent hooks off. G104 now reports it.
 - For a link to an unknown ID such as `term:DMA queue`, which isn't a valid ID, R101 (unknown-term) advised running `wutt term new` with it. It now says what an ID may look like.
 - An invalid character in the front matter of a page, written as `"\ud800"` for example, ended `wutt check -f json` with a traceback and turned the agent hooks off.
