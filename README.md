@@ -12,23 +12,24 @@
 An agent finishes a task and writes down what it learned:
 
 ```markdown
-Memory has 4 channels with 32 banks each, and each bank has a 32-byte row.
+Each channel has 8 memory banks, and each bank has a 32-byte row.
 Tiles are loaded through the IO queue, so bank conflicts stall the IO queue.
 ```
 
-The facts are right, but a new reader asks "wut?", which is where the name comes from. Nothing says what a bank is, and "IO queue" is a name the agent made up for something the project calls the DMA queue. Style linters can't see either problem, because both depend on the project's own vocabulary and on what the reader has read so far.
+The facts are right, but a new reader asks "wut?", which is where the name comes from. The page doesn't say what a memory bank is or where to read about it, and "IO queue" is a name the agent made up for something the project calls the DMA queue. Style linters can't see either problem, because both depend on the project's own vocabulary and on what the reader has read so far.
 
 wutt checks the docs against a glossary, a folder with one small YAML file per term. It reports, in a form an agent can act on:
 
 ```
-docs/hw/memory.md:7:31 warn O101 "banks" (mem_bank) is not introduced at this point.
+docs/hw/memory.md:3:20 warn O101 "memory banks" (mem_bank) is not introduced at this point.
   Summary: A storage array inside a memory channel that serves one access at a time.
-  2 more mentions on this page.
   Ways out:
-    - define it here: [banks](def:mem_bank), followed by an explanation
-    - or mark it [banks](fwd:mem_bank) if it is explained further down
-    - or link it: [banks](term:mem_bank), which points at the glossary page until it is defined
-docs/hw/memory.md:8:30 warn V101 Rejected form "IO queue". Use "DMA queue" (dma_queue).
+    - link it: [memory banks](term:mem_bank), defined at docs/hw/dram.md:3
+    - or link to the page that defines it: [memory banks](dram.md)
+    - or add hw/dram.md to `requires` in this page's front matter
+docs/hw/memory.md:4:30 warn V101 Rejected form "IO queue". Use "DMA queue" (dma_queue).
+  Way out: replace it with "DMA queue"
+docs/hw/memory.md:4:68 warn V101 Rejected form "IO queue". Use "DMA queue" (dma_queue).
   Way out: replace it with "DMA queue"
 ```
 
