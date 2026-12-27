@@ -79,7 +79,7 @@ A misspelled option or an invalid value is an error that names the rule and the 
 
 Several H rules count for each page or for each [section](def:section). A section starts at a heading of level 2 or above, and ends before the next one. The `section-level` setting changes the level.
 
-Parts of the docs can have their own levels. For example, you can check only the vocabulary in a folder of working notes:
+Parts of the docs can have their own levels. For example, a folder of working notes doesn't need the rules about order, highlighting and definitions:
 
 ```yaml
 per-file-rules:

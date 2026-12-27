@@ -37,7 +37,7 @@ nav:
   - Glossary: glossary.md
 ```
 
-**The plugin doesn't check the docs.** It only warns about a link to a term that doesn't exist, which makes `mkdocs build --strict` fail. Run `wutt check` in CI as well, as [Adopting wutt](adopting.md) describes.
+**The plugin doesn't check the docs.** It only warns about a link to a term that doesn't exist, and about a term entry that it can't read. Both make `mkdocs build --strict` fail. Run `wutt check` in CI as well, as [Adopting wutt](adopting.md) describes.
 
 ### Styling
 
@@ -68,4 +68,4 @@ docs_dir: build/docs
 The [command reference](reference/cli.md#wutt-render) shows what each kind of link becomes. `wutt render` leaves some links as they are:
 
 - **A term link that `wutt check` doesn't read,** for example in a file that a page includes, or in a Markdown extension that wutt doesn't know.
-- **A link from an HTML page to a Markdown page.** It ends in `.md`, so it is broken on most sites.
+- **A link from an HTML page to a Markdown page.** It ends in `.md`, so it is broken on most sites. A term link in an HTML page has the same problem if a Markdown page defines the term.

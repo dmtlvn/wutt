@@ -29,11 +29,11 @@ For Claude Code, `wutt init --agent claude` adds hooks for three events and one 
 }
 ```
 
-The other agents get the same hooks in their own files. The [command reference](reference/cli.md#wutt-init) lists the files. Codex and Antigravity share one copy of the skill.
+The other agents get the same hooks in their own files. For Antigravity, they are in a group called `wutt`. The [command reference](reference/cli.md#wutt-init) lists the files. Codex and Antigravity share one copy of the skill.
 
 Codex and Antigravity also get a third hook, `pre-shell`. They don't say how long a shell command ran, so this hook notes when it starts.
 
-If you run `wutt init` again, it updates the hooks that it wrote, and leaves everything else in the file alone.
+If you run `wutt init` again, it adds missing hooks, and updates those that an older version of wutt wrote. It leaves everything else in the file alone, also the command of a hook that is up to date.
 
 ## What the hooks report
 
@@ -41,7 +41,7 @@ After an edit, the `post-edit` hook reports:
 
 - the errors on the edited page;
 - the warnings that are new since the last check of that page;
-- any new errors that the edit caused on other pages.
+- the errors on other pages that are new since the last check. Usually the edit caused them.
 
 If one edit or command changed several files, wutt reports on all of them together.
 
@@ -75,7 +75,8 @@ wutt notes in the project which pages a session has edited. If a session starts 
 
 The `stop` hook asks about new terms only if the session has written about a sentence or more of new text.
 
-- **wutt compares words.** It compares the page with the last commit before the session changed it. Corrected typos, moved text, code and markup don't count as new.
+- **wutt compares words.** It compares the page with the last commit before the session changed it. Corrected typos, code and markup don't count as new.
+- **Moved text isn't new** if it moves within a page, or if its old page is gone. Text that moves from one page to another counts as new.
 - **Without Git,** all the text on a page counts as new the first time.
 - **wutt asks about each text once.** If the agent writes more in the same session, wutt asks about the new text.
 
@@ -90,7 +91,7 @@ An agent that loaded the skill has usually settled most names before the hook as
 | You haven't [registered](writing-rules.md#registering-a-plugin) a [plugin](term:plugin) that the project lists | wutt checks the docs without its rules. It tells you so when the agent stops, once per session. |
 | wutt can't write to `.wutt/cache`, for example in a sandbox or a read-only folder | wutt still checks each edit, but repeats its warnings. When the agent stops, wutt shows you the errors and doesn't hold the agent. |
 
-In `.wutt/cache`, wutt notes which session edited the docs and which reports each session has seen. Without these notes, it can't tell which session caused an error.
+In `.wutt/cache`, wutt notes which session edited the docs, and which warnings it has reported. Without these notes, it can't tell which session caused an error. The warnings count for the whole project, so a new session doesn't hear about a warning that an earlier one has seen.
 
 ## The project part of the skill
 

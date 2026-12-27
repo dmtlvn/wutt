@@ -70,7 +70,7 @@ fix:
 | `plugins` | `[]` | More rules, from two sources. One is the path of a [plugin](term:plugin), which each user has to [register](../writing-rules.md#registering-a-plugin). The other is the name of an [installed package](../writing-rules.md#rules-from-a-package). The interface for rules is unstable: any release may change it. |
 | `fix.unfixable` | `[]` | Rules whose fixes never run |
 
-If a key, a rule or an option is unknown, or a value is invalid, wutt names the line and exits with 2. It does the same if the `docs` or `glossary` folder doesn't exist.
+If a key, a rule or an option is unknown, or a value is invalid, wutt names the line and exits with 2. It does the same if the docs folder doesn't exist, or a glossary folder that `wutt.yaml` names. Without a glossary folder at the default place, wutt runs with an empty glossary.
 
 ### Symlinks
 

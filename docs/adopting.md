@@ -8,7 +8,7 @@ This page shows how to start with docs that exist already, and how to run wutt i
 
 ## Docs that exist already
 
-With the default settings, only inconsistent data is an error. Docs without any links to terms have none, so the first check passes. Then go step by step:
+With the default settings, only inconsistent data is an error. Docs without any links to terms have almost none, so the first check usually passes. An exception is front matter that isn't valid YAML (O112). Go step by step:
 
 1. **Set up wutt.** Run `wutt init`. If readers should read some pages in order, add `requires` lists to them.
 2. **Register the main terms.** Start with the 20 or 30 terms that a newcomer has to learn, and with the names that cause the most confusion.

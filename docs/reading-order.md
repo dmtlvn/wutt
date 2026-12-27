@@ -43,7 +43,7 @@ For each mention of a term, wutt collects every reason why the reader may know t
 | inherited | a page that this one requires defines it, directly or through other required pages |
 | announced | an earlier forward mention promises that the explanation follows |
 
-A plain mention without any justification is the main problem that wutt looks for (O101). The diagnostic lists every [way out](term:way_out). The writer can define the term here, link it, announce it with a forward mention, or require the page that defines it.
+A plain mention without any justification is the main problem that wutt looks for (O101). The diagnostic lists each [way out](term:way_out) that fits. If no page defines the term yet, the writer can define it here, or link it, or announce it with a forward mention. Otherwise the writer can link it, or require the page that defines it.
 
 So a page that requires nothing has to introduce every term that it uses, by a definition or a link. That suits reference pages, and other pages that readers reach from a search engine. A page late in the reading order can use everything that it inherits, without a link.
 

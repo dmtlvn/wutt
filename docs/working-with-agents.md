@@ -28,17 +28,19 @@ Claude Code then needs nothing else. The other two run a project's hooks only af
 
 Start the agent in the project's folder, or in a folder below it. From a folder above the project, the hooks [miss some edits](hooks-and-skill.md#which-edits-count).
 
-After an upgrade of wutt, run the same command again to update the hooks, and `wutt skill install` to update the skill.
+After an upgrade of wutt, run the same command again to update the hooks, and `wutt skill install` to update the skill. If you set `--command` before, add it to both.
 
 ### If wutt isn't on the PATH
 
 The hooks and the skill run wutt, so the agent has to find it. If wutt is inside the project, for example in `.venv`, `wutt init` writes that path into the hooks. Otherwise the hooks run `wutt`, which has to be on the `PATH` of the shell that starts the agent.
 
-To set the command yourself, use `--command`. Write it as you would in a shell, with quotes if the path contains spaces:
+To set the command yourself, use `--command` when you set up the agent. Write it as you would in a shell, with quotes if the path contains spaces:
 
 ```sh
 wutt init --agent claude --command tools/venv/bin/wutt
 ```
+
+If the hooks are there already, `wutt init` doesn't change their command. Edit it in the settings file of the agent instead.
 
 Antigravity runs the commands of the agent in a sandbox, which limits the files that they can reach. If wutt is outside the project, the agent may ask you to run it without the sandbox. The sandbox doesn't limit the hooks.
 
@@ -46,10 +48,10 @@ Antigravity runs the commands of the agent in a sandbox, which limits the files 
 
 | Hook | When it runs | What it does |
 |---|---|---|
-| `post-edit` | After the agent edits a file or runs a shell command | It tells the agent about errors and new warnings in the docs. The agent sees each warning once. |
+| `post-edit` | After the agent edits a file or runs a shell command | It tells the agent about errors and new warnings in the docs. wutt reports each warning once. |
 | `stop` | When the agent wants to finish | It holds the agent while errors remain: the agent can't finish, and has to go on working. Then it asks the agent once to look for new terms. |
 
-Only errors hold an agent, so only rules that you [made mandatory](rules.md#levels) do. Warnings never hold it. The hooks also never hold an agent that didn't edit the docs.
+Warnings never hold an agent. Only errors do, and by default only a few rules report errors. You decide which other rules [are mandatory](rules.md#levels). The question about new terms holds the agent for one more round. The hooks never hold an agent that didn't edit the docs.
 
 If the agent tries to finish again with exactly the same errors, wutt lets it finish and shows you the report. An agent that can't solve a problem therefore doesn't try forever.
 
@@ -98,7 +100,7 @@ With the hooks and the skill, the work on a page goes like this:
 5. **At the end,** the `stop` hook holds the agent until no errors remain, and asks it to look for new terms.
 6. **In review,** a person reads the new entries and the new [ignore markers](term:ignore_marker), which `wutt ignores` lists.
 
-One instruction in the skill matters more than the rest. If the agent can't satisfy a rule without making the docs worse, it should stop and say why. An agent that has to pass a check finds a way to pass it, such as a vague definition, or a new name for a [rejected form](term:rejected_form). The instruction gives it an honest way to finish.
+One instruction in the skill matters more than the rest. If the agent can't satisfy a rule without making the docs worse, it should stop and say why. An agent that has to pass a check may find a bad way to do it, such as a vague definition or another wrong name. The instruction gives it an honest way to finish.
 
 ## What to look for in review
 

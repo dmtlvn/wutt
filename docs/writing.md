@@ -14,7 +14,7 @@ A [form](def:form) is a wording that counts as the term. The name of the term is
 
 - **Plurals count.** "DMA queue" matches "DMA queues", and "index" matches both "indexes" and "indices".
 - **Possessives count,** such as "queue's".
-- **Upper and lower case are the same,** except in acronyms, which are words of two or more capital letters. So "DMA" doesn't match "dma".
+- **Upper and lower case are the same,** so "DMA queue" matches "dma queue". Only a form that is a single acronym, such as "DMA", has to match exactly.
 - **A part of a compound with a hyphen doesn't count.** "tiler" doesn't match "non-tiler".
 - **The longer form wins.** If "bank" and "bank row" are both forms, the text "bank row" is one mention of the second.
 
@@ -27,7 +27,7 @@ A [plain mention](def:plain_mention) is a form that wutt finds in running text, 
 Not every form is safe to look for in plain text. In a hardware project, "bank" can mean a memory bank, a register bank or a bank of tests. If wutt reported each of them, nobody would see the real problems between the false alarms. So wutt looks for a form in plain text only if it is one of these:
 
 - two or more words, such as "DMA queue";
-- an acronym, such as "DMA";
+- an acronym, which is a word of two or more capital letters, such as "DMA";
 - a rare English word, such as "tiler".
 
 wutt comes with a list of English words and how often they occur. A word is rare if it occurs less than about once in a million words. That is 3.0 on the Zipf scale, a logarithmic scale for the frequency of words.
@@ -36,7 +36,7 @@ Common words such as "bank", "row" and "kind" count only where a link marks them
 
 ### Where wutt looks
 
-wutt looks for plain mentions in paragraphs, list items, table cells and the text of links. It skips code blocks, link destinations, HTML comments and front matter.
+wutt looks for plain mentions in paragraphs, headings, list items, table cells and the text of links. It skips code blocks, link destinations, HTML comments and front matter. By default, [rule](term:rule) O101, which reports unexplained terms, leaves out headings.
 
 It also skips inline code, unless a form asks for it. That helps with the names of an API. For example, a form with `code: only` matches `` `kind` `` in inline code, but never the English word "kind".
 
@@ -59,7 +59,7 @@ Three kinds of links mark a term. They are ordinary Markdown links, and in an HT
 | `[channels](term:mem_channel)` | A [term link](term:term_link): a use of the term that points the reader to its definition |
 | `[channels](fwd:mem_channel)` | A [forward mention](fwd:forward_mention): the explanation follows further down |
 
-The reader sees the text of the link, and the destination has the term ID. So you can change one without the other. But the text should contain a form of the term, because the reader learns the name from it. [Rule](term:rule) R103 reports a text that doesn't.
+The reader sees the text of the link, and the destination has the term ID. So you can change one without the other. But the text should contain a form of the term, because the reader learns the name from it. Rule R103 reports a text that doesn't.
 
 A [highlight](def:highlight) is any marked mention: a `def:`, `term:` or `fwd:` link, or a [page link](fwd:page_link) that names the term. A highlight shows the reader where to find help with a term. Each project decides how much to highlight, and the H rules check it. For example, they can ask for a highlight on the first mention in each section, or report a second one on the same page.
 

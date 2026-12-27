@@ -220,7 +220,7 @@ $ wutt rule LOCAL101 --test
 LOCAL101 title-term-elsewhere: 2 examples ok
 ```
 
-`wutt rule --test` runs the examples of every rule, also those of plugins. They use a small glossary with terms such as "tiler", "compute queue" and "DMA queue".
+Each rule needs at least one example of each kind. `wutt rule --test` runs the examples of every rule, also those of plugins. They use a small glossary with terms such as "tiler", "compute queue" and "DMA queue".
 
 An example that needs several files uses `files` instead of `markdown`. Each file starts with a line that has its path. The files can also be term entries and a `wutt.yaml`:
 

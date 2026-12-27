@@ -48,7 +48,7 @@ wutt check [PATHS...] [OPTIONS]
 | `--ignore RULES` | Don't run these rules |
 | `--output-format FORMAT`, `-f FORMAT` | `text` (the default), `agent`, `json` or `github` |
 | `--statistics` | Count the diagnostics and the ignored diagnostics of each rule, instead of listing them |
-| `--exit-zero` | Exit with 0 even if there are errors |
+| `--exit-zero` | Exit with 0 even if there are errors. It has no effect with `--diff`. |
 
 `RULES` is a code, a name or a category. For several, separate them with commas or repeat the option.
 
@@ -58,9 +58,9 @@ wutt check [PATHS...] [OPTIONS]
 
 | Exit code | Meaning |
 |---|---|
-| 0 | There are no errors. There may be warnings. |
+| 0 | There are no errors. There may be warnings. With `--diff`, there are no fixes, but there may be errors. |
 | 1 | There is at least one error. With `--diff`, there is at least one fix. |
-| 2 | wutt couldn't check the docs. Besides the reasons above, these are possible: a path doesn't exist, `PATHS` leaves nothing to check, a rule of your own failed, or you haven't [registered](#wutt-plugin) a plugin. |
+| 2 | wutt couldn't check the docs. Besides the reasons above, a path may not exist, or `PATHS` leaves nothing to check. Or a rule of your own failed, or you haven't [registered](#wutt-plugin) a plugin. |
 
 ### Output formats
 
@@ -115,13 +115,13 @@ wutt rule [CODE-OR-NAME] --test   # run the examples of one rule, or of every ru
 | `--format FORMAT` | With `--all`: `table` (the default), or `md`, which writes the [rules reference](rules.md) |
 | `--test` | Run the examples in the documentation of the rule as tests |
 
-With `--test`, the exit code is 1 if an example fails.
+With `--test`, the exit code is 1 if an example fails. It is also 1 if a rule has no example that must fail, or none that must pass.
 
 ## wutt config
 
 ### wutt config show
 
-Lists every rule with its level and options, and says where each setting comes from.
+Lists every rule with its level, and says where the level comes from. It shows the options that differ from their defaults.
 
 ```sh
 wutt config show [PAGE]
@@ -323,7 +323,7 @@ It creates `wutt.yaml` and the glossary folder. It never replaces an existing `w
 | `codex` | `.codex/hooks.json` | `.agents/skills/wutt/SKILL.md` |
 | `antigravity` | `.agents/hooks.json` | `.agents/skills/wutt/SKILL.md` |
 
-If wutt's hooks are there already, it updates them and leaves the rest of the file alone. For Claude Code, it also allows the agent to load the skill.
+If wutt's hooks are there already, it updates only those that an older version of wutt wrote, and leaves the rest of the file alone. For Claude Code, it also allows the agent to load the skill.
 
 ## wutt skill
 
@@ -379,4 +379,4 @@ The command reads the input of the hook as JSON on standard input. How it answer
 | `codex` | Exit code 0 | At `stop`, as for `claude`. After an edit, exit code 0, with the report as `additionalContext` in JSON on standard output. With exit code 2, Codex would show the report instead of the result of the edit. |
 | `antigravity` | Exit code 0, with JSON on standard output | Exit code 0, with JSON on standard output. After an edit, this is the result of the edit with the report after it. At `stop`, it is the decision to go on, with the reason. |
 
-For Claude Code and Codex, a message for you goes to standard output, as `systemMessage` in JSON. In a folder without `wutt.yaml`, the command always lets the agent go on. If wutt itself fails, the exit code is 1, and the agent can go on too.
+For Claude Code and Codex, a message for you goes to standard output, as `systemMessage` in JSON. Without a `wutt.yaml` in the folder of the edited file, or above it, the command always lets the agent go on. At `stop`, the folder of the session counts instead. If wutt itself fails, it [tells the agent or you](../hooks-and-skill.md#when-there-is-no-full-check).

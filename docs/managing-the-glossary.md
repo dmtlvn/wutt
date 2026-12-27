@@ -44,7 +44,7 @@ A form is either a plain string, which wutt looks for as it is, or a mapping wit
 |---|---|---|
 | `text` or `regex` | | A wording, or a Python regular expression. Each form has one of the two. |
 | `detect` | `auto` | Whether wutt looks for the form in plain text: `auto`, `always` or `never` |
-| `case` | `ignore`, or `exact` for acronyms | Whether upper and lower case matter |
+| `case` | `ignore`, or `exact` for a `text` that is an acronym | Whether upper and lower case matter |
 | `plural` | `true` | Whether the plural of the last word counts too. Only for `text`. |
 | `code` | `false` | Where to look: only in prose (`false`), in prose and inline code (`true`), or only in inline code (`only`) |
 | `examples`, `counterexamples` | | Wordings that the pattern must match, and must not match. Only for `regex`. |
