@@ -22,7 +22,7 @@ SHOWN = "x\\n::add-mask::forged\\n##\\[stop-commands]y\\x1b[2J\\u202e\\U000e0041
 def hostile(repo):
     """Text from a stranger in every place that wutt may quote."""
     repo.write("wutt.yaml", "version: 1\nextends: [strict]\nmatching: {common-word-zipf: 9}\n"
-                            f"per-file-rules: {{{YAML}: {{D101: warn}}}}\n")
+                            f"per-file-rules: {{{YAML.replace('[', '(')}: {{D101: warn}}}}\n")   # a valid pattern
     repo.write("docs/glossary/evil.yaml", f"name: {YAML}\nsummary: {YAML}\nforms: [{YAML}, {{regex: {YAML}}}]\n"
                                           f"reject: [{YAML}, {{regex: '(', examples: [{YAML}]}}]\n")
     repo.write("docs/glossary/old.yaml", f"name: old thing\nsummary: Gone.\nreject: [{YAML}]\ndeprecated: evil\n")

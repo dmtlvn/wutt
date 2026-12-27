@@ -101,6 +101,7 @@ def test_config_errors(repo, text, match):
     ("version: 1\nfix:\n  unfixable:\n    - V101\n    - rejected-from\n",
      "wutt.yaml:5: 'rejected-from' is not a rule, rule name, category or 'all'"),
     ("version: 1\nexclude: [log/, '!']\n", "wutt.yaml:2: exclude: '!' is not a pattern as in .gitignore"),
+    ("version: 1\nexclude: ['[z-a].md']\n", "wutt.yaml:2: exclude: '[z-a].md' is not a pattern as in .gitignore"),
     ("version: 1\ninclude: ['\\']\n", "wutt.yaml:2: include: '\\' is not a pattern as in .gitignore"),
     ("version: 1\nper-file-rules:\n  '!': {O: off}\n",
      "wutt.yaml:2: per-file-rules: '!' is not a pattern as in .gitignore"),
