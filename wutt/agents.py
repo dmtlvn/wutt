@@ -245,7 +245,8 @@ class Antigravity(Agent):
         return 0
 
     def from_project(self, root: Path, path: str) -> str:
-        path = f"../{path}"   # it runs a hook in the folder of its hooks.json
+        # It runs a hook in the folder of its hooks.json. On Windows, a quote after `\` would count as escaped.
+        path = f'"../{path[1:]}' if path.startswith('"') else f"../{path}"
         return path.replace("/", "\\") if os.name == "nt" else path
 
     def hooks_by_event(self, settings: dict) -> dict:

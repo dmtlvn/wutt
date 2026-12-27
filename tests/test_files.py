@@ -318,7 +318,7 @@ def test_the_default_command_is_quoted_or_left_out(tmp_path, monkeypatch, folder
     exe.write_text("#!/bin/sh\n")
     exe.chmod(0o755)
     monkeypatch.setattr(skill.sys, "executable", str(exe.resolve().with_name("python")))
-    assert skill.default_command(tmp_path) == command
+    assert skill.default_command(tmp_path).replace(".EXE", ".exe") == command   # Windows writes it as it likes
 
 
 def test_version_and_unknown_formats(repo):
