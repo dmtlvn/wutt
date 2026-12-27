@@ -1,11 +1,13 @@
 # wutt
 
-wutt is a linter for documentation. It checks the docs against a [glossary](fwd:glossary) of the project's terms. It tells the writer, often an AI agent, where a reader won't be able to follow the text. It looks for two problems:
+**AI agents write docs that people can't follow.** While an agent works, it learns the project's terms and makes up names of its own. Then it writes as if the reader knew them too. The explanations stay behind in the agent's conversation and reasoning, which nobody reads in full. So the docs use terms that they never explain, and no prompt reliably prevents this.
+
+wutt is a linter that exists to solve this problem. It checks the docs against a [glossary](fwd:glossary) of the project's terms. It tells the agent, or any other writer, where a reader won't be able to follow the text. It looks for two mistakes:
 
 - **Unexplained terms.** A page says "each channel has 8 memory banks", but not what a memory bank is or where to read about it. The facts are right, but a new reader can't use them.
 - **Invented names.** An agent writes "IO queue" for a queue that the project calls the DMA queue. Nobody agreed to the new name, and a reader takes it for a second queue.
 
-Style linters don't find these problems. They don't know the project's vocabulary, or what the reader has read so far.
+Style linters don't find these mistakes. They don't know the project's vocabulary, or what the reader has read so far.
 
 ## An example
 
