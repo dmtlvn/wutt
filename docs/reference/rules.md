@@ -135,8 +135,9 @@ Default: `error`. Fix: none.
 
 A broken pattern silently matches nothing, an empty match matches everywhere, and a pattern
 that backtracks badly can stall every check. Patterns that time out are skipped. wutt doesn't
-use a pattern at all if its counts multiply, as in `(?:a{99}){99}`, or if it calls itself or
-another part of itself, as with `(?R)`: a short one like that can use up the computer's memory.
+use a pattern at all if its repeat counts, the numbers in braces, multiply as in `(?:a{99}){99}`,
+or if it calls itself or another part of itself, as with `(?R)`: a short one like that can use
+up the computer's memory.
 
 #### Examples
 
