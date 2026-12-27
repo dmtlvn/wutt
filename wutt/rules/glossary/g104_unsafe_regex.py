@@ -4,11 +4,14 @@ from .. import Rule, rule
 
 @rule("G104", "unsafe-regex", "error", since="0.9.0")
 class UnsafeRegex(Rule):
-    """A regex form doesn't compile, matches the empty string, or hit the time limit.
+    """A regex form doesn't compile, matches the empty string, or could take too much time or memory.
 
     ## Why
     A broken pattern silently matches nothing, an empty match matches everywhere, and a pattern
-    that backtracks badly can stall every check. Patterns that time out are skipped.
+    that backtracks badly can stall every check. Patterns that time out are skipped. wutt doesn't
+    use a pattern at all if its repeat counts, the numbers in braces, multiply as in `(?:a{99}){99}`,
+    or if it calls itself or another part of itself, as with `(?R)`: a short one like that can use
+    up the computer's memory.
 
     ## Examples
     ```files fail
@@ -26,6 +29,15 @@ class UnsafeRegex(Rule):
     summary: The instruction queue that holds data-movement instructions.
     forms:
       - regex: '(DMA)?'
+    --- docs/index.md ---
+    Nothing here.
+    ```
+    ```files fail
+    --- docs/glossary/dma_queue.yaml ---
+    name: DMA queue
+    summary: The instruction queue that holds data-movement instructions.
+    reject:
+      - regex: '(?:(?:I/?O ){99}){99}queues?'
     --- docs/index.md ---
     Nothing here.
     ```

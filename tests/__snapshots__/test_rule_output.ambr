@@ -198,6 +198,24 @@
     }),
   ])
 # ---
+# name: test_rule_output[G104-3]
+  list([
+    dict({
+      'at': 'docs/glossary/dma_queue.yaml:4:1',
+      'details': list([
+      ]),
+      'edits': list([
+      ]),
+      'fingerprint': '1ee90758873421f8',
+      'fix': None,
+      'message': '/(?:(?:I/?O ){99}){99}queues?/: counts such as {9} repeat too much of the pattern.',
+      'term': 'dma_queue',
+      'ways': list([
+        'fix the pattern, and add `examples` for it',
+      ]),
+    }),
+  ])
+# ---
 # name: test_rule_output[G105-1]
   list([
     dict({

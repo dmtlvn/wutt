@@ -9,7 +9,7 @@ Every rule wutt ships, generated from the rule modules by `wutt rule --all --for
 | [G101](#g101-invalid-entry) | invalid-entry | error | — | A glossary entry fails the schema, or its file name isn't a valid term ID. |
 | [G102](#g102-bad-deprecation) | bad-deprecation | error | — | `deprecated` names a term that doesn't exist, or one that is deprecated itself. |
 | [G103](#g103-ambiguous-form) | ambiguous-form | error | — | Two terms share a form, or one term's regex matches another term's form. |
-| [G104](#g104-unsafe-regex) | unsafe-regex | error | — | A regex form doesn't compile, matches the empty string, or hit the time limit. |
+| [G104](#g104-unsafe-regex) | unsafe-regex | error | — | A regex form doesn't compile, matches the empty string, or could take too much time or memory. |
 | [G105](#g105-regex-example-failed) | regex-example-failed | error | — | A regex form misses one of its `examples`, or matches one of its `counterexamples`. |
 | [G106](#g106-reject-conflict) | reject-conflict | error | — | A rejected form matches a form of some term. |
 | [G107](#g107-self-referential-summary) | self-referential-summary | warn | — | A summary uses one of the term's own forms. |
@@ -129,12 +129,15 @@ The example glossary has no shared forms.
 
 ### G104 unsafe-regex
 
-A regex form doesn't compile, matches the empty string, or hit the time limit.
+A regex form doesn't compile, matches the empty string, or could take too much time or memory.
 
 Default: `error`. Fix: none.
 
 A broken pattern silently matches nothing, an empty match matches everywhere, and a pattern
-that backtracks badly can stall every check. Patterns that time out are skipped.
+that backtracks badly can stall every check. Patterns that time out are skipped. wutt doesn't
+use a pattern at all if its repeat counts, the numbers in braces, multiply as in `(?:a{99}){99}`,
+or if it calls itself or another part of itself, as with `(?R)`: a short one like that can use
+up the computer's memory.
 
 #### Examples
 
@@ -158,6 +161,18 @@ name: DMA queue
 summary: The instruction queue that holds data-movement instructions.
 forms:
   - regex: '(DMA)?'
+--- docs/index.md ---
+Nothing here.
+```
+
+Reported:
+
+```text
+--- docs/glossary/dma_queue.yaml ---
+name: DMA queue
+summary: The instruction queue that holds data-movement instructions.
+reject:
+  - regex: '(?:(?:I/?O ){99}){99}queues?'
 --- docs/index.md ---
 Nothing here.
 ```
