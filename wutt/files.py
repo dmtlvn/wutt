@@ -77,10 +77,14 @@ def write_cache(root: Path, name: str, value: Any) -> bool:
     # The hooks of several sessions may run at once, and none of them may read half a file.
     new = path.with_name(f"{path.name}.{os.getpid()}.tmp")
     try:
+        if not path.parent.resolve().is_relative_to(root.resolve()):
+            return False   # the folder may come with a repo, and a symlink in it could lead anywhere
         path.parent.mkdir(parents=True, exist_ok=True)
-        if not ignore.exists():
+        if not os.path.lexists(ignore):
             ignore.write_text("# Written by wutt: this folder is a cache.\n*\n", encoding="utf-8")
-        new.write_text(json.dumps(value, sort_keys=True), encoding="utf-8")
+        new.unlink(missing_ok=True)
+        with new.open("x", encoding="utf-8") as f:   # never through a symlink that is there already
+            f.write(json.dumps(value, sort_keys=True))
         _replace(new, path)
     except OSError:
         return False

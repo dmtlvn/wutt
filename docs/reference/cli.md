@@ -29,7 +29,7 @@ Checks the whole doc set. Some rules need every page, so wutt always reads every
 
 | Option | Effect |
 |---|---|
-| `--fix` | Apply every [safe fix](term:safe_fix), then report what is left. One fix can make another possible, so wutt repeats until none are left, up to 10 rounds. |
+| `--fix` | Apply every [safe fix](term:safe_fix), then report what is left. One fix can make another possible, so wutt repeats until none are left, up to 10 rounds. wutt leaves a file alone if it is outside the project, behind a [symlink](configuration.md#symlinks). |
 | `--unsafe-fixes` | With `--fix` or `--diff`, include each [unsafe fix](term:unsafe_fix) too |
 | `--diff` | Print the first round of fixes as a diff instead of applying them; exits with 1 if there are any |
 | `--select`, `--extend-select`, `--ignore` | Run only these rules, run these too, or don't run these. Each takes codes, names or categories, comma-separated or repeated. |
@@ -121,7 +121,7 @@ The copies that wutt runs are in `plugins`, in wutt's own folder: `~/Library/App
 wutt render [--out DIR]
 ```
 
-Copies the docs folder to `DIR`, by default `build/docs`, without the glossary, and rewrites the term markup. Each run replaces `DIR`, but only if wutt wrote it: wutt refuses a folder that already holds something else, and any folder that contains or overlaps the docs.
+Copies the docs folder to `DIR`, by default `build/docs`, without the glossary, and rewrites the term markup. Each run replaces `DIR`, but only if wutt wrote it: wutt refuses a folder that already holds something else, and any folder that contains or overlaps the docs. It also stops if a [symlink](configuration.md#symlinks) in the docs leads out of the project.
 
 This command is unstable: any release may change what it writes.
 

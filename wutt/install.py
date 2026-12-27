@@ -9,7 +9,7 @@ from typing import Any
 from . import files, skill
 from .agents import Agent, HookEntry, part
 from .config import CONFIG_NAME, Config, ConfigError, load_config
-from .project import load
+from .project import load, make_sure_it_stays
 from .rules import built_in
 
 OLD_MATCHERS = ("Edit|Write", "apply_patch")   # what wutt 0.9 wrote, before the hooks saw shell commands
@@ -20,18 +20,22 @@ def create_config(root: Path, docs: str | None) -> bool:
     path = root / CONFIG_NAME
     is_new = not path.exists()
     if is_new:
+        make_sure_it_stays(path, root)
         config = Config.model_validate({"docs": docs or "docs"})
         files.write(path, f"version: 1\ndocs: {config.docs}\n")
     else:
         config, _ = load_config(path)
         if docs is not None and docs != config.docs:
             raise ConfigError(f"{CONFIG_NAME} exists and its docs folder is '{config.docs}'; change it there")
+    make_sure_it_stays(root / config.glossary_folder, root, config)
     (root / config.glossary_folder).mkdir(parents=True, exist_ok=True)
     return is_new
 
 
 def settings_with_hooks(root: Path, agent: Agent, wutt: str) -> dict:
     """The agent's settings, with wutt's hooks next to those of others."""
+    for path in (root / agent.settings_file, skill.path_in(root / agent.skills)):
+        make_sure_it_stays(path, root)
     settings = _read_agent_settings(root, agent)
     try:
         by_event = agent.hooks_by_event(settings)
