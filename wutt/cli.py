@@ -534,7 +534,7 @@ def render_cmd(out: Annotated[Path, typer.Option("--out", "-o", help="Output fol
     facts = _load(config)
     problem = f"it {OUTSIDE}" if leads_out(out, facts.root, facts.config) else unsafe_target(facts, out.resolve())
     if problem:
-        _fail(f"won't write to {out}: {problem}")
+        _fail(f"won't write to {out.as_posix()}: {problem}")
     if found := from_elsewhere(facts):
         it = "it" if len(found) == 1 else "each"
         _fail(f"won't publish {', '.join(found)}: {it} {OUTSIDE}. Replace {it} with a copy, or remove {it}.")
