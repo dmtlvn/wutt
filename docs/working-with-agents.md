@@ -39,7 +39,7 @@ This adds hooks for three events and one permission to `.claude/settings.json`, 
 }
 ```
 
-Both the hooks and the skill run wutt. If wutt is installed inside the project, for example in `.venv`, `wutt init` writes that path instead of the bare name. Otherwise `wutt` has to be on the `PATH` of the shell Claude Code starts. `--command` sets it by hand, as in `wutt init --agent claude --command tools/venv/bin/wutt`.
+Both the hooks and the skill run wutt. If wutt is installed inside the project, for example in `.venv`, `wutt init` writes that path instead of the bare name. Otherwise `wutt` has to be on the `PATH` of the shell Claude Code starts. `--command` sets it by hand, as in `wutt init --agent claude --command tools/venv/bin/wutt`. Write it as you would in a shell, with quotes if the path contains spaces.
 
 ## Setting up Codex
 
