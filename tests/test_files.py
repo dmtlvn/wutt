@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 from conftest import LONG, Repo
 
-from wutt import files, render
+from wutt import files, render, words
 from wutt.config import ConfigError
 from wutt.files import recall, remember
 
@@ -143,22 +143,65 @@ def test_remembering_replaces_a_file_in_one_step_and_deletes_only_its_own(repo, 
         remember(repo.root, "notes", f"../{i}", i, 3)     # a key comes from outside, and must not lead out of the folder
     repo.write(".wutt/cache/notes/mine.json", "{}")
     remember(repo.root, "notes", "../5", 5, 3)
-    assert [recall(repo.root, "notes", f"../{i}") for i in range(6)] == [None, None, None, 3, 4, 5]
+    assert [recall(repo.root, "notes", f"../{i}", int) for i in range(6)] == [None, None, None, 3, 4, 5]
     assert len(list(folder.iterdir())) == 4 and (folder / "mine.json").is_file()
-    assert recall(repo.root, "notes", None) is None
+    assert recall(repo.root, "notes", None, int) is None
 
     def stopped(*args):
         raise KeyboardInterrupt
     monkeypatch.setattr("os.replace", stopped)
     with pytest.raises(KeyboardInterrupt):
         remember(repo.root, "notes", "../5", "half", 3)
-    assert recall(repo.root, "notes", "../5") == 5        # whoever reads now gets the old value, not half a file
+    assert recall(repo.root, "notes", "../5", int) == 5        # whoever reads now gets the old value, not half a file
 
 
 def test_the_cache_ignores_itself_in_git(repo):
     files.write_cache(repo.root, "x.json", [1])
     assert repo.read(".wutt/.gitignore").splitlines()[-1] == "*"
-    assert files.read_cache(repo.root, "x.json") == [1] and files.read_cache(repo.root, "y.json") is None
+    assert files.read_cache(repo.root, "x.json", list[int]) == [1]
+    assert files.read_cache(repo.root, "y.json", list[int]) is None
+
+
+@pytest.mark.parametrize("text", ['[1]', '"x"', '5', 'null', '{"a": 5}', '{"docs/a.md": [[1]]}', '{"docs/a.md": 5}', "[" * 50_000, '{"a": NaN}',
+                                  '{"made_by": 1}', '{"for": "x", "plurals": {"tiler": 5}, "zipf": {"tiler": "x"}}'])
+def test_a_planted_cache_of_any_form_stops_nothing(repo, monkeypatch, text):
+    """A list instead of an object ended the hooks and even `wutt check` with a traceback."""
+    repo.write("docs/a.md", "The [x](term:nope) and [b](b.md).\n")   # an error and a warning
+
+    def hook(event, tool):
+        return repo.cli("hook", "claude", "--event", event, stdin=json.dumps({
+            "cwd": str(repo.root), "session_id": "s1", "tool_name": tool, "duration_ms": 50, "tool_use_id": "t1",
+            "tool_input": {"file_path": "docs/a.md", "command": "echo"}}))
+    events = [("pre-shell", "Bash"), ("post-edit", "Bash"), ("post-edit", "Write"), ("stop", "")]
+    for event in events:                                   # so there is one of each file
+        hook(*event)
+    planted = [p for p in (repo.root / ".wutt/cache").rglob("*.json")]
+    assert {"seen.json", "errors.json", "files.json"} <= {p.name for p in planted} and len(planted) > 5
+    for path in (*planted, repo.root / ".wutt/cache/words.json", files.home() / "words.json"):
+        path.write_text(text, encoding="utf-8")
+    for name, value in (("_PLURALS", {}), ("_ZIPF", {})):  # as in a new process
+        monkeypatch.setattr(words, name, value)
+    assert repo.cli("check").output.count("R101") == 1
+    for event in events:
+        for path in planted:
+            path.write_text(text, encoding="utf-8")
+        res = hook(*event)
+        assert "Traceback" not in res.output and res.exit_code in (0, 2), res.output
+        assert event != ("post-edit", "Write") or ("R101" in res.output and "R104" in res.output)
+
+
+def test_a_project_cannot_bring_answers_about_words(repo, monkeypatch):
+    """With a high frequency for a term in the cache of the project, wutt took it for an ordinary word, and no longer
+    reported it."""
+    repo.write("docs/a.md", "The tiler is late.\n")
+    assert "O101" in repo.codes()
+    saved = json.loads((files.home() / "words.json").read_text(encoding="utf-8"))
+    assert saved["zipf"]["tiler"] < 3 and "tilers" in saved["plurals"]["tiler"]
+    for made_by in ("for", "made_by"):
+        repo.write(".wutt/cache/words.json", json.dumps({made_by: saved["made_by"], "plurals": {}, "zipf": {"tiler": 7}}))
+        for name in ("_PLURALS", "_ZIPF"):
+            monkeypatch.setattr(words, name, {})
+        assert "O101" in repo.codes()
 
 
 # -- a project that isn't there -----------------------------------------------------------

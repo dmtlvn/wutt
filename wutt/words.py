@@ -1,10 +1,11 @@
 """What wutt knows about English words: their plurals, and how common they are.
 
-Finding out is slow, so the answers are kept in the project's cache.
+Finding out is slow, so the answers are kept in a file in the user's home.
 """
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from importlib.metadata import version
 from pathlib import Path
 
@@ -79,20 +80,33 @@ def _sources() -> str:
     return f"wutt {__version__}, inflect {version('inflect')}"
 
 
-def load_word_cache(root: Path) -> None:
-    data = files.read_cache(root, "words.json")
-    try:
-        if data["for"] != _sources():
-            return
-        _PLURALS.update(data.get("plurals", {}))
-        _ZIPF.update(data.get("zipf", {}))
-    except (AttributeError, KeyError, TypeError, ValueError):   # no cache yet, or not one that wutt wrote
-        pass
+@dataclass
+class _Saved:
+    made_by: str
+    plurals: dict[str, list[str]]
+    zipf: dict[str, float]
 
 
-def save_word_cache(root: Path) -> None:
+MOST_SAVED = 20_000   # words of each kind: enough for many projects, and read in a few milliseconds
+
+
+def _cache() -> Path:
+    """The answers depend only on the words, so all projects share them. A project mustn't bring its own: with a wrong
+    frequency for a term, wutt would no longer look for it in plain text (ADR 0037)."""
+    return files.home() / "words.json"
+
+
+def load_word_cache() -> None:
+    saved = files.read_json(_cache(), _Saved)
+    if saved and saved.made_by == _sources():
+        _PLURALS.update(saved.plurals)
+        _ZIPF.update(saved.zipf)
+
+
+def save_word_cache() -> None:
     global _PLURALS_DIRTY, _ZIPF_DIRTY
     if not (_PLURALS_DIRTY or _ZIPF_DIRTY):
         return
-    if files.write_cache(root, "words.json", {"for": _sources(), "plurals": _PLURALS, "zipf": _ZIPF}):
+    saved = _Saved(_sources(), dict([*_PLURALS.items()][-MOST_SAVED:]), dict([*_ZIPF.items()][-MOST_SAVED:]))
+    if files.write_json(_cache(), vars(saved)):   # the latest words are at the end of each
         _PLURALS_DIRTY = _ZIPF_DIRTY = False

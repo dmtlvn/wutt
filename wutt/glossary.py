@@ -127,7 +127,7 @@ class Glossary:
 def load_glossary(folder: Path, root: Path, common_word_zipf: float = 3.0, regex_timeout: float = 0.05) -> Glossary:
     terms: dict[str, Term] = {}
     problems: list[Problem] = []
-    load_word_cache(root)
+    load_word_cache()
     for path in sorted(p for suffix in ENTRY_FILES for p in folder.glob(f"*{suffix}")):
         rel = path.relative_to(root).as_posix() if path.is_relative_to(root) else str(path)
         term = _read_entry(path, rel)
@@ -137,7 +137,7 @@ def load_glossary(folder: Path, root: Path, common_word_zipf: float = 3.0, regex
         else:
             problems += term
     glossary = Glossary(terms, problems, regex_timeout)
-    save_word_cache(root)   # now, because building the matchers looks up the plurals
+    save_word_cache()   # now, because building the matchers looks up the plurals
     return glossary
 
 

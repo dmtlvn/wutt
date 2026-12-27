@@ -17,8 +17,7 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
-import typer
-
+from . import files
 from .files import docs_files
 
 SOURCE = "source"         # the folder with the copy, for each plugin
@@ -57,7 +56,7 @@ class Registered:
 
 def home() -> Path:
     """It must be outside every project. A repository could otherwise bring plugins that are registered already."""
-    return Path(typer.get_app_dir("wutt")) / "plugins"
+    return files.home() / "plugins"
 
 
 def read(path: Path) -> Plugin:

@@ -13,6 +13,9 @@ import time
 from pathlib import Path
 from typing import Any
 
+import typer
+from pydantic import TypeAdapter
+
 CACHE = ".wutt/cache"
 NEVER_DOCS = {".git", ".wutt", "node_modules"}
 OURS = re.compile(r"[0-9a-f]{40}\.json")   # a file that `remember` wrote
@@ -58,12 +61,26 @@ def _never_docs(folder: Path) -> bool:
     return folder.name in NEVER_DOCS or (folder / "pyvenv.cfg").is_file()
 
 
-def read_cache(root: Path, name: str) -> Any:
-    """A value from .wutt/cache, or None. JSON only: the folder may come with a repo nobody has reviewed (ADR 0036)."""
+def home() -> Path:
+    """The folder for what wutt keeps for a user. It is outside every project, so no repository can bring its own."""
+    return Path(typer.get_app_dir("wutt"))
+
+
+def read_json(path: Path, form: Any) -> Any:
+    """What a file of wutt's own holds, or None if it isn't JSON of this form, such as `dict[str, list[str]]`."""
     try:
-        return json.loads((root / CACHE / name).read_text(encoding="utf-8"))
+        return TypeAdapter(form).validate_json(path.read_bytes(), strict=True)
     except (OSError, ValueError):
         return None
+
+
+def read_cache(root: Path, name: str, form: Any) -> Any:
+    """A value of this form from .wutt/cache, or None.
+
+    JSON only: the folder may come with a repo nobody has reviewed (ADR 0036). So nothing that decides what wutt reports
+    about the docs may stand here, only what the hooks have already told somebody.
+    """
+    return read_json(root / CACHE / name, form)
 
 
 def write_cache(root: Path, name: str, value: Any) -> bool:
@@ -74,14 +91,23 @@ def write_cache(root: Path, name: str, value: Any) -> bool:
     """
     path = root / CACHE / name
     ignore = root / ".wutt" / ".gitignore"
-    # The hooks of several sessions may run at once, and none of them may read half a file.
-    new = path.with_name(f"{path.name}.{os.getpid()}.tmp")
     try:
         if not path.parent.resolve().is_relative_to(root.resolve()):
             return False   # the folder may come with a repo, and a symlink in it could lead anywhere
         path.parent.mkdir(parents=True, exist_ok=True)
         if not os.path.lexists(ignore):
             ignore.write_text("# Written by wutt: this folder is a cache.\n*\n", encoding="utf-8")
+    except OSError:
+        return False
+    return write_json(path, value)
+
+
+def write_json(path: Path, value: Any) -> bool:
+    """Store a value in a file of wutt's own, and say whether that worked."""
+    # The hooks of several sessions may run at once, and none of them may read half a file.
+    new = path.with_name(f"{path.name}.{os.getpid()}.tmp")
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
         new.unlink(missing_ok=True)
         with new.open("x", encoding="utf-8") as f:   # never through a symlink that is there already
             f.write(json.dumps(value, sort_keys=True))
@@ -101,9 +127,9 @@ def _replace(new: Path, path: Path) -> None:
     os.replace(new, path)
 
 
-def recall(root: Path, name: str, key: str | None) -> Any:
-    """What `remember` stored last under this key, or None."""
-    return None if key is None else read_cache(root, f"{name}/{_file_of(key)}")
+def recall(root: Path, name: str, key: str | None, form: Any) -> Any:
+    """What `remember` stored last under this key, or None if there is nothing of this form."""
+    return None if key is None else read_cache(root, f"{name}/{_file_of(key)}", form)
 
 
 def remember(root: Path, name: str, key: str, value: Any, limit: int) -> bool:

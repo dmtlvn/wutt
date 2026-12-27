@@ -231,7 +231,7 @@ class Antigravity(Agent):
         config = find_config(call.cwd)
         if tell and not hold and config is not None:
             session = str(call.session or "unknown")   # conversations without an ID share one, so each one can end
-            told = recall(config.parent, "told", session) if call.held_before else None
+            told = recall(config.parent, "told", session, str) if call.held_before else None
             noted = remember(config.parent, "told", session, tell, MAX_SESSIONS)
             if told != tell and (noted or not call.held_before):   # else nothing would end this
                 hold = ("wutt: you can stop now, but the user can't see the following message from wutt. End with a "

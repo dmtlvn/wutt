@@ -1,6 +1,8 @@
 import json
 
-from wutt import words
+from conftest import set_home
+
+from wutt import files, words
 from wutt.glossary import load_glossary
 
 
@@ -88,8 +90,9 @@ def test_word_cache_is_written_and_read_back(tmp_path, monkeypatch):
         for name, value in (("_PLURALS", {}), ("_ZIPF", {}), ("_PLURALS_DIRTY", False), ("_ZIPF_DIRTY", False)):
             monkeypatch.setattr(words, name, value)
     cold()
+    set_home(monkeypatch, tmp_path)
     glossary(tmp_path, t="name: tiler\nsummary: s\n")
-    cache = tmp_path / ".wutt/cache/words.json"
+    cache = files.home() / "words.json"
     data = json.loads(cache.read_text())
     assert "tilers" in data["plurals"]["tiler"] and data["zipf"]["tiler"] < 3
     cold()
@@ -99,7 +102,7 @@ def test_word_cache_is_written_and_read_back(tmp_path, monkeypatch):
     assert not tiler.detect and tiler.matches("two tilerz")   # the cached answers win
     assert not cache.read_text().count("tilers")              # nothing new to save, so the file is left alone
     cold()
-    cache.write_text(json.dumps(cached | {"for": "wutt 0.9.0"}))   # another version may have answered differently
+    cache.write_text(json.dumps(cached | {"made_by": "wutt 0.9.0"}))   # another version may have answered differently
     assert forms(glossary(tmp_path, t="name: tiler\nsummary: s\n"), "t")["tiler"].detect
     cold()
     cache.write_text("{not json")
