@@ -12,7 +12,7 @@ import time
 from pathlib import Path
 
 from .config import CONFIG_NAME, ConfigError, load_config
-from .files import git, place_of, read_cache, write_cache
+from .files import committed, read_cache, write_cache
 from .glossary import ENTRY_FILES
 from .project import discover, folders
 
@@ -106,9 +106,7 @@ def _folder_changed_at(path: Path) -> float:
 
 def _written_here(root: Path, paths: list[Path]) -> list[Path]:
     """Leave out the files that are now as in the last commit: `git pull` brought them, and nobody here wrote them."""
-    top = git(root, "rev-parse", "--show-toplevel")
-    status = git(root, "status", "--porcelain", "-z", "--no-renames", "--untracked-files=all")
-    if top is None or status is None:
+    last = committed(root, "HEAD", paths)
+    if last is None:
         return paths
-    differ = {Path(top.strip()).resolve() / line[3:] for line in status.split("\0") if line}
-    return [p for p in paths if place_of(p) in differ or p.resolve() in differ]
+    return [p for p in paths if last.get(p) != (p.read_bytes().replace(b"\r\n", b"\n") if p.is_file() else None)]

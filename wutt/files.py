@@ -133,10 +133,44 @@ def _modified(path: Path) -> float:
         return 0.0
 
 
-def git(root: Path, *args: str) -> str | None:
-    """What a Git command prints when it runs in this folder, or None if it fails or there is no Git."""
+def git(root: Path, *args: str, asks: bytes = b"") -> bytes | None:
+    """What a Git command prints when it runs in this folder and reads `asks`, or None if it fails or there is no Git.
+
+    The repository's settings may come from a stranger, because an archive can contain a `.git`, and a clone a folder
+    that Git takes for one. They can name programs, which Git runs above all when it looks at the working files, as
+    `git status` does. So use only commands that read what is committed. Fetching something that this clone lacks may
+    run a program, too, and is turned off: the first setting is for newer versions of Git, the second for all others.
+    """
+    env = {**os.environ, "GIT_NO_LAZY_FETCH": "1", "GIT_ALLOW_PROTOCOL": "none"}
     try:
-        return subprocess.run(["git", "-C", str(root), *args], capture_output=True,  # noqa: S603, S607
-                              encoding="utf-8", timeout=10, check=True).stdout
-    except (OSError, subprocess.SubprocessError, UnicodeDecodeError):
+        return subprocess.run([_program("git"), "-C", str(root), *args], input=asks, env=env,  # noqa: S603
+                              capture_output=True, timeout=10, check=True).stdout
+    except (OSError, subprocess.SubprocessError):
         return None
+
+
+def _program(name: str) -> str:
+    """A program by its full path. Windows would first look for it in the current folder, which may be the project."""
+    file = f"{name}.exe" if os.name == "nt" else name
+    for folder in map(Path, os.get_exec_path()):
+        if folder.is_absolute() and (folder / file).is_file() and os.access(folder / file, os.X_OK):
+            return str(folder / file)
+    raise FileNotFoundError(name)
+
+
+def committed(root: Path, commit: str, paths: list[Path]) -> dict[Path, bytes] | None:
+    """What a commit has under these paths, with plain newlines and without what it lacks, or None without Git."""
+    top = root.resolve()
+    names = {p: Path(os.path.relpath(p.resolve(), top)).as_posix() for p in paths}   # Git has no text for a symlink
+    asked = [p for p in paths if "\n" not in names[p]]                               # and it reads one name per line
+    told = git(root, "cat-file", "--batch", asks="".join(f"{commit}:./{names[p]}\n" for p in asked).encode())
+    if told is None:
+        return None
+    found, at = {}, 0
+    for p in asked:   # for each, a line that ends in the size of the text, then the text and a newline
+        text = told.index(b"\n", at) + 1
+        line, at = told[at:text].split(), text
+        if line[-1].isdigit():   # else the commit has no such text
+            at += int(line[-1]) + 1
+            found[p] = told[text:at - 1].replace(b"\r\n", b"\n")
+    return found

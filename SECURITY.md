@@ -10,7 +10,7 @@ wutt has one maintainer, so please allow a few days for an answer. A fix goes in
 
 wutt runs on files that somebody else may have written, such as the docs in a pull request. These shouldn't be able to do harm, so please report it if:
 
-- a page, a term entry, `wutt.yaml` or the cache in `.wutt/` can make wutt run code, apart from the plugins that you registered or installed
+- a page, a term entry, `wutt.yaml`, the cache in `.wutt/` or a repository's own Git settings can make wutt run code, apart from the plugins that you registered or installed
 - wutt changes, deletes or publishes a file that it has no business with, for example through a symlink
 - text from a page or a term entry can add lines to wutt's output that look like its own, or hide something in it
 - a page or a term entry can keep wutt busy for minutes or use up the computer's memory, for example with a regular expression
