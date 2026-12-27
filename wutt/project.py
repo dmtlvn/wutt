@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import posixpath
 from collections.abc import Callable, Iterable
 from pathlib import Path
@@ -15,12 +16,45 @@ from .glossary import ENTRY_FILES, load_glossary
 from .parse import PAGES, Page, is_page_name, parse_page
 from .rules import RuleSet
 
+OUTSIDE = "leads out of the project through a symlink"
 HIDDEN = ".*/"   # folders such as .github and .claude: rarely docs, but a project may want them
 
 
 def folders(root: Path, config: Config) -> tuple[Path, Path]:
     """The docs folder and the glossary folder."""
     return (root / config.docs).resolve(), (root / config.glossary_folder).resolve()
+
+
+class LeadsOut(ConfigError):
+    """wutt would have to write to a place outside the project, to which only a symlink leads."""
+
+
+def leads_out(path: Path, root: Path, config: Config | None = None) -> bool:
+    """Whether a path in a project is really somewhere else, because of a symlink on the way.
+
+    Somebody else may have made the symlink, so wutt reads what is there, but never changes or publishes it. The Git
+    repository around the project belongs to it, because docs often link to a README there. So does a docs or glossary
+    folder elsewhere that `wutt.yaml` names, where everybody can see it.
+    """
+    named = [Path(os.path.normpath(root / f)) for f in ((config.docs, config.glossary_folder) if config else ())]
+    top = _repository(root)
+    ours = [(top, top.resolve()), *((f, f.resolve()) for f in named if not f.is_relative_to(top))]
+    place, real = Path(os.path.abspath(path)), path.resolve()
+    return any(place.is_relative_to(f) for f, _ in ours) and not any(real.is_relative_to(f) for _, f in ours)
+
+
+def _repository(root: Path) -> Path:
+    """The Git repository that a project is in, or else the project. Some people have one for their whole home."""
+    home = Path(os.path.expanduser("~"))
+    around = (d for d in [root, *root.parents] if d not in (home, *home.parents))
+    return next((d for d in around if (d / ".git").exists()), root)
+
+
+def make_sure_it_stays(path: Path, root: Path, config: Config | None = None) -> None:
+    """Stop before wutt writes to a path that leads out of the project."""
+    if leads_out(path, root, config):
+        rel = Path(os.path.relpath(path, root)).as_posix()
+        raise LeadsOut(f"{rel} {OUTSIDE}, so wutt doesn't write there.")
 
 
 def discover(root: Path, config: Config) -> dict[str, Path]:
@@ -62,7 +96,7 @@ def locate(config_path: Path | None = None, start: Path | None = None) -> tuple[
     path = config_path or find_config((start or Path.cwd()).resolve())
     if path is None:
         raise ConfigError(f"No {CONFIG_NAME} found in this folder or its parents. Run `wutt init`.")
-    path = path.resolve()
+    path = files.place_of(path)   # a symlink keeps its own, or wutt would work on another project
     root = path.parent
     config, lines = load_config(path)
     for key, folder in (("docs", config.docs), ("glossary", config.glossary)):   # a typo must not pass as clean docs

@@ -13,7 +13,7 @@ from .files import docs_files
 from .glossary_page import anchor, html_page, markdown_page
 from .markup import address, unwrap_edit
 from .parse import TAGGED, Link
-from .project import folders
+from .project import folders, leads_out
 
 MARK = ".wutt-render"   # marks a folder that wutt wrote, and so may replace
 
@@ -58,9 +58,23 @@ def unsafe_target(facts: Facts, out: Path) -> str | None:
     return None
 
 
+def from_elsewhere(facts: Facts) -> list[str]:
+    """The files that wutt would publish although they aren't in the project, or the docs folder if it isn't either.
+
+    One of them may hold a secret.
+    """
+    docs, term_entries = folders(facts.root, facts.config)
+    name = facts.config.docs_folder
+    if leads_out(facts.root / name, facts.root, facts.config):
+        return [name]
+    links = (posixpath.join(name, p.relative_to(docs).as_posix()) for p in docs_files(docs)
+             if p.is_symlink() and term_entries not in p.parents)
+    return [rel for rel in links if leads_out(facts.root / rel, facts.root, facts.config)]
+
+
 def render(facts: Facts, out: Path) -> list[Path]:
     """Copy the docs folder to `out`, rewriting term markup, and add a generated glossary page."""
-    if problem := unsafe_target(facts, out):
+    if problem := unsafe_target(facts, out) or ", ".join(from_elsewhere(facts)):
         raise ValueError(f"{out}: {problem}")
     if out.exists():
         shutil.rmtree(out)

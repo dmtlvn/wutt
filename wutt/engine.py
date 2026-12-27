@@ -15,6 +15,7 @@ from .config import LEFT_OUT, CheckError, Settings
 from .diagnostics import OFF, Diagnostic, plural, replace_spans
 from .facts import Facts
 from .parse import Marker
+from .project import leads_out
 from .rules import MarkerRule, Rule, RuleSet, original
 from .text import normalise
 
@@ -151,14 +152,11 @@ def _doc_rel(facts: Facts, rel: str) -> str | None:
 
 def apply_fixes(facts: Facts, settings: Settings, result: Result, unsafe: bool, write: bool) -> tuple[int, str]:
     """Apply safe fixes (and unsafe ones if asked) of the reported diagnostics. Returns (count, diff)."""
-    allowed = {"safe", "unsafe"} if unsafe else {"safe"}
-    by_file: dict[str, list[Diagnostic]] = defaultdict(list)
-    for d in result.diagnostics:
-        if d.edits and d.fix in allowed and not settings.unfixable(settings.rules[d.code]):
-            by_file[d.file].append(d)
     total, diff = 0, []
-    for rel, group in sorted(by_file.items()):
+    for rel, group in sorted(_fixable(settings, result, unsafe).items()):
         path = facts.root / rel
+        if leads_out(path, facts.root, facts.config):
+            continue
         before = files.read(path)
         after, n = apply_edits(before, group)
         total += n
@@ -166,6 +164,21 @@ def apply_fixes(facts: Facts, settings: Settings, result: Result, unsafe: bool, 
         if write and n:
             files.write(path, after)
     return total, "".join(diff)
+
+
+def left_alone(facts: Facts, settings: Settings, result: Result, unsafe: bool) -> list[str]:
+    """The files that `apply_fixes` doesn't touch although it could fix something, because they are elsewhere."""
+    return [rel for rel in sorted(_fixable(settings, result, unsafe))
+            if leads_out(facts.root / rel, facts.root, facts.config)]
+
+
+def _fixable(settings: Settings, result: Result, unsafe: bool) -> dict[str, list[Diagnostic]]:
+    allowed = {"safe", "unsafe"} if unsafe else {"safe"}
+    by_file: dict[str, list[Diagnostic]] = defaultdict(list)
+    for d in result.diagnostics:
+        if d.edits and d.fix in allowed and not settings.unfixable(settings.rules[d.code]):
+            by_file[d.file].append(d)
+    return by_file
 
 
 def apply_edits(source: str, diags: list[Diagnostic]) -> tuple[str, int]:

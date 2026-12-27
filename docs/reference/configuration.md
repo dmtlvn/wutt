@@ -65,6 +65,12 @@ fix:
 
 Unknown keys, unknown rules, unknown options, invalid values, and a `docs` or `glossary` folder that doesn't exist are errors, reported with their line, and `wutt` exits with 2.
 
+### Symlinks
+
+A page, a [term entry](term:term_entry) or any other file in the docs folder may be a symlink, for example to the README of the project. wutt checks the file that it leads to, and `wutt check --fix` changes that file.
+
+If a symlink leads out of the project, wutt still checks the page, but never changes it. `wutt check --fix` and `wutt term` say which files they left alone, and `wutt render` stops, because it would publish a file from elsewhere on your computer. The Git repository around `wutt.yaml` counts as the project, and so does a `docs` or `glossary` folder elsewhere that `wutt.yaml` names. If `wutt.yaml` itself is a symlink, the project is the folder that the symlink is in.
+
 ### Folders that wutt skips
 
 Some folders inside the docs folder never hold docs, which matters most with `docs: .`, where the docs folder is the whole project. wutt never reads `node_modules`, Python virtual environments, `.git` or `.wutt`. It also skips every other folder whose name starts with a dot. To read one of those, bring it back in `exclude`:

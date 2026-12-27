@@ -453,7 +453,7 @@ def test_rename_names_the_links_it_could_not_update(repo):
     repo.write("docs/a.md", "The [tiler](term:tiler).\n\nThe [tiler](term\\:tiler).\n")
     res = repo.cli("term", "rename", "tiler", "splitter")
     assert res.exit_code == 1 and "Renamed tiler to splitter: 1 link updated." in res.output
-    assert "1 link still names tiler, so change it by hand: docs/a.md:3" in res.output
+    assert "1 place still names tiler, so change it by hand: docs/a.md:3" in res.output
 
 
 def test_export_json_has_a_version(repo):

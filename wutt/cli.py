@@ -20,11 +20,11 @@ from . import __version__, files, hooks, install, registry, ruledocs, schema, sk
 from .agents import AGENTS, Agent
 from .config import CONFIG_NAME, CheckError, ConfigError, Settings, find_config
 from .diagnostics import ERROR, FORMATTERS, JSON_VERSION, plural
-from .engine import Result, apply_fixes, run
+from .engine import Result, apply_fixes, left_alone, run
 from .facts import Facts
 from .glossary import TERM_ID, by_name
-from .project import load, load_rules, locate
-from .render import render, unsafe_target
+from .project import OUTSIDE, LeadsOut, leads_out, load, load_rules, locate, make_sure_it_stays
+from .render import from_elsewhere, render, unsafe_target
 from .rules import RuleSet, built_in
 from .text import LONGEST, one_line
 
@@ -143,6 +143,11 @@ def _only(result: Result, keep) -> Result:
     return Result([d for d in result.diagnostics if keep(d.file)], [(d, m) for d, m in result.ignored if keep(d.file)])
 
 
+def _say_what_is_left(rels: list[str]) -> None:
+    for rel in rels:
+        _say(f"wutt: {rel} {OUTSIDE}, so wutt left it alone.", err=True)
+
+
 def _doc_rel(facts: Facts, path: Path) -> str | None:
     p = files.place_of(path)
     if not p.exists():
@@ -182,6 +187,7 @@ def check(paths: Annotated[Optional[list[Path]], typer.Argument(help="Only repor
         n, text = apply_fixes(facts, settings, result, unsafe=unsafe_fixes, write=False)
         typer.echo(text, nl=False)
         typer.echo(f"Would fix {plural(n, 'problem')}.", err=True)
+        _say_what_is_left(left_alone(facts, settings, result, unsafe_fixes))
         raise typer.Exit(1 if n else 0)
     if fix:
         total = 0
@@ -197,6 +203,7 @@ def check(paths: Annotated[Optional[list[Path]], typer.Argument(help="Only repor
             typer.echo(f"wutt: fixes were still changing the docs after {FIX_ROUNDS} rounds; please report this.",
                        err=True)
         typer.echo(f"Fixed {plural(total, 'problem')}.", err=True)
+        _say_what_is_left(left_alone(facts, settings, result, unsafe_fixes))
     diags = result.diagnostics
     if statistics:
         rows = result.statistics()
@@ -472,7 +479,7 @@ def term_new(term_id: Annotated[str, typer.Argument(help="The new term's ID, e.g
         data["reject"] = list(reject)
     try:
         path = term_edits.create(facts, term_id, data)
-    except term_edits.UnreadableEntry as e:
+    except (term_edits.UnreadableEntry, LeadsOut) as e:
         _fail(str(e))
     except ValidationError as e:
         _fail("; ".join(err["msg"] for err in e.errors()))
@@ -490,11 +497,11 @@ def term_rename(old: Annotated[str, typer.Argument(help="The current ID")],
         _fail(f"'{new}' already exists or isn't a valid ID")
     try:
         changed = term_edits.rename(facts, old, new)
-    except term_edits.UnreadableEntry as e:
+    except (term_edits.UnreadableEntry, LeadsOut) as e:
         _fail(str(e))
     typer.echo(f"Renamed {old} to {new}: {plural(changed, 'link')} updated.")
     if left := term_edits.still_named(_load(config), old):
-        _say(f"wutt: {plural(len(left), 'link')} still {'names' if len(left) == 1 else 'name'} {old}, so change "
+        _say(f"wutt: {plural(len(left), 'place')} still {'names' if len(left) == 1 else 'name'} {old}, so change "
                    f"{'it' if len(left) == 1 else 'them'} by hand: {', '.join(left)}", err=True)
         raise typer.Exit(1)
 
@@ -509,7 +516,10 @@ def term_deprecate(term_id: Annotated[str, typer.Argument(help="The term to reti
         _fail(f"no term '{term_id}'")
     if by is not None and by not in facts.terms:
         _fail(f"no term '{by}'")
-    term_edits.deprecate(facts.terms[term_id].path, by)
+    try:
+        term_edits.deprecate(facts, facts.terms[term_id], by)
+    except LeadsOut as e:
+        _fail(str(e))
     typer.echo(f"Deprecated {term_id}" + (f" in favour of {by}." if by else "."))
 
 
@@ -522,9 +532,12 @@ def render_cmd(out: Annotated[Path, typer.Option("--out", "-o", help="Output fol
                config: ConfigOpt = None):
     """Write the docs as standard Markdown or HTML, with a glossary page. Unstable: any release may change it."""
     facts = _load(config)
-    problem = unsafe_target(facts, out.resolve())
+    problem = f"it {OUTSIDE}" if leads_out(out, facts.root, facts.config) else unsafe_target(facts, out.resolve())
     if problem:
         _fail(f"won't write to {out}: {problem}")
+    if found := from_elsewhere(facts):
+        it = "it" if len(found) == 1 else "each"
+        _fail(f"won't publish {', '.join(found)}: {it} {OUTSIDE}. Replace {it} with a copy, or remove {it}.")
     written = render(facts, out.resolve())
     typer.echo(f"Wrote {plural(len(written), 'file')} to {out}.")
 
@@ -711,6 +724,11 @@ def skill_install(folder: Annotated[Optional[Path], typer.Option("--dir", help="
     """Write the skill to DIR/wutt/SKILL.md, replacing an earlier copy."""
     facts = _load(config)
     for target in [folder] if folder else skill.installed(facts.root):
+        if not folder:   # else the user has named the place
+            try:
+                make_sure_it_stays(skill.path_in(target), facts.root, facts.config)
+            except LeadsOut as e:
+                _fail(str(e))
         with _writing(skill.path_in(target)):
             path = skill.install(facts, target, command or skill.default_command(facts.root))
         typer.echo(f"Wrote {path}.")
