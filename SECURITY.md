@@ -14,6 +14,7 @@ wutt runs on files that somebody else may have written, such as the docs in a pu
 - wutt changes, deletes or publishes a file that it has no business with, for example through a symlink
 - text from a page or a term entry can add lines to wutt's output that look like its own, or hide something in it
 - a page or a term entry can keep wutt busy for minutes or use up the computer's memory, for example with a regular expression
+- a file that comes with a repository, such as the cache in `.wutt/`, can keep `wutt check` from reporting a problem that the settings and the ignore markers don't exempt
 
 ## What isn't one
 

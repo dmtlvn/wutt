@@ -42,6 +42,7 @@
 - A term whose name has several hundred digits ended every command with a traceback.
 - `wutt config schema --glossary` didn't allow a plain string under `forms` and `reject`.
 - `wutt term rename` missed reference-style links, such as `[tiler][t]` with `[t]: term:tiler`, and still said that all was well. It now updates them, and names any link that it can't update.
+- **A repository could hide problems from wutt with a `.wutt/cache` of its own.** With a wrong word frequency in it, wutt took a term for an ordinary word and no longer reported it. Word frequencies and plurals are now in your home folder, where all projects share them. A cache with something unexpected in it also ended `wutt check` with a traceback and turned the agent hooks off, and is now ignored.
 - After an upgrade, wutt could go on using word frequencies and plurals that an older version had saved in `.wutt/cache`, and so give another result than CI.
 - An exception in a project's own rule, or in wutt itself, turned the agent hooks off without a word, and `wutt check` ended with 1, as if the docs had errors. The hooks now tell the agent or you that there was no check, and `wutt check` ends with 2 and names the rule and the line. See [ADR 0026](docs/adr/0026-when-wutt-fails.md).
 - When the hooks of several sessions ran at the same moment, one could overwrite what another had noted, and an agent could then finish with errors in the docs. Each session now has files of its own.

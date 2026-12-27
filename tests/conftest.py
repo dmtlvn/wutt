@@ -68,7 +68,7 @@ class Repo:
 
 
 def set_home(monkeypatch, folder: Path) -> None:
-    """Keep the plugins that wutt registers in this folder, on every system."""
+    """Keep what wutt stores for a user in this folder, on every system."""
     for name in ("HOME", "USERPROFILE", "XDG_CONFIG_HOME", "APPDATA"):
         monkeypatch.setenv(name, str(folder))
 

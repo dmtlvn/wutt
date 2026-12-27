@@ -61,7 +61,7 @@ def _once(call: HookCall, text: str, name: str = "failed") -> str:
     config = find_config(call.cwd)
     if config is None or not call.session:
         return text
-    if recall(config.parent, name, call.session) == text:
+    if recall(config.parent, name, call.session, str) == text:
         return ""
     remember(config.parent, name, call.session, text, MAX_SESSIONS)
     return text
@@ -126,8 +126,8 @@ def _check_edit(call: HookCall, config: Path, paths: list[Path], since: float) -
             return f"wutt: {_problem(e)}\nwutt can't check the docs until this is fixed."
         return ""
 
-    seen = read_cache(root, "seen.json") or {}
-    last_errors = read_cache(root, "errors.json")   # None on the first run: then old errors elsewhere aren't news
+    seen = read_cache(root, "seen.json", dict[str, list[str]]) or {}
+    last_errors = read_cache(root, "errors.json", list[str])   # None on the first run: old errors elsewhere aren't news
     report = [d for d in diags if d.file in rels and (d.level == ERROR or d.fingerprint not in seen.get(d.file, []))]
     if last_errors is not None:
         report += [d for d in diags if d.file not in rels and d.level == ERROR and d.fingerprint not in last_errors]
@@ -148,7 +148,7 @@ def _before_command(call: HookCall) -> None:
 def _command_started(call: HookCall) -> float:
     """When the shell command started that has just ended."""
     config = find_config(call.cwd)
-    noted = recall(config.parent, "commands", call.command_id) if config else None
+    noted = recall(config.parent, "commands", call.command_id, float) if config else None
     if noted is not None:
         return noted
     return watch.now() - watch.MAX_DELAY - (DEFAULT_SECONDS if call.seconds is None else call.seconds)
@@ -173,7 +173,7 @@ def _changed_by_command(call: HookCall, since: float) -> dict[Path, list[Path]]:
 def _skill_hint(call: HookCall, root: Path, agent: Agent) -> str:
     """Name the skill in the first report of a session, if the project installed it."""
     if (not call.session or not path_in(root / agent.skills).is_file()
-            or recall(root, "hinted", call.session)
+            or recall(root, "hinted", call.session, bool)
             or not remember(root, "hinted", call.session, True, MAX_SESSIONS)):   # else it would be in every report
         return ""
     return ("wutt: the wutt skill explains these conventions and lists this project's terms; load it before "
@@ -185,7 +185,7 @@ def _skill_hint(call: HookCall, root: Path, agent: Agent) -> str:
 
 def _last_checks(home: Path, session: str | None) -> dict[str, float]:
     """The projects whose docs this session edited, and when wutt last checked each because of that."""
-    return recall(home, "sessions", session) or {}
+    return recall(home, "sessions", session, dict[str, float]) or {}
 
 
 def _note_edited(call: HookCall, root: Path) -> None:
@@ -232,7 +232,7 @@ def _at_stop(call: HookCall, ask: bool) -> tuple[str, str]:
                                     + " ".join(left_out)))
         errors = [d for d in diags if d.level == ERROR]
         fingerprints = sorted(d.fingerprint for d in errors)
-        previous = recall(root, "held", call.session or "")
+        previous = recall(root, "held", call.session or "", list[str])
         noted = remember(root, "held", call.session or "", fingerprints, MAX_SESSIONS)
         if not errors:
             question = review.ask(root, call.session, call.held_before) if ask and call.session else ""

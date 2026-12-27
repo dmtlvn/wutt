@@ -96,5 +96,6 @@ The Release workflow then checks that the tag is on `main`, matches the version 
 - Never delete or replace a file or folder that wutt didn't write.
 - Never write to a path in a project before `leads_out` or `make_sure_it_stays` in `wutt/project.py` has looked at it. A symlink may lead anywhere.
 - A check that looked at nothing must not look like a check that passed.
+- Nothing in `.wutt/cache` may decide what `wutt check` reports, for the same reason that it may not run code.
 - Import `inflect`, which is slow, inside the function that needs it. The hook pays for every import.
 - Write docs and messages in plain, complete sentences. Explain a term where the reader first needs it.

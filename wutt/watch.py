@@ -17,6 +17,7 @@ from .glossary import ENTRY_FILES
 from .project import discover, folders
 
 STATE = "files.json"
+States = dict[str, list[int]]   # by file, what `_state` returns
 MAX_DELAY = 3.0    # seconds that may pass between the end of a command and the start of the hook
 SETTLED = 3600.0   # a change this old can't be the work of a command that has just finished
 
@@ -48,9 +49,9 @@ def changed_since(root: Path, since: float, command: str) -> list[Path]:
     """
     files, complete = _watched_files(root)
     found = {rel: state for rel, path in files.items() if (state := _state(path))}
-    known = read_cache(root, STATE)
-    first = not isinstance(known, dict)
-    before = found if first else known
+    known = read_cache(root, STATE, States)
+    first = known is None
+    before = found if known is None else known
     changed_when = {rel: changed_at(files[rel]) for rel, state in found.items() if first or before.get(rel) != state}
     if complete:
         changed_when |= {rel: _folder_changed_at(root / rel) for rel in before.keys() - found.keys()}
@@ -69,8 +70,8 @@ def changed_since(root: Path, since: float, command: str) -> list[Path]:
 
 def answered_for(root: Path, paths: list[Path]) -> None:
     """Note that a session has heard about its edits of these files."""
-    known = read_cache(root, STATE)
-    if isinstance(known, dict):
+    known = read_cache(root, STATE, States)
+    if known is not None:
         for p in paths:
             known[_rel(root, p)] = _state(p)
         write_cache(root, STATE, {rel: state for rel, state in known.items() if state})

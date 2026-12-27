@@ -174,8 +174,8 @@ def test_old_sessions_are_forgotten(repo, hook):
         repo.age_cache("sessions")
         hook("post-edit", "docs/a.md", session_id=f"s{i}")
     assert len(list((repo.root / ".wutt/cache/sessions").iterdir())) == MAX_SESSIONS
-    assert files.recall(repo.root, "sessions", f"s{MAX_SESSIONS + 4}")
-    assert files.recall(repo.root, "sessions", "s0") is None
+    assert files.recall(repo.root, "sessions", f"s{MAX_SESSIONS + 4}", dict[str, float])
+    assert files.recall(repo.root, "sessions", "s0", dict[str, float]) is None
 
 
 def test_sessions_that_edit_at_the_same_time_all_answer_for_it(repo, hook):

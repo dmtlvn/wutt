@@ -24,3 +24,4 @@ wutt keeps no parsed pages. What it does keep in `.wutt/cache` is what the [hook
 ## Notes
 
 - **2026-12-26:** Split off from [record 0015](0015-local-and-fast.md), which held this decision since 2026-12-23.
+- **2026-12-27:** The plurals and word frequencies moved from `.wutt/cache` to a file in the user's home folder. A repository can bring a `.wutt/cache` of its own. wutt doesn't look for very common English words in plain text, so a cache that gave a term a high frequency kept wutt from reporting it. The answers depend only on the words, so all projects can share them, and a new Git worktree starts with them. If wutt can't write to the home folder, for example because an agent runs it with restricted access to files, it looks up each new word again on every run. What the hooks have told each session stays in `.wutt/cache`, because it decides only what an agent hears again, and never what `wutt check` reports.

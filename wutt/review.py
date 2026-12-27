@@ -15,6 +15,8 @@ from .skill import default_command
 from .text import one_line
 
 STATE = "review"
+# What wutt remembers for a session: whether it was asked, and how often each page that it changed used each word before
+Record = tuple[bool, dict[str, dict[str, int]]]
 MIN_NEW_WORDS = 20   # on a page: about a sentence is worth another look
 # Where something starts that isn't text: the front matter, fenced code, HTML, code, or the target of a link
 NOT_TEXT = re.compile(r"\A(?P<front>---\n)|^[ \t]*(?P<fence>`{3,}+(?![^\n]*`)|~{3,})"
@@ -67,8 +69,8 @@ def note(root: Path, session: str, pages: list[Path], gone: list[Path], since: f
 
     The text of a page that is gone counts for all of them, because moving text doesn't make it new.
     """
-    record = recall(root, STATE, session) or {"asked": False, "before": {}}
-    before = record["before"]
+    record = recall(root, STATE, session, Record) or (False, {})
+    before = record[1]
     new = [p for p in pages if p.relative_to(root).as_posix() not in before]
     if new:
         commit = (git(root, "rev-list", "-1", f"--min-age={int(since)}", "HEAD") or b"").decode().strip()
@@ -82,16 +84,15 @@ def note(root: Path, session: str, pages: list[Path], gone: list[Path], since: f
 
 def ask(root: Path, session: str, again: bool) -> str:
     """The question about the pages this session wrote on, or nothing. `again` says that a stop hook held it before."""
-    record = recall(root, STATE, session) or {"asked": False, "before": {}}
-    before = record["before"]
+    asked, before = recall(root, STATE, session, Record) or (False, {})
     now = {rel: words(read(root / rel)) for rel in before if (root / rel).is_file()}
-    if again and record["asked"]:
+    if again and asked:
         # Settled, so from here on only later text is new.
-        remember(root, STATE, session, {"asked": False, "before": now}, MAX_SESSIONS)
+        remember(root, STATE, session, (False, now), MAX_SESSIONS)
         return ""
     pages = [rel for rel, count in now.items() if (count - Counter(before[rel])).total() >= MIN_NEW_WORDS]
     if not pages:
         return ""
-    if not remember(root, STATE, session, {**record, "asked": True}, MAX_SESSIONS):
+    if not remember(root, STATE, session, (True, before), MAX_SESSIONS):
         return ""   # otherwise the agent would hear the question each time it wants to stop
     return QUESTION.format(pages=", ".join(one_line(p) for p in sorted(pages)), wutt=default_command(root))
