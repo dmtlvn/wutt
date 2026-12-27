@@ -16,6 +16,19 @@ from .words import is_acronym, variants, zipf
 BEFORE, AFTER = r"(?<![\w-])", r"(?![\w]|-\w)"
 SHORT_TEXT_TIMEOUT = 0.2   # seconds for a pattern to match a name, an example or a link text
 SIMPLIFY = "simplify the pattern: avoid nested quantifiers such as (a+)+"   # the way out if one took longer
+MOST_ADDED = 1_000         # characters that the counts of a pattern may add if they are written out
+
+# What counts in the structure of a pattern: an escaped character, a call such as (?R), flags such as (?i), a set, a
+# parenthesis, a count, or any other character
+_PARTS = re.compile(r"\\.|(?P<call>\(\?(?:R|\d|&|P>))|(?P<flags>\(\?[\w-]+\))|\[\^?\]?(?:\\.|[^\]\\])*\]"
+                    r"|\{(?P<count>\d+)(?:,\d*)?\}|.", re.DOTALL)
+# Comments, sets in sets and the flags `x` and `V1` can make a parenthesis or a count mean something else. With `x`,
+# there may also be spaces and comments inside a call or a count.
+_UNUSUAL = re.compile(r"\(\?#|\[\[|\[:|\(\?[a-zA-Z0-9-]*[xV]")
+_IGNORED = r"(?:#[^\n]*\n|\s)"
+_ANY_CALL = re.compile(rf"\({_IGNORED}*\?{_IGNORED}*(?:R|\d|&|P{_IGNORED}*>)")
+_ANY_COUNT = re.compile(rf"\{{((?:\d|{_IGNORED})*)")
+TOO_MUCH = (TimeoutError, MemoryError)   # what `regex` raises if a match takes more than it may
 
 
 class FormSpec(BaseModel):
@@ -74,7 +87,7 @@ class CompiledForm:
         if self.pattern is not None:
             try:
                 return self.pattern.search(text, timeout=SHORT_TEXT_TIMEOUT) is not None
-            except TimeoutError:
+            except TOO_MUCH:
                 return None
         return bool(_Literals([(v, self.exact, (self, p)) for v, p in variants(self.literal or "", self.plural)])
                     .find(normalise(text)))
@@ -109,15 +122,73 @@ def _compile_regex(term_id: str, spec: FormSpec, written: str, index: int, rejec
                         counterexamples=list(spec.counterexamples), line=line,
                         undetected="" if detect else "has `detect: never`")
     body = written if spec.raw else f"{BEFORE}(?:{written}){AFTER}"
+    form.error = _why_unsafe(written)
+    if form.error:
+        return form
     try:
         alone = regex.compile(written)   # first, because the parentheses around it can complete it: `a)|(b`
         form.pattern = regex.compile(body, 0 if exact else regex.IGNORECASE)
-    except regex.error as e:
+    except RecursionError:
+        form.error = "the pattern is nested too deeply"
+        return form
+    except Exception as e:   # not only `regex.error`: contradictory flags are a ValueError
         form.error = f"the pattern doesn't compile: {e}"
         return form
-    if form.pattern.search("") is not None or alone.fullmatch("") is not None:
-        form.error = "the pattern matches the empty string"
+    try:
+        if (form.pattern.search("", timeout=SHORT_TEXT_TIMEOUT) is not None
+                or alone.fullmatch("", timeout=SHORT_TEXT_TIMEOUT) is not None):
+            form.error = "the pattern matches the empty string"
+    except TOO_MUCH:
+        form.error = "the pattern takes too long even on an empty text"
     return form
+
+
+def _why_unsafe(pattern: str) -> str | None:
+    """What is wrong with a pattern that mustn't even be compiled, or tried on a text."""
+    if _ANY_CALL.search(pattern) if _UNUSUAL.search(pattern) else any(m["call"] for m in _PARTS.finditer(pattern)):
+        return "wutt allows no calls such as (?R), because a pattern that calls itself can use up the memory"
+    return "counts such as {9} repeat too much of the pattern" if _repeats_too_much(pattern) else None
+
+
+def _repeats_too_much(pattern: str) -> bool:
+    """Whether the counts of a pattern make it too long to compile.
+
+    `regex` writes the smallest number of repeats out, so `(?:a{99}){99}` becomes 9801 times `a`. That has no time
+    limit, and a hundred characters can take gigabytes. So this must never find less than `regex` writes out. In a
+    pattern that is unusual enough to be misread, it takes every count for nested.
+    """
+    if _UNUSUAL.search(pattern):
+        size = len(pattern)
+        for m in _ANY_COUNT.finditer(pattern):
+            size *= max(_number(re.sub(_IGNORED, "", m[1])), 1)
+            if size > len(pattern) + MOST_ADDED:
+                return True
+        return False
+    sizes, last = [0], 0   # of each open group, and of the part before a count
+    for m in _PARTS.finditer(pattern):
+        if m["count"]:
+            added = last * max(_number(m["count"]) - 1, 0)
+            sizes[-1] += added
+            last += added
+        elif m["flags"]:   # a count after them belongs to the part before them
+            last = max(last, 1)
+            sizes[-1] += 1
+        elif m[0] == "(":
+            sizes.append(0)
+        elif m[0] == ")" and len(sizes) > 1:
+            last = sizes.pop() + 1
+            sizes[-1] += last
+        elif m[0] not in "?*+":   # these belong to the part before them
+            last = 1
+            sizes[-1] += 1
+        if sizes[-1] > len(pattern) + MOST_ADDED:
+            return True
+    return False
+
+
+def _number(digits: str) -> int:
+    """A count, or a smaller number that is too large as well: Python refuses to read thousands of digits."""
+    return int(digits.lstrip("0")[:7] or 0)
 
 
 @dataclass
@@ -201,7 +272,7 @@ class Matcher:
             try:
                 found = form.pattern.finditer(text, timeout=self.timeout)
                 hits += [Hit(lo + m.start(), lo + m.end(), form) for m in found if m.end() > m.start()]
-            except TimeoutError:
+            except TOO_MUCH:
                 self.timeouts.append((form, where))
         return _leftmost_longest(hits)
 

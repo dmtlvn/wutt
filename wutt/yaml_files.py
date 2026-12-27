@@ -9,7 +9,8 @@ from ruamel.yaml import YAML
 
 from . import files
 
-LEVELS = 3   # how deep to note lines: per-file-rules, a pattern and a rule
+LEVELS = 3        # how deep to note lines: per-file-rules, a pattern and a rule
+SLACK = 10_000    # how much aliases may add to a file, in values and characters
 
 
 class YamlError(Exception):
@@ -34,7 +35,32 @@ def parse(text: str) -> tuple[Any, dict[str, int]]:
         data = YAML(typ="rt").load(text)
     except Exception as e:
         raise YamlError(*_problem(e)) from e
+    # Without aliases, each value and each character takes up at least one character of the file.
+    if _is_larger(data, 2 * len(text) + SLACK):
+        raise YamlError(1, "aliases such as `*a` repeat too much of it")
     return _plain(data), _key_lines(data, LEVELS)
+
+
+def _is_larger(data: Any, limit: int) -> bool:
+    """Whether a file has more values and characters than this, if each alias is replaced by what it stands for.
+
+    An alias costs nothing to load, but everything after that sees the whole value each time. A few lines of aliases of
+    aliases can stand for gigabytes.
+    """
+    size, waiting = 0, [data]
+    while waiting:
+        node = waiting.pop()
+        size += 1
+        if isinstance(node, str):
+            size += len(node)
+        elif isinstance(node, dict):
+            size += sum(len(str(key)) for key in node)
+            waiting += node.values()
+        elif isinstance(node, list):
+            waiting += node
+        if size > limit:
+            return True
+    return False
 
 
 def _problem(e: Exception) -> tuple[int, str]:

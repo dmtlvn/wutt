@@ -32,3 +32,4 @@ A form, which is a wording that counts as a term, may be a regular expression. S
 
 - **2026-12-23:** Confirmed by the maintainer: whether to use regular expressions is up to each project.
 - **2026-12-26:** Moved to the template of [0030](0030-which-decisions-get-a-record.md). The maintainer confirmed the time limit. New: its cost, which the old text left out. The earlier text is in commit `a4b946f`.
+- **2026-12-27:** The time limit covers only matching. A review showed that a pattern of a hundred characters can take gigabytes before that, while it is compiled, if its counts multiply, as in `(?:a{99}){99}`. A pattern that calls itself, such as `(?R)`, did the same on an empty text. Both are now errors, too. The decision is the same.

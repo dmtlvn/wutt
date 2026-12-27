@@ -62,6 +62,7 @@ Agents will write regular expressions anyway, so wutt makes them safe instead of
 - a pattern is wrapped in word boundaries, so `queues?` doesn't match inside "subqueues";
 - a pattern that doesn't compile, or that matches the empty string, is an error (G104);
 - matching has a time limit per paragraph, 50 milliseconds by default, and a pattern that hits it is reported and skipped;
+- a pattern that could use up the computer's memory is an error too (G104): one whose counts multiply, as in `(?:a{99}){99}`, or one that calls itself, as with `(?R)`;
 - `examples` and `counterexamples` are tests that run every time, and a failing one is an error (G105).
 
 Two terms that share a form are reported (G103), and so is a regular expression of one term that matches another term's form.
