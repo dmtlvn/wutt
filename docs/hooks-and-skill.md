@@ -53,6 +53,8 @@ At the end, Antigravity has no way to show you a message from a hook. There, wut
 
 The hooks check the docs only after an edit of a page, a [term entry](term:term_entry) or `wutt.yaml`. wutt looks only at the path of any other file, so such an edit costs almost no time. It also doesn't count as work on the docs, even if the docs folder is the whole project.
 
+wutt counts edits for each session, which is one conversation with an agent.
+
 wutt finds the project from the edited file. If the file is in a Git worktree, wutt checks the docs of that worktree.
 
 A page or a term entry may be a symlink to another file in the project, such as the README. An edit of that file then counts as an edit of the page.

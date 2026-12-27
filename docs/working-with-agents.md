@@ -51,7 +51,7 @@ Antigravity runs the commands of the agent in a sandbox, which limits the files 
 | `post-edit` | After the agent edits a file or runs a shell command | It tells the agent about errors and new warnings in the docs. wutt reports each warning once. |
 | `stop` | When the agent wants to finish | It holds the agent while errors remain: the agent can't finish, and has to go on working. Then it asks the agent once to look for new terms. |
 
-Warnings never hold an agent. Only errors do, and by default only a few rules report errors. You decide which other rules [are mandatory](rules.md#levels). The question about new terms holds the agent for one more round. The hooks never hold an agent that didn't edit the docs.
+Warnings never hold an agent. Only errors do, and by default only a few rules report errors. You decide which other rules [are mandatory](rules.md#levels). The question about new terms also holds the agent, but only once, so that it can answer. The hooks never hold an agent that didn't edit the docs.
 
 If the agent tries to finish again with exactly the same errors, wutt lets it finish and shows you the report. An agent that can't solve a problem therefore doesn't try forever.
 
@@ -70,7 +70,7 @@ So when an agent has written a sentence or more, the `stop` hook asks it to read
 
 At the end, the agent tells you what it registered and reworded. wutt can't tell how carefully the agent looked, so read the new entries when you review its work.
 
-This costs one more round. In our tests, it took between 6 and 28 seconds in Claude Code, and 90 seconds in one session with Antigravity. To turn it off, add `--no-review` to the command of the `stop` hook:
+The question makes the agent work a little longer. In our tests, it took between 6 and 28 seconds in Claude Code, and 90 seconds in one test with Antigravity. To turn it off, add `--no-review` to the command of the `stop` hook:
 
 ```sh
 wutt hook claude --event stop --no-review
