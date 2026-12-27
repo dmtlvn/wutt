@@ -25,6 +25,7 @@ nav:
       - Managing the glossary: managing-the-glossary.md
       - Rules and configuration: rules.md
       - Working with agents: working-with-agents.md
+      - How the hooks and the skill work: hooks-and-skill.md
       - Adopting wutt: adopting.md
       - Publishing the docs: publishing.md
       - Writing rules: writing-rules.md

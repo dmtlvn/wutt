@@ -4,108 +4,132 @@ wutt:
 ---
 # Rules and configuration
 
-There is no correct way to write docs, so wutt has no built-in idea of correct docs either. Every question it asks is a rule, and each project decides how much each answer matters. This page covers how rules are named, set, silenced and fixed.
+There is no single correct way to write docs. So each question that wutt asks is a [rule](fwd:rule) of its own, and each project decides how much the answer matters. This page shows how to set the rules, how to ignore a false alarm, and what the fixes do.
 
 ## Rules
 
-A [rule](def:rule) is one check. Each has a code, such as O101, a name, such as `undefined-term`, a default level, and sometimes options and an automatic fix. The letter of the code is the category:
+A [rule](def:rule) is one check. It has a code, such as O101, a name, such as `undefined-term`, and a default level. Some rules also have options, or a fix that wutt can apply. The letter in the code is the category:
 
-| Category | Checks |
+| Category | What it checks |
 |---|---|
-| G, glossary | that the glossary itself is consistent |
-| R, references | that links name real terms and pages |
-| O, order | that the reader knows a term before meeting it unexplained |
-| H, highlighting | how much, and where, terms are marked |
-| V, vocabulary | rejected, deprecated and unregistered wordings |
-| D, definitions | that definitions exist, say enough, and don't go in circles |
-| I, [ignore markers](fwd:ignore_marker) | that markers are needed and narrow |
+| G, glossary | The glossary itself is consistent. |
+| R, references | Links lead to terms and pages that exist. |
+| O, order | The reader knows a term before a page uses it. |
+| H, highlighting | Pages mark terms as often, and in the places, that the project wants. |
+| V, vocabulary | Pages don't use rejected forms or deprecated terms. |
+| D, definitions | Definitions exist, say enough, and don't go in circles. |
+| I, [ignore markers](fwd:ignore_marker) | Each marker is necessary, and names what it ignores. |
 
-`wutt rule O101` prints a rule's documentation, with its current level and options in this project. `wutt rule --all` lists every rule, and the [rules reference](reference/rules.md) has the whole catalogue, generated from the rules themselves.
+`wutt rule O101` prints the documentation of a rule, with its settings in your project. `wutt rule --all` lists every rule. The [rules reference](reference/rules.md) has the documentation of all of them.
 
 ## Levels
 
-Each rule runs at one of three levels. `error` makes `wutt check` fail, `warn` reports without failing, and `off` doesn't run the rule. By default, only inconsistent data is an error: an invalid glossary entry, a link to a term that doesn't exist, two definitions of one term, a cycle in the reading order. Rules about writing are warnings, and rules that encode a house style, such as the highlighting rules, are off.
+The [level](def:level) of a rule says how much it matters in your project. There are three:
 
-A project changes levels in `wutt.yaml`:
+- `error` makes `wutt check` fail. The rule is then mandatory.
+- `warn` reports the problem, but the check still passes.
+- `off` doesn't run the rule.
+
+By default, only inconsistent data is an error. Examples are an invalid term entry, a link to an unknown term, two definitions of one term, and a cycle in the reading order. Most rules about writing give warnings. Rules about style, such as those about highlighting, are off.
+
+You change levels in `wutt.yaml`:
 
 ```yaml
 rules:
-  undefined-term: error        # a rule name or code
+  undefined-term: error        # the name or the code of a rule
   H: warn                      # a whole category
   H104: off
   all: warn                    # every rule
 ```
 
-A code or name is more specific than a category, which is more specific than `all`, and the most specific setting wins.
+The most specific setting wins: a code or a name before a category, and a category before `all`.
 
-A [preset](def:preset) is a ready-made set of levels that a project starts from, listed under `extends`:
+### Presets
+
+A [preset](def:preset) is a ready-made set of levels from which a project starts. You choose it with `extends`:
+
+```yaml
+extends: [strict]
+```
 
 | Preset | Levels |
 |---|---|
-| `minimal` | data integrity only: glossary errors, unknown term IDs, duplicate definitions, a broken reading order |
-| `recommended` | each rule's default level; this is what a project gets without `extends` |
-| `strict` | every rule at `warn` or above, with the glossary, reference and order rules at `error`; only O110 stays off, because it reports nearly every mention on docs with a long reading order |
+| `minimal` | Only the rules about inconsistent data run, all as `error`. |
+| `recommended` | Each rule has its default level. A project without `extends` gets this one. |
+| `strict` | The glossary, reference and order rules are `error`, and all others are `warn`. Only O110 is off, because it reports nearly every mention if the reading order is long. |
 
-A preset is just a file of rule levels, so a team can write its own and list its path. The project's own settings override its presets.
+A preset is a file with levels under `rules`, so you can write your own and give its path. The settings of the project override its presets.
+
+### New rules
+
+A [preview rule](def:preview_rule) is a new rule that runs only if the project sets `preview: true` in `wutt.yaml`. So a new rule never changes the results of a project that didn't ask for it, not even with the `strict` preset. If you select a preview rule without that setting, wutt tells you that the rule doesn't run.
 
 ## Options and files
 
-Some rules have options. A rule's entry takes them next to its level:
+Some rules have options. You set them together with the level:
 
 ```yaml
 rules:
   forward-off-page:
-    allow-descendants: true     # forward mentions may resolve on later pages
+    allow-descendants: true     # accept an explanation on a later page
   H101: {level: warn, scope: section}
 ```
 
-Options are checked against the rule's own definition, so a misspelled option or an invalid value is an error that names the rule and the line.
+A misspelled option or an invalid value is an error that names the rule and the line.
 
-Several H rules count per [section](def:section) or per page. A section starts at a heading of level 2 or above, and the `section-level` setting changes that.
+Several H rules count for each page or for each [section](def:section). A section starts at a heading of level 2 or above, and ends before the next one. The `section-level` setting changes the level.
 
-Different parts of the docs can have different levels. A folder of working notes, for example, might be checked for vocabulary only:
+Parts of the docs can have their own levels. For example, a folder of working notes doesn't need the rules about order, highlighting and definitions:
 
 ```yaml
 per-file-rules:
   "log/**": {O: off, H: off, D: off}
 ```
 
-On the command line, `--select`, `--extend-select` and `--ignore` choose rules for one run, as in ruff. New rules start in preview, and run only in projects that set `preview: true`, so a new rule never changes a project's results unasked. If you ask for a preview rule by its code or name without that setting, wutt says that the rule doesn't run.
+To see the settings for a page, and where each one comes from, run `wutt config show docs/log/2026-10.md`.
 
-To see the effective settings for a page, and where each comes from, run `wutt config show docs/log/2026-10.md`.
+To choose rules for a single run, use `--select`, `--extend-select` and `--ignore` with `wutt check`.
 
 ## Ignore markers
 
-Automatic detection makes mistakes, and a rule is sometimes wrong about a particular sentence. An [ignore marker](def:ignore_marker) is an HTML comment that exempts some text from some rules:
+wutt sometimes finds a term where there is none, and a rule is sometimes wrong about one sentence. An [ignore marker](def:ignore_marker) is an HTML comment that turns off some rules for some text:
 
 ```markdown
 <!-- wutt: ignore V101 -- the changelog quotes the old name -->
 Renamed the IO queue to the DMA queue.
 ```
 
-| Marker | Exempts |
+| Marker | What it ignores |
 |---|---|
-| `<!-- wutt: ignore -->` | the next paragraph, list, table or heading; inside a paragraph, that paragraph |
-| `<!-- wutt: ignore O101 V -->` | the same, from the named rules and categories only |
-| `<!-- wutt: ignore "bank" -->` | only matches of that phrase, in the next block |
-| `<!-- wutt: ignore-start -->` … `<!-- wutt: ignore-end -->` | everything between the two |
-| `ignore: [V101]` in front matter | the whole page |
+| `<!-- wutt: ignore -->` | Every rule, in the next paragraph, list, table or heading. Inside a paragraph, it covers that paragraph. |
+| `<!-- wutt: ignore O101 V -->` | Only these rules and categories, in the same place |
+| `<!-- wutt: ignore "bank" -->` | Only this phrase, in the same place. The quotes can be straight or curly. |
+| `<!-- wutt: ignore-start -->` … `<!-- wutt: ignore-end -->` | Everything between the two. Without the second one, it covers the rest of the page. |
+| `ignore: [V101]` in front matter | These rules, on the whole page |
 
-Anything after `--` is a comment. No reason is required, because markers are meant to be cheap. They are never hidden, though. `wutt ignores` lists every marker with the text it covers, so a second review pass can question each one, and a marker that ignores nothing is reported (I101).
+The text after `--` is a comment. You can leave it out, but a reason helps the reviewer. `wutt ignores` lists every marker with the text that it covers.
 
-A phrase can be in straight or curly quotes, so a marker typed in an editor that curls quotes still works. A name that is not a rule, rule name or category, such as `V10`, is reported (I103), with the rule it most likely meant when one stands out. I101 doesn't report a marker like that as unused, so `--fix` doesn't delete it.
+wutt also checks the markers themselves:
 
-A marker is unused if it silences nothing, whichever rules you ask to see. So with `--select I101`, wutt also runs the project's other rules, and reports only the markers that silence none of them. A marker that may be there for a rule you left out with `--ignore` isn't reported.
+- **A marker that ignores nothing** (I101). To find out, wutt always runs all rules of the project, even with `--select I101`. If you leave out a rule with `--ignore`, wutt doesn't report a marker that may be there for that rule.
+- **A marker with an unknown name,** such as `V10` (I103). If one rule is a likely match, wutt suggests it. I101 doesn't report such a marker, so `--fix` doesn't delete it.
 
 ## Fixes
 
-A fix needs a strong opinion about the right result, and a rule can prove something is wrong without knowing the one right repair. wutt fixes only where an enabled rule leaves exactly one answer, and it sorts its fixes in two classes:
+wutt fixes a problem only if there is exactly one right repair. There are two kinds of fixes:
 
-- A [safe fix](def:safe_fix) edits only markup, so the words the reader sees don't change. Turning an unnecessary forward mention into a term link is one. `wutt check --fix` applies safe fixes.
-- An [unsafe fix](def:unsafe_fix) changes words. Replacing a rejected form with the term's name is one: the result is predictable, but the match may be a false alarm, or the grammar may need adjusting. These run only with `wutt check --fix --unsafe-fixes`.
+- **A [safe fix](def:safe_fix)** changes only markup, so the reader sees the same words as before. An example is a forward mention that isn't necessary, which becomes a term link. `wutt check --fix` applies the safe fixes.
+- **An [unsafe fix](def:unsafe_fix)** changes words. An example is a rejected form, which becomes the name of the term. The match may be a false alarm, or the grammar may need a change. `wutt check --fix --unsafe-fixes` applies these too.
 
-Most rules have no fix at all, because several repairs are valid. An undefined term, for example, can be defined, linked, marked or inherited, and only the writer can choose. `wutt check --diff` shows the fixes without applying them, and `fix: {unfixable: [H103]}` in `wutt.yaml` turns a rule's fix off.
+Most rules have no fix, because several repairs are right. For example, you can define an unknown term, link it, or require the page that defines it. Only the writer can choose.
 
-## Noisy rules
+`wutt check --diff` shows the fixes and changes nothing. To turn off the fix of a rule, name the rule in `wutt.yaml`:
 
-A rule that fires often, or that is often ignored, may be at the wrong level, need different options, or need replacing with a better rule. `wutt check --statistics` counts the diagnostics and the ignored diagnostics per rule, which is the place to start.
+```yaml
+fix:
+  unfixable: [H103]
+```
+
+## Rules that report too much
+
+`wutt check --statistics` counts how often each rule reports something, and how often a marker ignores it. If a rule has high numbers, it may have the wrong level or need other options. You can also replace it with [a rule of your own](writing-rules.md).

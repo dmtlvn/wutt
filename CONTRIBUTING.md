@@ -99,3 +99,4 @@ The Release workflow then checks that the tag is on `main`, matches the version 
 - Nothing in `.wutt/cache` may decide what `wutt check` reports, for the same reason that it may not run code.
 - Import `inflect`, which is slow, inside the function that needs it. The hook pays for every import.
 - Write docs and messages in plain, complete sentences. Explain a term where the reader first needs it.
+- In the docs, follow the spirit of STE-100 (Simplified Technical English): at most 25 words in a sentence, active voice, no idioms, no semicolons in running text, and one name for each concept. Contractions are fine.

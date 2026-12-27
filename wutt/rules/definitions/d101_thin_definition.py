@@ -1,3 +1,5 @@
+from pydantic import Field
+
 from .. import Rule, RuleOptions, rule
 
 
@@ -19,7 +21,7 @@ class ThinDefinition(Rule):
     """
 
     class Options(RuleOptions):
-        min_words: int = 12
+        min_words: int = Field(12, description="how many words a definition needs besides the term")
 
     def check(self, facts):
         for m in facts.all_mentions():

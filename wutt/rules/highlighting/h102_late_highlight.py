@@ -1,3 +1,5 @@
+from pydantic import Field
+
 from ...markup import unwrap_edit, wrap_edit
 from .. import Rule, RuleOptions, Scope, by_scope, rule
 
@@ -34,7 +36,7 @@ class LateHighlight(Rule):
     """
 
     class Options(RuleOptions):
-        scope: Scope = "page"
+        scope: Scope = Field("page", description="where to count: each `page` or each `section`")
 
     def check(self, facts):
         for ms in by_scope((m for m in facts.all_mentions() if not m.in_heading), self.opts.scope):

@@ -1,3 +1,5 @@
+from pydantic import Field
+
 from ...markup import unwrap_edit
 from .. import Rule, RuleOptions, Scope, by_scope, rule
 
@@ -33,8 +35,8 @@ class RepeatedHighlight(Rule):
     """
 
     class Options(RuleOptions):
-        scope: Scope = "page"
-        max: int = 1
+        scope: Scope = Field("page", description="where to count: each `page` or each `section`")
+        max: int = Field(1, description="how many term links and forward mentions of one term are fine")
 
     def check(self, facts):
         for ms in by_scope((m for m in facts.all_mentions() if m.kind in ("term", "fwd")), self.opts.scope):

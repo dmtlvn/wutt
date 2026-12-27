@@ -1,2 +1,5 @@
 name: justification
 summary: A reason the reader may know a term at a given mention, such as an earlier definition, a link or a required page.
+forms:
+  - text: justification
+    detect: always     # in these docs, the word always means the term

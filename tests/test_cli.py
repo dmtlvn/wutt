@@ -72,6 +72,17 @@ def test_scope_ignores_spine(tmp_path):
     assert "p4 --> p3" in r.cli("spine", "--format", "mermaid").output
 
 
+def test_scope_leaves_out_an_empty_list(tmp_path):
+    repo = Repo(tmp_path)
+    repo.write("wutt.yaml", "version: 1\n")
+    repo.write("docs/glossary/tiler.yaml", "name: tiler\nsummary: The pass that splits tensors.\n")
+    repo.write("docs/a.md", "# A\n\nHere is the [tiler](def:tiler).\n")
+    known, unknown = "Known here:", "Not known yet"
+    start, end = (repo.cli("scope", target).output for target in ("docs/a.md:1", "docs/a.md"))
+    assert unknown in start and known not in start
+    assert known in end and unknown not in end
+
+
 def test_term_commands(tmp_path):
     r = npu(tmp_path)
     assert r.cli("term", "new", "tiler", "--name", "tiler", "--summary", "The pass that splits tensors.").exit_code == 0

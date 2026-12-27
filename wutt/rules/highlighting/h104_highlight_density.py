@@ -1,3 +1,5 @@
+from pydantic import Field
+
 from .. import Rule, RuleOptions, Scope, by_scope, rule
 
 
@@ -25,8 +27,8 @@ class HighlightDensity(Rule):
     """
 
     class Options(RuleOptions):
-        scope: Scope = "section"
-        max: int = 10
+        scope: Scope = Field("section", description="where to count: each `page` or each `section`")
+        max: int = Field(10, description="how many highlights are fine")
 
     def check(self, facts):
         for ms in by_scope((m for m in facts.all_mentions() if m.highlighted), self.opts.scope, per_term=False):

@@ -1,2 +1,5 @@
 name: skill
 summary: A set of instructions that an agent loads when a task calls for them.
+forms:
+  - text: skill
+    detect: always     # in these docs, the word always means the term

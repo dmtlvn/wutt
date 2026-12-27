@@ -1,0 +1,2 @@
+name: level
+summary: "How much a rule matters in a project: error makes the check fail, warn only reports, and off doesn't run the rule."

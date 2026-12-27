@@ -324,11 +324,13 @@ def scope(target: Annotated[str, typer.Argument(help="PAGE or PAGE:LINE")], conf
     known = facts.known_at(pf, line)
     reqs = sorted(facts.spine.predecessors(doc_rel))
     _say(f"{pf.rel}{'' if line is None else f':{line}'}  requires: {', '.join(reqs) or 'nothing'}")
-    typer.echo("\nKnown here:")
+    if known:
+        typer.echo("\nKnown here:")
     for t in by_name(facts.terms[term_id] for term_id in known):
         _say(f"  {t.name} ({t.id}): {'; '.join(dict.fromkeys(known[t.id]))}")
-    typer.echo("\nNot known yet (define it, link it, mark it fwd:, or require its page):")
-    for t in by_name(t for t in facts.terms.values() if t.id not in known):
+    if unknown := by_name(t for t in facts.terms.values() if t.id not in known):
+        typer.echo("\nNot known yet (define it, link it, mark it fwd:, or require its page):")
+    for t in unknown:
         sites = facts.definitions.get(t.id)
         where = f"defined at {sites[0].where}" if sites else "no definition site"
         _say(f"  {t.name} ({t.id}): {one_line(t.summary, LONGEST)} [{where}]")

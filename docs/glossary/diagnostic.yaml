@@ -1,2 +1,5 @@
 name: diagnostic
 summary: One problem a rule reports, with its location, a message and the ways out.
+forms:
+  - text: diagnostic
+    detect: always     # in these docs, the word always means the term
