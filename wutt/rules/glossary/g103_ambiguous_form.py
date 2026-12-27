@@ -1,4 +1,5 @@
-from ...forms import SHORT_TEXT_TIMEOUT, SIMPLIFY
+from ...forms import SIMPLIFY
+from ...time_limit import TOO_MUCH
 from ...words import variants
 from .. import Rule, rule
 
@@ -62,8 +63,8 @@ class AmbiguousForm(Rule):
         """Forms of other terms that this regex of `t` matches too."""
         for other, v in others:
             try:
-                matches = regex.pattern.fullmatch(v, timeout=SHORT_TEXT_TIMEOUT)
-            except TimeoutError:
+                matches = regex.fullmatch(v)
+            except TOO_MUCH:
                 yield self.at_term(t, "forms", f"The regex /{regex.source}/ of '{t.id}' took too long on \"{v}\", "
                                    f"a form of '{other.id}', so wutt can't tell whether it matches that too.",
                                    line=regex.line, ways=[SIMPLIFY])

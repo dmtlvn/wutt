@@ -1,3 +1,4 @@
+from ...diagnostics import plural
 from ...forms import SIMPLIFY
 from .. import Rule, rule
 
@@ -58,13 +59,13 @@ class UnsafeRegex(Rule):
                 if f.error:
                     yield self.at_term(t, "reject" if f.reject else "forms", f"/{f.source}/: {f.error}.",
                                        line=f.line, ways=["fix the pattern, and add `examples` for it"])
-        seen = set()
         for matcher in (facts.glossary.forms, facts.glossary.rejects):
+            places: dict = {}   # in which each pattern took too long
             for f, where in matcher.timeouts:
-                if f in seen:
-                    continue
-                seen.add(f)
+                places.setdefault(f, []).append(where)
+            for f, found in places.items():
                 t = facts.terms[f.term]
+                more = f" and in {plural(len(found) - 1, 'more place')}" if len(found) > 1 else ""
                 yield self.at_term(t, "reject" if f.reject else "forms", f"/{f.source}/ hit the time limit on "
-                                   f"{where}, so it was skipped there.", line=f.line,
+                                   f"{found[0]}{more}, so it was skipped there.", line=f.line,
                                    ways=[SIMPLIFY])

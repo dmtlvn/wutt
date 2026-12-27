@@ -10,17 +10,20 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
 
 import pathspec
+import regex
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 from . import yaml_files
 from .diagnostics import LEVELS, OFF, WARN, Level
 from .rules import Rule, RuleSet
+from .time_limit import TOO_MUCH, TimeLimit
 
 if TYPE_CHECKING:
     from .facts import Facts
 
 CONFIG_NAME = "wutt.yaml"
 PRESETS = Path(__file__).parent / "presets"
+SAME_PATTERNS = 1.0   # seconds for the file patterns of one setting, beyond what ordinary ones take
 LEFT_OUT = "--ignore"   # the source of a rule's level if only the command line turns it off
 
 
@@ -67,7 +70,7 @@ class Config(_Model):
     def _patterns(cls, patterns: Any) -> Any:
         for pattern in patterns:
             try:
-                pathspec.GitIgnoreSpec.from_lines([pattern])
+                FilePatterns([pattern])
             except (ValueError, re.error):   # the second for a range such as [z-a]
                 raise ValueError(f"'{pattern}' is not a pattern as in .gitignore") from None
         return patterns
@@ -81,10 +84,39 @@ class Config(_Model):
         return (self.glossary or f"{self.docs}/glossary").rstrip("/")
 
 
-def matches(patterns: pathspec.GitIgnoreSpec, doc_rel: str) -> bool:
-    """Whether a page is among these patterns. `*.md` covers README.MD too, which is a page like any other."""
-    stem, suffix = posixpath.splitext(doc_rel)
-    return patterns.match_file(doc_rel) or patterns.match_file(stem + suffix.lower())
+class FilePatterns:
+    """Patterns for files, written as in .gitignore."""
+
+    def __init__(self, patterns: list[str]):
+        self._spec = pathspec.GitIgnoreSpec.from_lines(patterns)
+        time = TimeLimit(SAME_PATTERNS)
+        for made in self._spec.patterns:
+            if made.regex is not None:   # else it is a comment
+                setattr(made, "regex", _FilePattern(made.regex.pattern, time))   # noqa: B010 (it isn't a `re.Pattern`)
+
+    def match(self, doc_rel: str) -> bool:
+        """Whether a page is among these patterns. `*.md` covers README.MD too, which is a page like any other."""
+        stem, suffix = posixpath.splitext(doc_rel)
+        return self._spec.match_file(doc_rel) or self._spec.match_file(stem + suffix.lower())
+
+
+class _FilePattern:
+    """The regular expression that a file pattern stands for. A few `*` in one can take hours on a long name, and
+    Python's own expressions have no time limit."""
+
+    def __init__(self, pattern: str, time: TimeLimit):
+        self.pattern = pattern
+        self._compiled = regex.compile(pattern)
+        self._time = time
+
+    def match(self, path: str) -> regex.Match | None:
+        try:
+            return self._time.run(self, self._compiled.match, path, SAME_PATTERNS)
+        except TOO_MUCH:
+            raise ConfigError(f"{CONFIG_NAME}: a pattern for files takes too long on '{path}'; use fewer `*` in "
+                              "`include`, `exclude` and `per-file-rules`") from None
+
+    search = match   # every one starts with ^, and it depends on the version of pathspec which of the two it calls
 
 
 def find_config(start: Path) -> Path | None:
@@ -132,7 +164,7 @@ class Setting:
 class Layer:
     source: str
     entries: list[Setting]
-    files: Any = None         # a pathspec for per-file layers
+    files: FilePatterns | None = None   # for per-file layers
 
 
 def _level(value: Any) -> Any:
@@ -195,7 +227,7 @@ class Settings:
                                                                      data["lines"], "rules")))
         self.layers.append(Layer(src, _entries(rules, src, config.rules, lines, "rules")))
         for glob, table in config.per_file_rules.items():
-            spec = pathspec.GitIgnoreSpec.from_lines([glob])
+            spec = FilePatterns([glob])
             for k, v in table.items():
                 if isinstance(v, dict):
                     where = f"{src}:{lines.get(f'per-file-rules.{glob}.{k}', '?')}"
@@ -244,7 +276,7 @@ class Settings:
     def _base_level(self, rule: type[Rule], doc_rel: str | None) -> tuple[Level, str]:
         level, source = rule.default, "default"
         for layer in self.layers:
-            if layer.files is not None and (doc_rel is None or not matches(layer.files, doc_rel)):
+            if layer.files is not None and (doc_rel is None or not layer.files.match(doc_rel)):
                 continue
             best = -1
             for e in layer.entries:
