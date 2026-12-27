@@ -1,4 +1,11 @@
-# wutt
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-dark.png">
+    <img src="docs/assets/logo-light.png" width="128" alt="The wutt logo: a drawing of a baffled, frowning face above the word WUTT and two question marks">
+  </picture>
+</p>
+
+----
 
 **A linter that catches unexplained terms and invented names in documentation, while an AI agent is still writing it.**
 
