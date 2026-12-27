@@ -28,6 +28,7 @@
 
 - **A tiny page or term entry could use up the computer's memory,** through the agent hooks, too. wutt now reports a regular expression whose counts multiply, as in `(?:a{99}){99}`, or that calls itself or another part of itself, as with `(?R)`, under G104 (unsafe-regex) and doesn't use it. A YAML file, or the front matter of a page, whose aliases repeat too much of it counts as invalid.
 - A regular expression with thousands of nested groups or with contradictory flags ended every command with a traceback and turned the agent hooks off. G104 now reports it.
+- **The agent hooks no longer let a repository's own settings run a program.** After a command such as `git pull`, the hooks ran `git status`, and Git runs programs that the settings in a project's `.git` name. An unpacked archive can contain such settings, and so can a folder in an ordinary clone. wutt now asks Git only for committed text, and never lets it fetch anything. On Windows, it no longer runs a `git.exe` that lies in the project.
 - For a link to an unknown ID such as `term:DMA queue`, which isn't a valid ID, R101 (unknown-term) advised running `wutt term new` with it. It now says what an ID may look like.
 - An invalid character in the front matter of a page, written as `"\ud800"` for example, ended `wutt check -f json` with a traceback and turned the agent hooks off.
 - A pattern with an impossible range in `wutt.yaml`, such as `exclude: ["[z-a].md"]`, ended every command with a traceback and turned the agent hooks off. It is now an error that names the line.

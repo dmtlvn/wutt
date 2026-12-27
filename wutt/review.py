@@ -5,13 +5,12 @@ wutt only knows the terms in the glossary. Finding the others takes a reader, an
 
 from __future__ import annotations
 
-import os
 import re
 from collections import Counter
 from pathlib import Path
 
 from .agents import MAX_SESSIONS
-from .files import git, read, recall, remember
+from .files import committed, git, read, recall, remember
 from .skill import default_command
 from .text import one_line
 
@@ -56,14 +55,12 @@ def note(root: Path, session: str, pages: list[Path], gone: list[Path], since: f
     before = record["before"]
     new = [p for p in pages if p.relative_to(root).as_posix() not in before]
     if new:
-        commit = (git(root, "rev-list", "-1", f"--min-age={int(since)}", "HEAD") or "").strip()
-
-        def committed(path: Path) -> Counter[str]:
-            real = Path(os.path.relpath(path.resolve(), root)).as_posix()   # Git has no text for a symlink
-            return words((commit and git(root, "show", f"{commit}:./{real}")) or "")
-        moved = sum((committed(p) for p in gone), Counter())
+        commit = (git(root, "rev-list", "-1", f"--min-age={int(since)}", "HEAD") or b"").decode().strip()
+        texts = (committed(root, commit, [*new, *gone]) if commit else None) or {}
+        was = {path: words(text.decode("utf-8", "replace")) for path, text in texts.items()}
+        moved = sum((was.get(p, Counter()) for p in gone), Counter())
         for page in new:
-            before[page.relative_to(root).as_posix()] = committed(page) + moved
+            before[page.relative_to(root).as_posix()] = was.get(page, Counter()) + moved
         remember(root, STATE, session, record, MAX_SESSIONS)
 
 
