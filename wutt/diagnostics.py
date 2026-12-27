@@ -11,9 +11,12 @@ from dataclasses import dataclass, field
 from functools import partial
 from typing import TYPE_CHECKING, Literal
 
+from .text import LONGEST, one_line
+
 if TYPE_CHECKING:
     from .facts import Facts
 
+GITHUB_ESCAPES = {"%": "%25", "\r": "%0D", "\n": "%0A", ":": "%3A", ",": "%2C"}   # in a property of a workflow command
 JSON_VERSION = 1   # of the output of `check` and `export`; a new one means that something was removed or changed
 Level = Literal["off", "warn", "error"]
 FixKind = Literal["safe", "unsafe"]
@@ -62,7 +65,8 @@ class Diagnostic:
     @property
     def fingerprint(self) -> str:
         key = "|".join([self.code, self.file, self.term or "", " ".join(self.context.split())])
-        return hashlib.sha1(key.encode()).hexdigest()[:16]
+        # A YAML escape such as "\\ud800", or a file name on Linux, can hold what isn't valid Unicode.
+        return hashlib.sha1(key.encode(errors="backslashreplace")).hexdigest()[:16]
 
     @property
     def sort_key(self) -> tuple:
@@ -100,12 +104,13 @@ def summary(diags: list[Diagnostic]) -> str:
 
 
 def _lines(d: Diagnostic, indent: str) -> list[str]:
-    out = [f"{indent}{x}" for x in d.details]
-    if len(d.ways) == 1:
-        out.append(f"{indent}Way out: {d.ways[0]}")
-    elif d.ways:
+    ways = [one_line(w, LONGEST) for w in d.ways]
+    out = [f"{indent}{one_line(x, LONGEST)}" for x in d.details]
+    if len(ways) == 1:
+        out.append(f"{indent}Way out: {ways[0]}")
+    elif ways:
         out.append(f"{indent}Ways out:")
-        out += [f"{indent}  - {w}" for w in d.ways]
+        out += [f"{indent}  - {w}" for w in ways]
     return out
 
 
@@ -113,7 +118,8 @@ def format_text(diags: list[Diagnostic], facts: Facts) -> str:
     out = []
     for d in sorted(diags, key=lambda d: d.sort_key):
         fixable = f" [{d.fix} fix]" if d.edits and d.fix else ""
-        out.append(f"{d.file}:{d.line}:{d.col}: {d.level} {d.code} {d.name}: {d.message}{fixable}")
+        out.append(f"{one_line(d.file)}:{d.line}:{d.col}: {d.level} {d.code} {d.name}: "
+                   f"{one_line(d.message, LONGEST)}{fixable}")
         out += _lines(d, "    ")
     # The counts show at once when wutt looked in the wrong place.
     out.append(f"{summary(diags)} ({plural(len(facts.pages), 'page')}, {plural(len(facts.terms), 'term')})")
@@ -125,7 +131,7 @@ def format_agent(diags: list[Diagnostic], cap: int = 20) -> str:
     ordered = sorted(diags, key=lambda d: (d.level != ERROR, d.sort_key))
     out = []
     for d in ordered[:cap]:
-        out.append(f"{d.file}:{d.line}:{d.col} {d.level} {d.code} {d.message}")
+        out.append(f"{one_line(d.file)}:{d.line}:{d.col} {d.level} {d.code} {one_line(d.message, LONGEST)}")
         out += _lines(d, "  ")
     if len(ordered) > cap:
         out.append(f"... and {plural(len(ordered) - cap, 'more diagnostic')}. Run `wutt check` to see all of them.")
@@ -141,9 +147,10 @@ def format_json(diags: list[Diagnostic], facts: Facts) -> str:
 def format_github(diags: list[Diagnostic], facts: Facts) -> str:
     out = []
     for d in sorted(diags, key=lambda d: d.sort_key):
-        msg = " ".join([d.message, *d.details]).replace("%", "%25").replace("\n", "%0A")
+        msg = " ".join(one_line(x, LONGEST) for x in [d.message, *d.details]).replace("%", "%25")
         kind = "error" if d.level == ERROR else "warning"
-        out.append(f"::{kind} file={d.file},line={d.line},col={d.col},title={d.code} {d.name}::{msg}")
+        file = "".join(GITHUB_ESCAPES.get(c, c) for c in d.file)   # exact, or GitHub can't place it
+        out.append(f"::{kind} file={file},line={d.line},col={d.col},title={d.code} {d.name}::{msg}")
     return "\n".join(out)
 
 

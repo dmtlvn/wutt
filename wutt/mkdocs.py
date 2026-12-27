@@ -24,6 +24,7 @@ from .glossary import ENTRY_FILES, Glossary, load_glossary
 from .glossary_page import anchor, html_entries
 from .parse import HTML
 from .project import folders, locate
+from .text import LONGEST, one_line
 
 log = get_plugin_logger("wutt")
 
@@ -62,7 +63,7 @@ class WuttPlugin(BasePlugin[WuttConfig]):
         self.watched = [path, folder]
         self.glossary = load_glossary(folder, path.parent)
         for problem in self.glossary.problems:
-            log.warning("%s:%s: %s", problem.rel, problem.line, problem.message)
+            log.warning("%s:%s: %s", one_line(problem.rel), problem.line, one_line(problem.message, LONGEST))
         for file in list(files):   # the entries are data, and MkDocs would copy them into the site
             source = Path(file.abs_src_path or "").resolve()
             if source.parent == folder and source.suffix in ENTRY_FILES:
@@ -131,7 +132,8 @@ class WuttPlugin(BasePlugin[WuttConfig]):
             kind, term_id, inner = m.groupdict().get("kind", "def"), m["id"], m["text"]
             term = self.glossary.terms.get(term_id)
             if term is None:
-                log.warning("%s: '%s' is not a term in the glossary, so its link is dropped.", here.src_uri, term_id)
+                log.warning("%s: '%s' is not a term in the glossary, so its link is dropped.",
+                            one_line(here.src_uri), one_line(term_id, LONGEST))
                 return inner
             attrs = m["before"] + m["after"]
             if not re.search(r"\stitle=", attrs):

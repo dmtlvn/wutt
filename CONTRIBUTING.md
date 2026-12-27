@@ -90,6 +90,7 @@ The Release workflow then checks that the tag is on `main`, matches the version 
 
 - Rules read facts. They never read files, parse Markdown or look at their own level.
 - Read and write users' files only through `wutt/files.py`, which keeps line endings.
+- Print text from pages, entries, settings and file names only through `one_line` in `wutt/text.py`. A stranger may have written it.
 - Never load anything from `.wutt/cache` that can run code. The folder may come with a cloned repo.
 - Never delete or replace a file or folder that wutt didn't write.
 - A check that looked at nothing must not look like a check that passed.

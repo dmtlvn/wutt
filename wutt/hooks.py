@@ -19,6 +19,7 @@ from .files import CACHE, place_of, read_cache, recall, remember, write_cache
 from .parse import is_page_name
 from .project import docs_behind, load
 from .skill import path_in
+from .text import LONGEST, one_line
 
 MAX_COMMANDS = 50          # how many running commands to remember
 DEFAULT_SECONDS = 10.0     # how long a command took if nothing says so
@@ -52,7 +53,7 @@ def answer(agent: Agent, event: str, stdin: str, ask: bool = True) -> int:
 
 def _problem(e: Exception) -> str:
     """Why there was no check. An error that nobody foresaw is wutt's own (ADR 0026)."""
-    return str(e) if isinstance(e, CheckError) else f"wutt itself failed: {type(e).__name__}: {e}"
+    return one_line(str(e) if isinstance(e, CheckError) else f"wutt itself failed: {type(e).__name__}: {e}", LONGEST)
 
 
 def _once(call: HookCall, text: str, name: str = "failed") -> str:
@@ -122,7 +123,7 @@ def _check_edit(call: HookCall, config: Path, paths: list[Path], since: float) -
     except CheckError as e:
         if docs or any(p == config or is_page_name(p.name) for p in paths):
             _note_edited(call, root)   # so that the user hears of it if the agent leaves it like this
-            return f"wutt: {e}\nwutt can't check the docs until this is fixed."
+            return f"wutt: {_problem(e)}\nwutt can't check the docs until this is fixed."
         return ""
 
     seen = read_cache(root, "seen.json") or {}
@@ -227,8 +228,8 @@ def _at_stop(call: HookCall, ask: bool) -> tuple[str, str]:
             told.append(f"wutt couldn't check the docs: {_problem(e)}")
             continue
         if left_out:
-            missing.append(f"wutt checked the docs in {root} without some of the project's own rules. "
-                           + " ".join(left_out))
+            missing.append(one_line(f"wutt checked the docs in {root} without some of the project's own rules. "
+                                    + " ".join(left_out)))
         errors = [d for d in diags if d.level == ERROR]
         fingerprints = sorted(d.fingerprint for d in errors)
         previous = recall(root, "held", call.session or "")

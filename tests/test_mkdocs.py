@@ -115,6 +115,13 @@ def test_an_unknown_term_fails_a_strict_build(repo, site, caplog):
         site()
 
 
+def test_a_warning_stays_on_one_line(repo, site, caplog):
+    """GitHub would obey a command at the start of a line in the log."""
+    repo.write("docs/index.md", 'The <a href="term:x\n::add-mask::y">x</a>.\n')
+    site(strict=False)
+    assert "'x\\n::add-mask::y' is not a term in the glossary" in caplog.text
+
+
 def test_glossary_entries_are_text(repo, site, caplog):
     repo.write("docs/glossary/odd.yaml", 'name: "`__x__`"\nsummary: A <load> & "store".\ndeprecated: tiler\n')
     repo.write("docs/glossary/bad.yaml", "name: bad\n")

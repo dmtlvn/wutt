@@ -7,6 +7,7 @@ import re
 
 from .config import Settings
 from .rules import CATEGORIES, Rule, RuleSet
+from .text import one_line
 
 EXAMPLE = r"^```(markdown|html|files)[ \t]+(fail|pass)(?:[ \t]+(\d+))?[ \t]*"   # the first line of one
 FENCE = re.compile(EXAMPLE + "$", re.MULTILINE)
@@ -39,7 +40,7 @@ def rule_text(cls, settings: Settings | None = None, doc_rel: str | None = None)
              f"Default: {cls.default}   Fix: {fix}   Status: {cls.status}{since}"]
     if settings is not None:
         level, source = settings.explain(cls, doc_rel)
-        lines.append(f"In this project: {level} ({source})")
+        lines.append(f"In this project: {level} ({one_line(source)})")
     opts = options(cls)
     if opts:
         current = settings.options(cls) if settings is not None else cls.Options()

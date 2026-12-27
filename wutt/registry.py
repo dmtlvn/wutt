@@ -10,6 +10,7 @@ import contextlib
 import hashlib
 import json
 import os
+import shlex
 import shutil
 import tempfile
 from dataclasses import dataclass
@@ -87,7 +88,7 @@ def find(plugin: Plugin) -> Path | None:
 
 def why_not(plugin: Plugin, name: str) -> str:
     """What to say about a plugin without a copy, which the settings call `name`."""
-    command = f"`wutt plugin add {name}`"
+    command = f"`wutt plugin add {shlex.quote(name)}`"   # somebody may run this as it is
     if earlier(plugin):
         return f"{name} has changed since it was registered. {command} shows the changes and registers it again."
     return f"{name} isn't registered on this computer. {command} registers it."

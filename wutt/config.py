@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import posixpath
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
@@ -67,7 +68,7 @@ class Config(_Model):
         for pattern in patterns:
             try:
                 pathspec.GitIgnoreSpec.from_lines([pattern])
-            except ValueError:
+            except (ValueError, re.error):   # the second for a range such as [z-a]
                 raise ValueError(f"'{pattern}' is not a pattern as in .gitignore") from None
         return patterns
 
