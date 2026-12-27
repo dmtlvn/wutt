@@ -42,7 +42,7 @@ class UnhighlightedTerm(Rule):
     """
 
     class Options(RuleOptions):
-        scope: Scope = "page"
+        scope: Scope = Field("page", description="where to count: each `page` or each `section`")
         inherited: bool = Field(
             True, description="also require highlights for terms the page inherits through `requires`")
 

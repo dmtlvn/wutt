@@ -829,7 +829,7 @@ Default: `off`. Fix: none, preview.
 
 | Option | Default | Meaning |
 |---|---|---|
-| `min-terms` | `3` |  |
+| `min-terms` | `3` | how many terms of the same page are too many without a requirement |
 
 A page that leans on another page's vocabulary probably assumes the reader has read it. Saying
 so with `requires` lets the page use those terms without a link each time. A page that comes
@@ -953,7 +953,7 @@ Default: `off`. Fix: safe.
 
 | Option | Default | Meaning |
 |---|---|---|
-| `scope` | `"page"` |  |
+| `scope` | `"page"` | where to count: each `page` or each `section` |
 | `inherited` | `True` | also require highlights for terms the page inherits through `requires` |
 
 Readers who arrive in the middle of a page look for the first marked mention of a term to find
@@ -1005,7 +1005,7 @@ Default: `off`. Fix: safe.
 
 | Option | Default | Meaning |
 |---|---|---|
-| `scope` | `"page"` |  |
+| `scope` | `"page"` | where to count: each `page` or each `section` |
 
 The highlight is where a reader looks for help with a term, so it belongs on the first
 mention. The fix moves a term link to the first mention.
@@ -1046,8 +1046,8 @@ Default: `off`. Fix: safe.
 
 | Option | Default | Meaning |
 |---|---|---|
-| `scope` | `"page"` |  |
-| `max` | `1` |  |
+| `scope` | `"page"` | where to count: each `page` or each `section` |
+| `max` | `1` | how many term links and forward mentions of one term are fine |
 
 A page about one thing mentions it constantly, and linking every mention is noise that hides
 the links that matter. Only term links and forward mentions count. The definition site is the
@@ -1093,8 +1093,8 @@ Default: `off`. Fix: none.
 
 | Option | Default | Meaning |
 |---|---|---|
-| `scope` | `"section"` |  |
-| `max` | `10` |  |
+| `scope` | `"section"` | where to count: each `page` or each `section` |
+| `max` | `10` | how many highlights are fine |
 
 When everything is marked, nothing stands out. Too many highlights in one section usually
 means the section introduces too much at once, or repeats links it doesn't need.
@@ -1190,7 +1190,7 @@ Default: `warn`. Fix: none.
 
 | Option | Default | Meaning |
 |---|---|---|
-| `min-words` | `12` |  |
+| `min-words` | `12` | how many words a definition needs besides the term |
 
 It catches stubs like "The tiler tiles." It can't tell whether a long definition is clear;
 that is still a job for review.

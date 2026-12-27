@@ -4,28 +4,30 @@ wutt:
 ---
 # Adopting wutt
 
-A new project can follow [Getting started](getting-started.md) and stay clean from its first page. This page covers an existing doc set, CI, pre-commit, what may still change, and the limits to keep in mind.
+This page shows how to start with docs that exist already, and how to run wutt in CI and before each commit. It also lists what may still change in wutt, and what it can't do. For a new project, [Getting started](getting-started.md) is enough.
 
-## On an existing doc set
+## Docs that exist already
 
-The defaults are made for this. Out of the box, only inconsistent data is an error, and a doc set without any term markup has none, so the first run fails on nothing. Adoption then goes in steps:
+With the default settings, only inconsistent data is an error. Docs without any links to terms have none, so the first check passes. Then go step by step:
 
-1. **Set up.** Run `wutt init`. If some pages are clearly meant to be read in order, add their `requires` lists.
-2. **Register the main terms.** Start with the 20 or 30 concepts that a newcomer has to learn, and the names that cause the most confusion. An agent can draft the entries: ask it to load wutt's [skill](term:skill) and look through the docs for unregistered terms. It then goes through the pages in reading order, and also collects the variant spellings it finds, which become rejected forms. A maintainer reviews the entries.
-3. **Work through the warnings,** a page or a rule at a time. `wutt check --select O101 docs/hw` narrows the report.
-4. **Make rules mandatory** one at a time, by raising them to `error`, the way projects adopt ruff.
+1. **Set up wutt.** Run `wutt init`. If readers should read some pages in order, add `requires` lists to them.
+2. **Register the main terms.** Start with the 20 or 30 terms that a newcomer has to learn, and with the names that cause the most confusion.
+3. **Solve the warnings,** one page or one rule at a time. For example, `wutt check --select O101 docs/hw` shows one rule for one folder.
+4. **Make rules mandatory,** one at a time. Raise each to `error` once the docs satisfy it.
 
-There is no baseline file. Warnings don't fail anything, so there is nothing to grandfather.
+An agent can help with the second step. Ask it to load wutt's [skill](term:skill) and to look for unregistered terms in the docs. It reads the pages in reading order, writes the entries, and collects other spellings as rejected forms. A maintainer then reviews the entries.
+
+wutt has no baseline file, which other linters use to ignore old problems. It doesn't need one, because warnings never fail the check.
 
 ## In CI
+
+This command prints the problems in a format that GitHub shows as notes on the changed lines:
 
 ```sh
 wutt check --output-format github
 ```
 
-prints annotations that GitHub shows on the changed lines. The exit code is 0 when there are no errors, 1 when there are, and 2 when wutt couldn't run, for example because `wutt.yaml` is invalid or names a folder that doesn't exist. The last line says how many pages and terms wutt read, so a check that looked in the wrong place is easy to spot. Warnings never fail the job.
-
-A GitHub Actions job looks like this:
+A job for GitHub Actions looks like this:
 
 ```yaml
 name: docs
@@ -42,7 +44,9 @@ jobs:
       - run: wutt check --output-format github
 ```
 
-If the project has a [plugin](writing-rules.md#registering-a-plugin) with rules of its own, the job has to register it before the check, in the version that it checks out:
+The job fails if there are errors, or if wutt couldn't check the docs, for example because `wutt.yaml` is invalid. Warnings never fail it. The [command reference](reference/cli.md#wutt-check) lists the exit codes.
+
+If the project has a [plugin](writing-rules.md#registering-a-plugin) with its own rules, the job has to register it before the check:
 
 ```yaml
       - run: wutt plugin add tools/wutt_local.py --yes
@@ -50,7 +54,7 @@ If the project has a [plugin](writing-rules.md#registering-a-plugin) with rules 
 
 ## With pre-commit
 
-The order rules need the whole doc set, so the hook checks everything rather than the changed files:
+The rules about reading order need all pages. So this hook checks all the docs, and not only the changed files:
 
 ```yaml
 # .pre-commit-config.yaml
@@ -69,19 +73,21 @@ repos:
 
 wutt hasn't reached version 1.0. Three parts of it are unstable, which means that any release may change them:
 
-- `wutt render`, which writes a standard copy of the docs;
+- `wutt render`, which writes a copy of the docs with ordinary links;
 - the setting `term-style: highlight`;
 - the Python interface for a project's own rules.
 
-If you rely on one of them, install a fixed version of wutt and read the changelog before you upgrade. Your docs themselves depend on the other parts: `wutt.yaml`, the term entries, the links and the ignore markers. Those may change before 1.0 too, but the changelog will then say what to do.
+If you rely on one of them, install a fixed version of wutt, and read the changelog before you upgrade.
+
+Your docs depend on the other parts: `wutt.yaml`, the term entries, the links and the ignore markers. Those may change before 1.0 too, but then the changelog says what to do.
 
 ## What wutt can't do
 
-wutt is deliberately narrow. Knowing its limits helps decide what review still has to cover.
+These are the limits of wutt. They show what your reviews still have to cover:
 
-- **It doesn't read every Markdown dialect.** It knows MkDocs admonitions, content tabs and HTML blocks, but not what other extensions, macros or included files add. [Writing with terms](writing.md#plain-mentions) has the list.
-- **It only knows registered terms.** A new concept that nobody added to the [glossary](term:glossary) is invisible to `wutt check`, and so to CI, however badly the page explains it. An agent with wutt's [hooks](term:hook) is asked to [look for such names](working-with-agents.md#looking-for-new-terms) in its own text. In pages that people write, only a reader finds them.
+- **It only knows registered terms.** `wutt check`, and so CI, can't find a concept that nobody added to the [glossary](term:glossary). The [hooks](term:hook) ask an agent to [look for such names](working-with-agents.md#looking-for-new-terms) in its own text. In a page that a person writes, only a reader finds them.
+- **It misses everyday words.** If a form is a common English word, wutt finds it only where a link marks it, unless its entry [says otherwise](managing-the-glossary.md#terms-that-are-everyday-words). So wutt says nothing about "4 channels" if "channel" is a term.
+- **It can't tell if a definition is right or clear.** It checks that a definition exists, comes in time, and isn't too short. A long and confusing paragraph passes.
+- **It can't find a second wrong name.** If an agent replaces a rejected form with another invented name, only a reader notices.
 - **It understands only English.** In other languages, it misses many forms of a word, and takes everyday words for terms.
-- **It misses everyday words.** A form that is a common English word counts only where a link marks it, unless a maintainer says otherwise. "4 channels" on a page about memory goes unnoticed if "channel" also means a tensor channel.
-- **It can't tell whether a definition is right or clear.** It checks that an explanation exists, comes in time, and isn't a stub. A long, confused paragraph passes.
-- **It can't spot a new name for an old mistake.** If an agent rephrases around a rejected form, only a reader will notice.
+- **It doesn't read every kind of Markdown.** It knows MkDocs admonitions, content tabs and HTML blocks. It doesn't see what other extensions, macros or included files add. [Writing with terms](writing.md#where-wutt-looks) has the list.

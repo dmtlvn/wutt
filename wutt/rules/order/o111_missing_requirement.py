@@ -1,5 +1,7 @@
 from collections import defaultdict
 
+from pydantic import Field
+
 from .. import Rule, RuleOptions, rule
 
 
@@ -47,7 +49,7 @@ class MissingRequirement(Rule):
     """
 
     class Options(RuleOptions):
-        min_terms: int = 3
+        min_terms: int = Field(3, description="how many terms of the same page are too many without a requirement")
 
     def check(self, facts):
         for pf in facts.pages.values():

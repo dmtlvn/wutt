@@ -4,11 +4,11 @@ wutt:
 ---
 # Managing the glossary
 
-The glossary is the product: the project's agreed vocabulary, which the docs are checked against. This page is for the people who maintain it.
+The glossary is the vocabulary that the project has agreed on, and wutt can only be as good as the glossary is. This page is for the people who maintain it.
 
 ## Term entries
 
-A term entry has five fields, and only the first two are required:
+A term entry has five fields. Only the first two are required:
 
 ```yaml
 # docs/glossary/mem_channel.yaml
@@ -26,50 +26,68 @@ deprecated: false
 
 | Field | Meaning |
 |---|---|
-| `name` | The display name. It is always a form, and fixes write it. |
-| `summary` | One or two sentences, for tooltips, the generated glossary page and `wutt scope`. It is plain text, apart from backticks around code. It shouldn't use the term itself (G107). |
-| `forms` | Synonyms, written as described below |
-| `reject` | Wordings that must not be used for the term, written the same way |
+| `name` | The name that the docs should use. It is always a form, and fixes write it. |
+| `summary` | One or two sentences for tooltips, the glossary page and `wutt scope`. It is plain text, apart from backticks around code. It shouldn't use the term itself (G107). |
+| `forms` | Other wordings that the docs may use, as [described below](#forms) |
+| `reject` | Wordings that the docs must not use for the term, written in the same way |
 | `deprecated` | `true` to retire the term, or the ID of the term that replaces it |
 
-The file name is the [term ID](term:term_id), so two entries can't share one. An entry that wutt can't read, or that doesn't fit this schema, is an error (G101), and `wutt config schema --glossary` prints the schema for editors.
+The file name is the [term ID](term:term_id), so two entries can't have the same one. If wutt can't read an entry, or the entry doesn't fit this format, that is an error (G101). `wutt config schema --glossary` prints the format as a JSON Schema for your editor.
+
+`wutt term new` writes a new entry and checks it. It never replaces an entry, not even one that wutt can't read.
 
 ## Forms
 
-A form is either a plain string, which is matched literally, or a mapping with these keys:
+A form is either a plain string, which wutt looks for as it is, or a mapping with these keys:
 
 | Key | Default | Meaning |
 |---|---|---|
-| `text` or `regex` | | A literal wording, or a Python regular expression |
-| `detect` | `auto` | Whether the form counts in plain text: `auto`, `always` or `never` |
-| `case` | `ignore`, or `exact` for acronyms | Whether case matters |
-| `plural` | `true` for literals | Also match the plural of the last word |
-| `code` | `false` | Whether to look in inline code: `false`, `true` (prose and code) or `only` |
-| `examples`, `counterexamples` | | For regular expressions: wordings the pattern must match, and must not |
+| `text` or `regex` | | A wording, or a Python regular expression. Each form has one of the two. |
+| `detect` | `auto` | Whether wutt looks for the form in plain text: `auto`, `always` or `never` |
+| `case` | `ignore`, or `exact` for acronyms | Whether upper and lower case matter |
+| `plural` | `true` | Whether the plural of the last word counts too. Only for `text`. |
+| `code` | `false` | Where to look: only in prose (`false`), in prose and inline code (`true`), or only in inline code (`only`) |
+| `examples`, `counterexamples` | | Wordings that the pattern must match, and must not match. Only for `regex`. |
+| `raw` | `false` | Use the pattern as it is, without word boundaries around it. Only for `regex`. |
 
-With `detect: auto`, a literal counts in plain text if it has several words, is an acronym, or is a rare English word. A `code: only` literal always counts, because inline code is deliberate. Regular expressions count too, because nobody writes one by accident.
+With `detect: auto`, wutt looks for a `text` form in plain text if it has several words, is an acronym, or is a rare English word. It also looks for every form with `code: only` and every regular expression, because nobody writes those by accident.
 
-So a term whose name is a common word is checked only where a link marks it, and nobody notices when a page uses it unexplained. To see which terms that concerns, run:
+### Terms that are everyday words
+
+If the name of a term is a common word, wutt checks the term only where a link marks it. So wutt doesn't report a page that uses the term without an explanation. This command lists the terms with this problem:
 
 ```sh
 wutt term list --undetected
 ```
 
-For each one, wutt says why, and how often the docs use the word without a link. If most of those uses mean the term, turn detection on: repeat the name under `forms`, such as `- {text: row, detect: always}`. If the word often means something else, leave it as it is, because each of those uses would be reported too.
+For each term, it gives the reason, and how often the docs use the word without a link. If most of those uses mean the term, tell wutt to look for the word everywhere. To do that, repeat the name under `forms`:
 
-Agents will write regular expressions anyway, so wutt makes them safe instead of forbidding them:
+```yaml
+name: row
+summary: The part of a memory bank that one access opens.
+forms:
+  - {text: row, detect: always}
+```
 
-- a pattern is wrapped in word boundaries, so `queues?` doesn't match inside "subqueues";
-- a pattern that doesn't compile, or that matches the empty string, is an error (G104);
-- matching has a time limit per paragraph, 50 milliseconds by default, and a pattern that hits it is reported and skipped (G104). Once slow patterns have taken 5 seconds in all, wutt skips them in the rest of the docs;
-- a pattern that could use up the computer's memory is an error too (G104): one whose repeat counts, the numbers in braces, multiply as in `(?:a{99}){99}`, or one that calls itself, as with `(?R)`;
-- `examples` and `counterexamples` are tests that run every time, and a failing one is an error (G105).
+If the word often means something else, leave the entry as it is. Otherwise wutt reports those uses too.
 
-Two terms that share a form are reported (G103), and so is a regular expression of one term that matches another term's form.
+### Regular expressions
+
+A regular expression can match too much, or take very long. wutt limits the damage:
+
+- **Word boundaries.** wutt matches only whole words, so `queues?` doesn't match inside "subqueues". `raw: true` turns that off.
+- **Patterns that can't work.** A pattern that doesn't compile, or that matches the empty string, is an error (G104).
+- **Slow patterns.** A pattern may take 50 milliseconds for each paragraph. wutt skips a slower one there and reports it (G104). If slow patterns have taken 5 seconds in all, wutt skips them in the rest of the docs.
+- **Patterns that need too much memory.** Two kinds are an error (G104). In one, the repeat counts multiply, as in `(?:a{99}){99}`. The other calls itself, as with `(?R)`.
+- **Tests.** wutt tries the `examples` and `counterexamples` on every run, and a wrong result is an error (G105).
+
+wutt also reports two terms with the same form, and a regular expression that matches a form of another term (G103).
 
 ## Rejected forms
 
-A [rejected form](term:rejected_form) is a wording that names the term wrongly or misleadingly, often a name that an agent invented. Every occurrence in prose, including in headings and link text, is reported (V101), and its [unsafe fix](term:unsafe_fix) replaces it with the term's name. A regular expression catches spelling variants:
+A [rejected form](term:rejected_form) is a wrong or misleading name for the term, often one that an agent invented. wutt reports it everywhere in prose, also in headings and link text (V101). The [unsafe fix](term:unsafe_fix) replaces it with the name of the term.
+
+A regular expression finds several spellings:
 
 ```yaml
 name: DMA queue
@@ -80,11 +98,11 @@ reject:
     counterexamples: [IOMMU queue]
 ```
 
-A rejected form that matches a form of any term would make the rules impossible to satisfy, so it is an error (G106).
+A rejected form must not match a form of any term (G106). Otherwise the docs could never satisfy both.
 
 ## Deprecated terms
 
-A [deprecated term](def:deprecated_term) is one the project has retired, usually because a better name or a better concept replaced it. Its entry stays, so old links still resolve, but every mention of it is reported (V102):
+A [deprecated term](def:deprecated_term) is one that the project has retired, usually because a better name or a better concept replaced it. The entry stays, so old links still work, but wutt reports every mention of the term (V102):
 
 ```yaml
 name: dataflow unit
@@ -92,28 +110,30 @@ summary: The old name for the compute queue.
 deprecated: compute_queue
 ```
 
-The unsafe fix replaces plain wording with the replacement's name, and rewrites a link's text and ID. A replacement that doesn't exist, or that is deprecated itself, is an error (G102).
+The unsafe fix replaces the old name with the name of the new term. In a link, it replaces the text and the ID. A new term that doesn't exist, or that is also deprecated, is an error (G102).
 
-Rejecting and deprecating solve different problems. Reject a wording that was never right. Deprecate a term that was a real term, with its own entry and links that need to move.
+`wutt term deprecate ID --by NEW` changes the entry for you.
+
+Reject a wording that was never right. Deprecate a term that was right once, so that it has an entry, and links that have to move.
 
 ## Renames
 
-Links name terms by ID, so changing a term's `name` changes no links. The old wording stays in the docs, and wutt finds it: link text that is no longer a form is reported (R103), and once the old name is added to `reject`, so is every plain occurrence.
+**To change the name of a term,** edit `name` in its entry. Links use the ID, so they still work. The docs still have the old name, and wutt helps you to find it. It reports the text of a link that is no longer a form (R103). If you add the old name to `reject`, wutt reports every other use too.
 
-Changing an ID is a refactoring:
+**To change the ID of a term,** run this command:
 
 ```sh
 wutt term rename mem_ch mem_channel
 ```
 
-It rewrites every `def:`, `term:` and `fwd:` link, renames the file, and updates entries that name the old ID in `deprecated`. Two more commands help with entries: `wutt term new` writes a validated entry, and `wutt term deprecate ID --by NEW` retires one. Neither `new` nor `rename` ever overwrites another entry, not even one that wutt can't read because of a mistake in it.
+It changes every `def:`, `term:` and `fwd:` link, the name of the file, and every entry that has the old ID under `deprecated`. It never replaces another entry.
 
 ## Who may change the glossary
 
-That is a policy for the project, not something wutt enforces. In GitHub, a `CODEOWNERS` file can require a maintainer's review for every change to the glossary:
+Each project decides that, and wutt doesn't enforce it. On GitHub, a `CODEOWNERS` file can require a review by a maintainer for each change to the glossary:
 
 ```text
 /docs/glossary/  @docs-maintainers
 ```
 
-An agent can still add terms as it writes, and review is where a bad name is caught. A wording that nobody registered is invisible to wutt's rules, so an agent's [hooks](term:hook) ask it to look for such names in its own text before it finishes. [Working with agents](working-with-agents.md#looking-for-new-terms) describes how.
+An agent can still add terms while it writes, and the review is the place to find a bad name. No [rule](term:rule) can find a name that nobody registered. So the [hooks](term:hook) ask an agent to [look for such names](working-with-agents.md#looking-for-new-terms) in its own text.

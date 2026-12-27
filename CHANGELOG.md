@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- The home page of the docs shows how to use wutt, from the first command to a published site. [Commands](docs/reference/cli.md) describes each command in the same way, and [How the hooks and the skill work](docs/hooks-and-skill.md) is a new page with the details that were in "Working with agents".
+- `wutt rule` and the [rules reference](docs/reference/rules.md) say what every option means.
+
+### Fixed
+
+- `wutt scope` printed the heading of a list that has no terms.
+- The example in the README and on the home page showed a report that wutt doesn't give.
+
 ## 0.11.0
 
 **Please upgrade: this release closes security holes.** Until now, somebody else's repository could run code on your computer through the agent hooks, or make wutt change files outside the project. Its docs could mislead an agent, or stall wutt. After the upgrade:

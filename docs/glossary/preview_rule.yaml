@@ -1,0 +1,2 @@
+name: preview rule
+summary: A new rule that runs only in projects that set preview to true, so that an upgrade changes no results.

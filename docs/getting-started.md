@@ -4,7 +4,7 @@ wutt:
 ---
 # Getting started
 
-This tutorial sets up wutt in a small project, registers one term, and works through the problems wutt reports. The example is the documentation of a compiler for a neural processing unit (NPU), but nothing in wutt is specific to it.
+In this tutorial, you set up wutt in a small project, register one term, and solve the problems that wutt reports. The example is the documentation of a compiler for a neural processing unit (NPU), but wutt works the same for any subject.
 
 ## Install
 
@@ -26,7 +26,7 @@ This creates `wutt.yaml`, the project configuration, and an empty `docs/glossary
 
 ## Register a term
 
-Each term in the glossary has a [term entry](def:term_entry): a YAML file that gives the term's name, explains it in a sentence, and lists other wordings for it. The file name, without `.yaml`, is the [term ID](def:term_id). Links name terms by their ID, so the ID stays the same when the wording changes.
+Each term in the glossary has a [term entry](def:term_entry). This is a YAML file that gives the name of the term, explains it in a sentence, and lists other wordings for it. The file name, without `.yaml`, is the [term ID](def:term_id). Links use this ID, so they still work when the wording changes.
 
 Create `docs/glossary/dma_queue.yaml`:
 
@@ -35,7 +35,7 @@ name: DMA queue
 summary: The instruction queue that holds data-movement instructions such as load, store and move.
 ```
 
-These are the only two required fields. `name` is the wording the docs should use. `summary` is a one-sentence explanation for tooltips and the generated glossary page. It doesn't replace an explanation in the docs.
+An entry needs only these two fields. `name` is the wording that the docs should use. `summary` explains the term in one sentence, for tooltips and for a glossary page that wutt can generate. It doesn't replace an explanation in the docs.
 
 ## Write a page and check it
 
@@ -65,13 +65,13 @@ docs/execution.md:3:19: warn O101 undefined-term: "DMA queue" (dma_queue) is not
 0 errors, 2 warnings (1 page, 1 term)
 ```
 
-Each entry is a [diagnostic](def:diagnostic): one problem at one place, with the code and name of the rule that found it, a message, and the ways out. Both diagnostics here are warnings, so the check still succeeds. The project decides which rules are errors, and [Rules and configuration](rules.md) explains how.
+Each report is a [diagnostic](def:diagnostic): one problem at one place. It has the code and the name of the [rule](term:rule) that found the problem, and a message. Then come the [ways out](def:way_out). A way out is a change that would solve the problem, and often there are several, because only the writer knows which one is right.
 
-Each rule has its own documentation, which `wutt rule O101` prints.
+Both diagnostics here are warnings, so the check still succeeds. Each project decides which rules report errors, as [Rules and configuration](rules.md) explains. `wutt rule O101` prints the documentation of a rule.
 
 ## Fix it
 
-Nothing explains the DMA queue yet, so the first way out is the right one: explain it here, and mark the explanation.
+Nothing explains the DMA queue yet. So the first way out of the second diagnostic is the right one: explain the term here, and mark the explanation.
 
 ```markdown
 # Execution model
@@ -82,17 +82,19 @@ data-movement instructions (load, store and move), and the compute queue holds a
 Loads wait in the DMA queue until a memory bank is free.
 ```
 
-A `def:` link marks the [definition site](def:definition_site) of a term: the one place in the docs where the term is explained. Both diagnostics go away. The later mention on line 6 needs no markup, because the page has already explained the term.
+A `def:` link marks the [definition site](def:definition_site) of a term: the one place where the docs explain it. Now wutt reports nothing. Line 6 uses the term again, and needs no link, because the page has already explained it.
 
 ## Use the term on another page
 
-Create `docs/memory.md`, which mentions the DMA queue without explaining it:
+Create `docs/memory.md`, which uses the term without an explanation:
 
 ```markdown
 # Memory
 
 Each load waits in the DMA queue.
 ```
+
+The check now reports:
 
 ```text
 docs/memory.md:3:24: warn O101 undefined-term: "DMA queue" (dma_queue) is not introduced at this point.
@@ -104,7 +106,13 @@ docs/memory.md:3:24: warn O101 undefined-term: "DMA queue" (dma_queue) is not in
 0 errors, 1 warning (2 pages, 1 term)
 ```
 
-The ways out are different now, because a definition exists. A [term link](def:term_link), `[DMA queue](term:dma_queue)`, points the reader to the explanation. So does an ordinary link to the page, as long as its text names the term. The third way says something about the structure of the docs: a reader of the memory page has already read the execution page.
+The ways out are different now, because a definition exists:
+
+- A [term link](def:term_link), `[DMA queue](term:dma_queue)`, leads the reader to the place where the docs explain the term.
+- An ordinary link to the page does the same, if its text names the term.
+- `requires` says that a reader of the memory page has already read the execution page.
+
+Here, the third way fits best:
 
 ```markdown
 ---
@@ -116,7 +124,7 @@ wutt:
 Each load waits in the DMA queue.
 ```
 
-Now the memory page inherits every term the execution page defines. [Reading order](reading-order.md) covers this in detail. `wutt scope` shows what a reader knows at any point of a page, and why:
+Now the memory page inherits every term that the execution page defines. [Reading order](reading-order.md) explains this in detail. `wutt scope` shows what a reader knows at any point of a page, and why:
 
 ```text
 $ wutt scope docs/memory.md
@@ -136,34 +144,34 @@ summary: The instruction queue that holds data-movement instructions such as loa
 reject: [IO queue]
 ```
 
-A wording listed under `reject` is a [rejected form](def:rejected_form). Every use of it in the docs is reported. If a page says "Stores also go through the IO queue.", the check reports:
+A wording under `reject` is a [rejected form](def:rejected_form), and wutt reports every use of it in the docs. Add the sentence "Stores also go through the IO queue." to the execution page, and run the check:
 
 ```text
 docs/execution.md:7:28: warn V101 rejected-form: Rejected form "IO queue". Use "DMA queue" (dma_queue). [unsafe fix]
     Way out: replace it with "DMA queue"
 ```
 
-`[unsafe fix]` means wutt can make the replacement itself, but the result might be wrong. The match could be a false alarm, or the sentence could need other changes. So `wutt check --fix` leaves it alone, and the fix only runs when asked for explicitly:
+`[unsafe fix]` means that wutt can replace the name itself, but the result may be wrong. The match could be a false alarm, or the sentence could need other changes. So `wutt check --fix` leaves it alone, unless you ask for such fixes too:
 
 ```sh
 wutt check --fix --unsafe-fixes
 ```
 
-Fixes that only touch markup, and so can't change what the reader sees, run with `--fix` alone. [Rules and configuration](rules.md) explains the difference between a [safe fix](term:safe_fix) and an [unsafe fix](term:unsafe_fix).
+`--fix` alone applies only fixes that change markup, and not the words that the reader sees. [Rules and configuration](rules.md) explains the difference between a [safe fix](term:safe_fix) and an [unsafe fix](term:unsafe_fix).
 
 ## Read the result
 
-wutt's links aren't web links, so a plain Markdown viewer can't follow them. GitHub, for example, shows `[DMA queue](def:dma_queue)` as the plain words "DMA queue". The page stays readable, but the links only work in a rendered copy.
+wutt's links aren't web links, so a plain Markdown viewer can't follow them. GitHub, for example, shows `[DMA queue](def:dma_queue)` as the plain words "DMA queue". A reader can still read the page, but can't follow the links.
 
-`wutt render` writes a copy of the docs as standard Markdown or HTML:
+`wutt render` writes a copy of the docs in standard Markdown or HTML, in which the links work:
 
 ```sh
 wutt render --out build/docs
 ```
 
-In the copy, definitions become `<dfn>` elements with the summary as a tooltip, and term links become ordinary links to the definition. A generated `glossary.md` lists every term.
+In the copy, each definition shows the summary as a tooltip, and each term link is an ordinary link to the definition. The page `glossary.md` lists every term.
 
-If you build a site with MkDocs, the wutt plugin does the same without a copy. [Publishing the docs](publishing.md) covers both.
+If you build a site with MkDocs, the MkDocs plugin of wutt does the same without a copy. [Publishing the docs](publishing.md) covers both.
 
 ## Next
 

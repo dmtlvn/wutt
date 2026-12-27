@@ -1,2 +1,5 @@
 name: rule
 summary: One check, with a code such as O101, a name, a level, options and executable examples.
+forms:
+  - text: rule
+    detect: always     # in these docs, the word always means the term
