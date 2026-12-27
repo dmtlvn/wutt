@@ -40,7 +40,7 @@ Each channel has 8 [memory banks](term:mem_bank), and each bank has a 32-byte ro
 Tiles are loaded through the [DMA queue](term:dma_queue), so bank conflicts stall the DMA queue.
 ```
 
-Now wutt reports nothing. It never mentioned "channel" or "row", because nobody has registered them as terms.
+Now wutt reports nothing. It never mentioned "channel" or "row", because they aren't in the glossary.
 
 ## Install and set up
 
@@ -58,7 +58,12 @@ wutt init --agent claude      # or codex, or antigravity
 
 This creates the settings in `wutt.yaml` and an empty glossary in `docs/glossary/`. If your docs aren't in `docs/`, add `--docs` with the name of their folder.
 
-With `--agent`, wutt also installs a [skill](term:skill), which teaches the agent your terms, and [hooks](term:hook), which check the docs while the agent works. Codex and Antigravity run the hooks only after you allow it, as [Working with agents](working-with-agents.md) explains. If you write without an agent, leave `--agent` out.
+With `--agent`, wutt also sets up two things for the agent:
+
+- **A [skill](term:skill):** instructions that the agent loads before it works on the docs. They teach it your terms.
+- **[Hooks](term:hook):** commands that the agent's program runs by itself. They check the docs after each edit and before the agent finishes.
+
+Codex and Antigravity run the hooks only after you allow it, as [Working with agents](working-with-agents.md) explains. If you write without an agent, leave `--agent` out.
 
 ## Register your terms
 
@@ -69,7 +74,7 @@ wutt term new dma_queue --name "DMA queue" --reject "IO queue" \
      --summary "The instruction queue that holds load, store and move instructions."
 ```
 
-It writes `docs/glossary/dma_queue.yaml`, which you can also edit by hand. `dma_queue` is the [term ID](term:term_id), which stays the same when the name changes. `--reject` gives a name that the docs must not use. For a second name that they may use, add `--form`.
+It writes `docs/glossary/dma_queue.yaml`, which you can also edit by hand. `dma_queue` is the [term ID](term:term_id), which stays the same when the name changes. The summary explains the term in a sentence, for reports and tooltips. `--reject` gives a name that the docs must not use. For a second name that they may use, add `--form`.
 
 wutt finds a name in plain text if it has two or more words, is an acronym, or is a rare word. An everyday word, such as "bank", counts only where a link marks it. [Managing the glossary](managing-the-glossary.md) explains how to change that.
 
@@ -85,7 +90,7 @@ You mark a term with an ordinary Markdown link:
 
 After a `def:` or `term:` link, the rest of the page can use the term without a link. [Writing with terms](writing.md) has the details.
 
-A page can also rely on other pages. List them in its front matter:
+A page can also rely on other pages. List them in its front matter, the block of settings at the top of the page:
 
 ```markdown
 ---
@@ -117,7 +122,7 @@ rules:
 
 ## Publish the docs
 
-A browser can't follow wutt's links. On a MkDocs site, the `wutt` plugin turns them into ordinary links, with the summaries as tooltips. For other site generators, `wutt render` writes a copy of the docs in standard Markdown or HTML. [Publishing the docs](publishing.md) covers both.
+A browser can't follow wutt's links. wutt comes with a plugin for MkDocs, a site generator, that turns them into ordinary links, with the summaries as tooltips. For other site generators, `wutt render` writes a copy of the docs in standard Markdown or HTML. [Publishing the docs](publishing.md) covers both.
 
 ## What wutt doesn't do
 
