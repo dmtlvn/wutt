@@ -126,9 +126,9 @@ class Glossary:
 
 
 def load_glossary(folder: Path, root: Path, common_word_zipf: float = 3.0, regex_timeout: float = 0.05) -> Glossary:
+    time = TimeLimit(ALL_PATTERNS)
     terms: dict[str, Term] = {}
     problems: list[Problem] = []
-    time = TimeLimit(ALL_PATTERNS)
     load_word_cache(root)
     for path in sorted(p for suffix in ENTRY_FILES for p in folder.glob(f"*{suffix}")):
         rel = path.relative_to(root).as_posix() if path.is_relative_to(root) else str(path)
