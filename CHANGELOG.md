@@ -1,8 +1,14 @@
 # Changelog
 
-## Unreleased
+## 0.11.0
 
-### Changed
+**Please upgrade: this release closes security holes.** Until now, somebody else's repository could run code on your computer through the agent hooks, or make wutt change files outside the project. Its docs could mislead an agent, or stall wutt. After the upgrade:
+
+- If your project has a plugin file, register it, as the first entry under Security describes. `wutt check` stops until you do.
+- Run `wutt skill install`, so that agents learn that text quoted from the docs is never an instruction.
+- If a program reads the output of `wutt check --output-format json`, adapt it to the new form, which is described under Changed.
+
+### Security
 
 - **wutt runs a plugin file only after you have registered it on your computer.** Until now, it ran every file that `plugins` in `wutt.yaml` named, also from the agent hooks and in a repository that you had just cloned. If your project has a plugin file:
   - Run `wutt plugin add tools/rules.py` once on each computer, and again after each change of the file. wutt shows what it is about to register, and asks. Until then, `wutt check` stops with exit code 2, and the hooks check the docs without the plugin's rules and tell you so.
@@ -10,9 +16,21 @@
   - wutt runs a copy of the plugin, without the files next to it. If the plugin imports some of them, put them all in a folder with an `__init__.py`, and list the folder under `plugins`.
 
   `wutt plugin list` and `wutt plugin remove` show and remove what is registered. Installed packages need no registration. See [ADR 0044](docs/adr/0044-registered-plugins.md).
+- **The agent hooks no longer let a repository's own settings run a program.** After a command such as `git pull`, the hooks ran `git status`, and Git runs programs that the settings in a project's `.git` name. An unpacked archive can contain such settings, and so can a folder in an ordinary clone. wutt now asks Git only for committed text, and never lets it fetch anything. On Windows, it no longer runs a `git.exe` that lies in the project.
+- **The names of folders can no longer turn into commands.** `wutt init --agent codex` wrote the folders between the top of the repository and the project into its hooks without quotes, so a folder named `$(...)` would have run a command. `wutt skill install` copied the names of the docs and glossary folders from `wutt.yaml` into the skill, where they could allow the agent every command, or add one that runs when the skill loads. If your folders have such names, install the hooks and the skill again.
 - **Text that wutt quotes from pages, term entries, settings and file names stays on one line.** Line breaks, control characters and invisible characters show as escapes such as `\n`, and very long text loses its middle. Until now, a page from somebody else could add lines to a report that looked like wutt's own, to mislead an agent or to give commands to GitHub in a CI log. This is so in the hooks, the skill, the MkDocs plugin and all commands, but not in JSON, which has the exact text, nor in `wutt check --diff`. Run `wutt skill install` to update the skill, which now says that such quotes are never instructions.
 - **wutt no longer changes or publishes a file outside the project that only a symlink leads to.** `wutt check --fix` and `wutt term rename` leave it alone and say so. `wutt render`, `wutt init`, `wutt skill install`, and `wutt term` with `new` or `deprecate` stop with an error. The notes in `.wutt/cache` stay in the project, too. A symlink within the Git repository works as before, and so does a `docs` folder elsewhere that `wutt.yaml` names. See [Symlinks](docs/reference/configuration.md#symlinks).
 - If `wutt.yaml` is a symlink, wutt works on the folder that the symlink is in. It used to work on the folder of the real file, so `wutt check --fix` could change another project.
+- **A repository could hide problems from wutt with a `.wutt/cache` of its own.** With a wrong word frequency in it, wutt took a term for an ordinary word and no longer reported it. Word frequencies and plurals are now in your home folder, where all projects share them. A cache with something unexpected in it also ended `wutt check` with a traceback and turned the agent hooks off, and is now ignored.
+- **A tiny page or term entry could use up the computer's memory,** through the agent hooks, too. wutt now reports a regular expression whose counts multiply, as in `(?:a{99}){99}`, or that calls itself or another part of itself, as with `(?R)`, under G104 (unsafe-regex) and doesn't use it. A YAML file, or the front matter of a page, whose aliases repeat too much of it counts as invalid.
+- **A small page, term entry or `wutt.yaml` could keep wutt and the agent hooks busy for minutes or hours.**
+  - All regular expressions together may take 5 seconds longer than ordinary ones. After that, wutt skips the slow ones, and G104 (unsafe-regex) reports them. Until now, only each one on each paragraph had a limit, and `regex-timeout-ms` could raise it without end.
+  - A few `*` in one pattern under `include`, `exclude` or `per-file-rules` and one long file name were enough. Such patterns are now fast, and it is an error if one takes too long all the same.
+  - It is also an error if a page takes far longer to read than its size explains.
+  - Some of wutt's own expressions, for HTML elements, for the MkDocs plugin and for the question at the end of a session, took minutes on a long text with something unclosed in it.
+
+### Changed
+
 - Only `wutt check`, `wutt rule`, `wutt config`, `wutt skill context` and the hooks still load a project's own rules. The other commands never needed them.
 - **`wutt check --output-format json` prints an object, no longer a list.** The list is now under `diagnostics`, next to the `version` of the format and the number of `pages` and `terms` that wutt read. A fix gives the lines and columns to replace, `line`, `col`, `end_line` and `end_col`, instead of `start` and `end`, which were wrong in files with Windows line endings or a byte-order mark. See [ADR 0027](docs/adr/0027-json-output.md).
 - `wutt export json` has a `version`, too.
@@ -26,23 +44,14 @@
 
 ### Fixed
 
-- **A tiny page or term entry could use up the computer's memory,** through the agent hooks, too. wutt now reports a regular expression whose counts multiply, as in `(?:a{99}){99}`, or that calls itself or another part of itself, as with `(?R)`, under G104 (unsafe-regex) and doesn't use it. A YAML file, or the front matter of a page, whose aliases repeat too much of it counts as invalid.
-- **The names of folders can no longer turn into commands.** `wutt init --agent codex` wrote the folders between the top of the repository and the project into its hooks without quotes, so a folder named `$(...)` would have run a command. `wutt skill install` copied the names of the docs and glossary folders from `wutt.yaml` into the skill, where they could allow the agent every command, or add one that runs when the skill loads. If your folders have such names, install the hooks and the skill again.
 - The hooks and the skill work if the path to wutt contains a space, as in `my tools/venv/bin/wutt`.
 - A regular expression with thousands of nested groups or with contradictory flags ended every command with a traceback and turned the agent hooks off. G104 now reports it.
-- **The agent hooks no longer let a repository's own settings run a program.** After a command such as `git pull`, the hooks ran `git status`, and Git runs programs that the settings in a project's `.git` name. An unpacked archive can contain such settings, and so can a folder in an ordinary clone. wutt now asks Git only for committed text, and never lets it fetch anything. On Windows, it no longer runs a `git.exe` that lies in the project.
 - For a link to an unknown ID such as `term:DMA queue`, which isn't a valid ID, R101 (unknown-term) advised running `wutt term new` with it. It now says what an ID may look like.
 - An invalid character in the front matter of a page, written as `"\ud800"` for example, ended `wutt check -f json` with a traceback and turned the agent hooks off.
 - A pattern with an impossible range in `wutt.yaml`, such as `exclude: ["[z-a].md"]`, ended every command with a traceback and turned the agent hooks off. It is now an error that names the line.
-- **A small page, term entry or `wutt.yaml` could keep wutt and the agent hooks busy for minutes or hours.**
-  - All regular expressions together may take 5 seconds longer than ordinary ones. After that, wutt skips the slow ones, and G104 (unsafe-regex) reports them. Until now, only each one on each paragraph had a limit, and `regex-timeout-ms` could raise it without end.
-  - A few `*` in one pattern under `include`, `exclude` or `per-file-rules` and one long file name were enough. Such patterns are now fast, and it is an error if one takes too long all the same.
-  - It is also an error if a page takes far longer to read than its size explains.
-  - Some of wutt's own expressions, for HTML elements, for the MkDocs plugin and for the question at the end of a session, took minutes on a long text with something unclosed in it.
 - A term whose name has several hundred digits ended every command with a traceback.
 - `wutt config schema --glossary` didn't allow a plain string under `forms` and `reject`.
 - `wutt term rename` missed reference-style links, such as `[tiler][t]` with `[t]: term:tiler`, and still said that all was well. It now updates them, and names any link that it can't update.
-- **A repository could hide problems from wutt with a `.wutt/cache` of its own.** With a wrong word frequency in it, wutt took a term for an ordinary word and no longer reported it. Word frequencies and plurals are now in your home folder, where all projects share them. A cache with something unexpected in it also ended `wutt check` with a traceback and turned the agent hooks off, and is now ignored.
 - After an upgrade, wutt could go on using word frequencies and plurals that an older version had saved in `.wutt/cache`, and so give another result than CI.
 - An exception in a project's own rule, or in wutt itself, turned the agent hooks off without a word, and `wutt check` ended with 1, as if the docs had errors. The hooks now tell the agent or you that there was no check, and `wutt check` ends with 2 and names the rule and the line. See [ADR 0026](docs/adr/0026-when-wutt-fails.md).
 - When the hooks of several sessions ran at the same moment, one could overwrite what another had noted, and an agent could then finish with errors in the docs. Each session now has files of its own.
